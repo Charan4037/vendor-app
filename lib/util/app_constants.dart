@@ -2,7 +2,7 @@ import 'package:sixam_mart_store/features/language/domain/models/language_model.
 import 'package:sixam_mart_store/util/images.dart';
 
 class AppConstants {
-  static const String appName = '6amMart Vendor';
+  static const String appName = 'New Vendor App';
   static const double appVersion = 4.2; ///Flutter SDK: 3.47.5
 
   static const String fontFamily = 'Roboto';

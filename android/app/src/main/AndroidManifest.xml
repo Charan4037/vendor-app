@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.sixamtech.sixam_mart_store_app">
+    package="com.sannip.vendor_app">
 
 
     <uses-permission android:name="android.permission.INTERNET"/>
@@ -38,7 +38,7 @@
         </queries>
 
         <application
-            android:label="6amMart Vendor"
+            android:label="New Vendor App"
             android:name="${applicationName}"
             android:extractNativeLibs="true"
             android:requestLegacyExternalStorage="true"

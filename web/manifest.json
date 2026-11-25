@@ -1,6 +1,6 @@
 {
-    "name": "6amMart Vendor",
-    "short_name": "6amMart Vendor",
+    "name": "New Vendor App",
+    "short_name": "New Vendor App",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

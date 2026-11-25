@@ -5,6 +5,8 @@ import 'package:sixam_mart_store/common/models/response_model.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/api/api_client.dart';
+import 'package:sixam_mart_store/helper/notification_helper.dart';
+import 'package:sixam_mart_store/util/app_constants.dart';
 import 'package:sixam_mart_store/features/order/domain/models/update_status_body_model.dart';
 import 'package:sixam_mart_store/features/order/domain/models/order_cancellation_body_model.dart';
 import 'package:sixam_mart_store/features/order/domain/models/order_details_model.dart';
@@ -242,6 +244,10 @@ class OrderController extends GetxController implements GetxService {
   }
 
   Future<bool> updateOrderStatus(int? orderID, String status, {bool back = false, String? reason, String? processingTime, bool fromNotification = false}) async {
+    // Confirm or Cancel is the vendor's answer to the new-order alarm: stop it now.
+    if(status == AppConstants.confirmed || status == AppConstants.canceled) {
+      silenceNewOrderAlarm();
+    }
     _isLoading = true;
     update();
     List<MultipartBody> pickedPrescriptions = orderServiceInterface.processMultipartData(_pickedPrescriptions);

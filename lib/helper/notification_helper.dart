@@ -566,6 +566,18 @@ Future<ServiceRequestResult> stopService() async {
   return FlutterForegroundTask.stopService();
 }
 
+/// Silences the new-order alarm if it is running. Called when the vendor taps
+/// Confirm or Cancel on an order, which is what ends the alarm.
+Future<void> silenceNewOrderAlarm() async {
+  try {
+    if (await FlutterForegroundTask.isRunningService) {
+      await FlutterForegroundTask.stopService();
+    }
+  } catch (e) {
+    customPrint('Could not stop new order alarm: $e');
+  }
+}
+
 /// Foreground Service entry point
 @pragma('vm:entry-point')
 void startCallback() {

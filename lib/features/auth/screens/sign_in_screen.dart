@@ -75,7 +75,7 @@ class _SignInScreenState extends State<SignInScreen> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
           child: Column(children: [
-            Image.asset(Images.logo, width: 200),
+            Image.asset(Theme.of(context).brightness == Brightness.dark ? Images.logoWhite : Images.logo, width: 200),
             const SizedBox(height: Dimensions.paddingSizeExtraLarge),
 
             Text('sign_in'.tr.toUpperCase(), style: robotoBold.copyWith(fontSize: Dimensions.fontSizeOverLarge)),

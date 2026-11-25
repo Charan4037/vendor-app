@@ -29,10 +29,10 @@ Future<void> main() async {
   if(GetPlatform.isAndroid) {
     await Firebase.initializeApp(
       options: const FirebaseOptions(
-        apiKey: "AIzaSyCc3OCd5I2xSlnftZ4bFAbuCzMhgQHLivA",
-        appId: "1:491987943015:android:9795ba69e89c684b8f1ec2",
-        messagingSenderId: "491987943015",
-        projectId: "stackmart-500c7",
+        apiKey: "AIzaSyB0QRnOjXpMqqJ8MFkU2rrxzolW-XM15LE",
+        appId: "1:793916535494:android:94e7097ce8d97893381dc7",
+        messagingSenderId: "793916535494",
+        projectId: "user-sannip",
       ),
     );
   }else {
