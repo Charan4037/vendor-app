@@ -12,31 +12,44 @@ class BottomNavItemWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
     bool isDisabled = onTap == null;
+
+    final Color color = isDisabled
+        ? theme.disabledColor
+        : (isSelected ? theme.primaryColor : theme.textTheme.bodyMedium!.color!.withValues(alpha: 0.75));
+
+    final String icon = isSelected ? selectedIcon : unSelectedIcon;
+    const double iconSize = 22;
 
     return Expanded(
       child: InkWell(
         onTap: onTap as void Function()?,
+        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
         child: Opacity(
           opacity: isDisabled ? 0.5 : 1.0,
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
 
-            Image.asset(
-              isSelected ? selectedIcon : unSelectedIcon, height: 25, width: 25,
-              color: isDisabled
-                  ? Theme.of(context).disabledColor
-                  : (isSelected ? Theme.of(context).primaryColor : Theme.of(context).textTheme.bodyMedium!.color!),
+            Image.asset(icon, height: iconSize, width: iconSize, fit: BoxFit.contain, color: color, filterQuality: FilterQuality.medium),
+
+            const SizedBox(height: 3),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Text(
+                title,
+                maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                style: (isSelected ? robotoBold : robotoRegular).copyWith(color: color, fontSize: 12),
+              ),
             ),
+            const SizedBox(height: 3),
 
-            SizedBox(height: isSelected ? Dimensions.paddingSizeExtraSmall : Dimensions.paddingSizeSmall),
-
-            Text(
-              title,
-              style: robotoRegular.copyWith(
-                color: isDisabled
-                    ? Theme.of(context).disabledColor
-                    : (isSelected ? Theme.of(context).primaryColor : Theme.of(context).textTheme.bodyMedium!.color!),
-                fontSize: 12
+            /// Active tab indicator.
+            Container(
+              height: 2.5, width: 24,
+              decoration: BoxDecoration(
+                color: isSelected && !isDisabled ? theme.primaryColor : Colors.transparent,
+                borderRadius: BorderRadius.circular(2),
               ),
             ),
 

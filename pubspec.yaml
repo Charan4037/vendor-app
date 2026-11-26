@@ -77,6 +77,8 @@ flutter:
     - assets/image/
     - assets/image/taxi_image/
     - assets/image/service_module/
+    - assets/image/vendorly/
+    - assets/image/vendorly/ref/
     - assets/language/
     - assets/notification.mp3
     - assets/json/

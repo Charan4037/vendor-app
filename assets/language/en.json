@@ -2056,5 +2056,15 @@
   "admin": "Admin",
   "ended": "Ended",
   "not_visible": "Not visible",
-  "please_select_a_variant": "Please select a variant"
+  "please_select_a_variant": "Please select a variant",
+  "grow_your_food_business": "Grow Your Food Business",
+  "grab_offer": "Grab Offer",
+  "no_status_orders": "No @status Orders",
+  "new_orders_will_appear_here": "New orders will appear here",
+  "start_cooking": "Start Cooking",
+  "start_processing": "Start Processing",
+  "mark_as_delivered": "Mark as Delivered",
+  "you_want_to_start_processing_this_order": "You want to start processing this order?",
+  "you_want_to_mark_this_order_ready_for_handover": "You want to mark this order as ready for handover?",
+  "you_want_to_mark_this_order_as_delivered": "You want to mark this order as delivered?"
 }

@@ -187,4 +187,27 @@ class Images {
   static const String bogo = 'assets/image/bogo.png';
   static const String bogoOfferIcon = 'assets/image/bogo_offer.png';
   static const String bundleIcon = 'assets/image/sell-together.png';
+
+  // Vendorly redesign. Icons cut straight from the reference design (PNG, transparent background).
+  // Single-colour ones (bell, nav*, *Glyph, fabStore) are masks: tint them with `color:`.
+  static const String _ref = 'assets/image/vendorly/ref';
+  static const String refLogo = '$_ref/logo.png';
+  static const String refBell = '$_ref/bell.png';
+  static const String refBannerMegaphone = '$_ref/banner_megaphone.png';
+  static const String refWalletGlyph = '$_ref/wallet_glyph.png';
+  static const String refClocheGlyph = '$_ref/cloche_glyph.png';
+  static const String refAdsArt = '$_ref/ads_art.png';
+  static const String refGift = '$_ref/gift.png';
+  static const String refSparkles = '$_ref/sparkles.png';
+  static const String refEmptyOrders = '$_ref/empty_orders.png';
+  static const String refNavHome = '$_ref/nav_home.png';
+  static const String refNavOrders = '$_ref/nav_orders.png';
+  static const String refNavWallet = '$_ref/nav_wallet.png';
+  static const String refNavMenu = '$_ref/nav_menu.png';
+  static const String refFabStore = '$_ref/fab_store.png';
+  // Small vector pieces that are still used.
+  static const String _vendorly = 'assets/image/vendorly';
+  static const String vStatSparkline = '$_vendorly/stat_sparkline.svg';
+  static const String vStatBars = '$_vendorly/stat_bars.svg';
+  static const String vProfileAvatar = '$_vendorly/profile_avatar.svg';
 }

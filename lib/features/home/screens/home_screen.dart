@@ -6,6 +6,7 @@ import 'package:sixam_mart_store/common/widgets/order_widget.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart_store/features/home/widgets/ads_section_widget.dart';
 import 'package:sixam_mart_store/features/home/widgets/business_analytics_widget.dart';
+import 'package:sixam_mart_store/features/home/widgets/home_app_bar_widget.dart';
 import 'package:sixam_mart_store/features/home/widgets/order_button_widget.dart';
 import 'package:sixam_mart_store/features/notification/controllers/notification_controller.dart';
 import 'package:sixam_mart_store/features/order/controllers/order_controller.dart';
@@ -14,8 +15,6 @@ import 'package:sixam_mart_store/features/profile/controllers/profile_controller
 import 'package:sixam_mart_store/helper/bogo_offer_action_helper.dart';
 import 'package:sixam_mart_store/helper/happy_hour_action_helper.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
-import 'package:sixam_mart_store/common/widgets/custom_asset_image_widget.dart';
-import 'package:sixam_mart_store/common/widgets/custom_ink_well_widget.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
@@ -145,36 +144,18 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  /// Widest the Home content gets. On phones the screen is narrower than this so nothing
+  /// changes; on tablets and the web build the column stays centred and readable instead
+  /// of stretching edge to edge.
+  static const double _maxContentWidth = 760;
+
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
 
     return Scaffold(
 
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).cardColor,
-        titleSpacing: 0,
-        surfaceTintColor: Theme.of(context).cardColor,
-        shadowColor: Theme.of(context).disabledColor.withValues(alpha: 0.5),
-        elevation: 2,
-        title: Padding(
-          padding: const EdgeInsets.only(left: Dimensions.paddingSizeDefault),
-          child: Image.asset(Theme.of(context).brightness == Brightness.dark ? Images.logoWhite : Images.logo, height: 30),
-        ),
-        actions: [IconButton(
-          icon: GetBuilder<NotificationController>(builder: (notificationController) {
-            return Stack(children: [
-              Icon(Icons.notifications, size: 25, color: Theme.of(context).textTheme.bodyLarge!.color),
-              notificationController.hasNotification ? Positioned(top: 0, right: 0, child: Container(
-                height: 10, width: 10, decoration: BoxDecoration(
-                color: Theme.of(context).primaryColor, shape: BoxShape.circle,
-                border: Border.all(width: 1, color: Theme.of(context).cardColor),
-              ),
-              )) : const SizedBox(),
-            ]);
-          }),
-          onPressed: () => Get.toNamed(RouteHelper.getNotificationRoute()),
-        )],
-      ),
+      appBar: const HomeAppBarWidget(),
 
       body: RefreshIndicator(
         onRefresh: () async {
@@ -184,182 +165,184 @@ class _HomeScreenState extends State<HomeScreen> {
           /// OrderController notifies the running orders with ids only, so this
           /// builder has to carry one or it never sees the loaded orders.
           return GetBuilder<OrderController>(id: 'running_header', builder: (orderController) {
-            bool isEnableTemporarilyClosed = false;
-
-            if(orderController.runningOrders != null) {
-              for(int i = 0; i < orderController.runningOrders!.length; i++) {
-                if(orderController.runningOrders?[i].status == 'confirmed' || orderController.runningOrders?[i].status == 'cooking'
-                    || orderController.runningOrders?[i].status == 'ready_for_handover' || orderController.runningOrders?[i].status == 'food_on_the_way') {
-                  if(orderController.runningOrders![i].orderList.isNotEmpty) {
-                    isEnableTemporarilyClosed = true;
-                    break;
-                  }else {
-                    isEnableTemporarilyClosed = false;
-                  }
-                }
-              }
-            }
-
             List<OrderModel> orderList = [];
             if(orderController.runningOrders != null) {
               orderList = orderController.runningOrders![orderController.orderIndex].orderList;
             }
 
-            return CustomScrollView(
-              slivers: [
-                GetPlatform.isAndroid ? SliverToBoxAdapter(
-                  child: Column(children: [
-                    if(!_isNotificationPermissionGranted)
-                      _PermissionWarningWidget(isBatteryPermission: false, onTap: requestNotificationPermission, closeOnTap: () {
-                        setState(() {
-                          _isNotificationPermissionGranted = true;
-                        });
-                      }),
+            final bool hasWallet = profileController.modulePermission != null && profileController.modulePermission!.wallet!;
+            final bool hasAds = profileController.modulePermission != null && profileController.modulePermission!.advertisement!;
+            final bool hasBogo = BogoOfferActionHelper.isSupportedModule;
 
-                    if(!_isBatteryOptimizationGranted)
-                      _PermissionWarningWidget(isBatteryPermission: true, onTap: requestBatteryOptimization, closeOnTap: () {
-                        setState(() {
-                          _isBatteryOptimizationGranted = true;
-                        });
-                      }),
+            return LayoutBuilder(builder: (context, constraints) {
+              /// Side gutter: 15 on phones, grows on wide screens to centre the content.
+              final double sidePadding = constraints.maxWidth > _maxContentWidth + 2 * Dimensions.paddingSizeDefault
+                  ? (constraints.maxWidth - _maxContentWidth) / 2 : Dimensions.paddingSizeDefault;
 
-                  ]),
-                ) : const SliverToBoxAdapter(),
+              return CustomScrollView(
+                /// Always scrollable so pull-to-refresh also works when the content is short.
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
 
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.only(left: Dimensions.paddingSizeDefault, right: Dimensions.paddingSizeDefault, top: GetPlatform.isAndroid ? 0 : Dimensions.paddingSizeDefault),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const SizedBox(height: Dimensions.paddingSizeLarge),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(sidePadding, Dimensions.paddingSizeDefault - 3, sidePadding, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                      profileController.modulePermission != null && profileController.modulePermission!.wallet!
-                          ? BusinessAnalyticsWidget(profileController: profileController)
-                          : const SizedBox(),
-                      SizedBox(height: profileController.modulePermission != null && profileController.modulePermission!.wallet! ? Dimensions.paddingSizeExtraLarge : 0),
+                        if(GetPlatform.isAndroid && !_isNotificationPermissionGranted)
+                          PermissionWarningWidget(isBatteryPermission: false, onTap: requestNotificationPermission, closeOnTap: () {
+                            setState(() {
+                              _isNotificationPermissionGranted = true;
+                            });
+                          }),
 
-                      profileController.modulePermission != null && profileController.modulePermission!.advertisement! ? const AdsSectionWidget() : const SizedBox(),
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
+                        if(GetPlatform.isAndroid && !_isBatteryOptimizationGranted)
+                          PermissionWarningWidget(isBatteryPermission: true, onTap: requestBatteryOptimization, closeOnTap: () {
+                            setState(() {
+                              _isBatteryOptimizationGranted = true;
+                            });
+                          }),
 
-                      /// Hidden for rental and service stores, where buy-one-get-one
-                      /// has no meaning — the same rule the menu entry uses.
-                      BogoOfferActionHelper.isSupportedModule ? const _BogoOfferCard() : const SizedBox(),
-                      SizedBox(height: BogoOfferActionHelper.isSupportedModule ? Dimensions.paddingSizeSmall : 0),
+                        if(hasWallet) ...[
+                          BusinessAnalyticsWidget(profileController: profileController),
+                          const SizedBox(height: Dimensions.paddingSizeLarge),
+                        ],
 
-                    ]),
-                  ),
-                ),
+                        if(hasAds) ...[
+                          const AdsSectionWidget(),
+                          const SizedBox(height: Dimensions.paddingSizeDefault - 1),
+                        ],
 
+                        /// Hidden for rental and service stores, where buy-one-get-one
+                        /// has no meaning - the same rule the menu entry uses.
+                        if(hasBogo) ...[
+                          const BogoOfferCard(),
+                          const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+                        ],
 
-                if(profileController.modulePermission != null && profileController.modulePermission!.order!) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                      child: Column(children: [
-
-                        Row(children: [
-                          Text('ongoing_orders'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
-                          const Spacer(),
-
-                          orderController.runningOrders != null ? Padding(
-                            padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault, bottom: Dimensions.paddingSizeSmall),
-                            child: InkWell(
-                              onTap: () => orderController.toggleCampaignOnly(),
-                              child: Row(children: [
-                                SizedBox(
-                                  height: 24, width: 24,
-                                  child: Checkbox(
-                                    side: BorderSide(color: Theme.of(context).disabledColor, width: 1),
-                                    activeColor: Theme.of(context).primaryColor,
-                                    value: orderController.campaignOnly,
-                                    onChanged: (isActive) => orderController.toggleCampaignOnly(),
-                                  ),
-                                ),
-                                const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                                Text(
-                                  'campaign_orders_only'.tr,
-                                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor),
-                                ),
-                              ]),
-                            ),
-                          ) : const SizedBox(),
-
-                        ]),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                        orderController.runningOrders != null ? SizedBox(
-                          height: 40,
-                          child: ListView.builder(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: orderController.runningOrders!.length,
-                            itemBuilder: (context, index) {
-                              return OrderButtonWidget(
-                                title: orderController.runningOrders![index].status.tr, index: index,
-                                orderController: orderController, fromHistory: false,
-                              );
-                            },
-                          ),
-                        ) : const SizedBox(),
-
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
                       ]),
                     ),
                   ),
 
-                  if(orderController.runningOrders == null)
+                  if(profileController.modulePermission != null && profileController.modulePermission!.order!) ...[
                     SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+                      padding: EdgeInsets.symmetric(horizontal: sidePadding),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+                          /// Wrap (not Row) so a long translation drops the campaign toggle onto
+                          /// its own line instead of overflowing.
+                          SizedBox(width: double.infinity, child: Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: Dimensions.paddingSizeSmall, runSpacing: Dimensions.paddingSizeExtraSmall,
+                            children: [
+
+                              Text('ongoing_orders'.tr, style: robotoBold.copyWith(fontSize: 18)),
+
+                              if(orderController.runningOrders != null)
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                                  onTap: () => orderController.toggleCampaignOnly(),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
+                                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                      SizedBox(
+                                        height: 20, width: 20,
+                                        child: Checkbox(
+                                          side: BorderSide(color: theme.disabledColor, width: 1),
+                                          activeColor: theme.primaryColor,
+                                          value: orderController.campaignOnly,
+                                          onChanged: (isActive) => orderController.toggleCampaignOnly(),
+                                        ),
+                                      ),
+                                      const SizedBox(width: Dimensions.paddingSizeSmall),
+
+                                      Text(
+                                        'campaign_orders_only'.tr,
+                                        style: robotoRegular.copyWith(fontSize: 12, color: theme.textTheme.bodyLarge!.color!.withValues(alpha: 0.7)),
+                                      ),
+                                    ]),
+                                  ),
+                                ),
+
+                            ],
+                          )),
+                          const SizedBox(height: Dimensions.paddingSizeDefault - 3),
+
+                          if(orderController.runningOrders != null)
+                            SizedBox(
+                              height: 38,
+                              child: ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: orderController.runningOrders!.length,
+                                itemBuilder: (context, index) {
+                                  return OrderButtonWidget(
+                                    title: orderController.runningOrders![index].status.tr, index: index,
+                                    orderController: orderController, fromHistory: false,
+                                  );
+                                },
+                              ),
+                            ),
+
+                          const SizedBox(height: Dimensions.paddingSizeDefault + 1),
+                        ]),
+                      ),
+                    ),
+
+                    if(orderController.runningOrders == null)
+                      SliverPadding(
+                        padding: EdgeInsets.symmetric(horizontal: sidePadding),
+                        sliver: SliverList.builder(
+                          itemCount: 10,
+                          itemBuilder: (context, index) {
+                            return OrderShimmerWidget(isEnabled: orderController.runningOrders == null);
+                          },
+                        ),
+                      )
+                    else if(orderList.isEmpty)
+                      SliverPadding(
+                        padding: EdgeInsets.symmetric(horizontal: sidePadding),
+                        sliver: SliverToBoxAdapter(child: EmptyOrdersWidget(status: orderController.runningOrders![orderController.orderIndex].status.tr)),
+                      )
+                    else
+                      SliverPadding(
+                        padding: EdgeInsets.symmetric(horizontal: sidePadding),
+                        sliver: SliverList.builder(
+                          itemCount: orderList.length,
+                          itemBuilder: (context, index) {
+                            return OrderWidget(orderModel: orderList[index], hasDivider: index != orderList.length-1, isRunning: true, showActions: true);
+                          },
+                        ),
+                      ),
+                  ] else if(profileController.modulePermission != null) ...[
+                    SliverPadding(
+                      padding: EdgeInsets.symmetric(horizontal: sidePadding),
+                      sliver: SliverToBoxAdapter(
+                        child: Center(child: Padding(
+                          padding: const EdgeInsets.only(top: 60),
+                          child: Text('you_have_no_permission_to_access_this_feature'.tr, textAlign: TextAlign.center, style: robotoMedium),
+                        )),
+                      ),
+                    ),
+                  ] else ...[
+                    SliverPadding(
+                      padding: EdgeInsets.symmetric(horizontal: sidePadding),
                       sliver: SliverList.builder(
                         itemCount: 10,
                         itemBuilder: (context, index) {
                           return OrderShimmerWidget(isEnabled: orderController.runningOrders == null);
                         },
                       ),
-                    )
-                  else if(orderList.isEmpty)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 50, bottom: 100),
-                          child: Center(child: Text('no_order_found'.tr)),
-                        ),
-                      ),
-                    )
-                  else
-                    SliverPadding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                      sliver: SliverList.builder(
-                        itemCount: orderList.length,
-                        itemBuilder: (context, index) {
-                          return OrderWidget(orderModel: orderList[index], hasDivider: index != orderList.length-1, isRunning: true);
-                        },
-                      ),
                     ),
-                ] else if(profileController.modulePermission != null) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                      child: Center(child: Padding(
-                        padding: const EdgeInsets.only(top: 100),
-                        child: Text('you_have_no_permission_to_access_this_feature'.tr, style: robotoMedium),
-                      )),
-                    ),
-                  ),
-                ] else ...[
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                    sliver: SliverList.builder(
-                      itemCount: 10,
-                      itemBuilder: (context, index) {
-                        return OrderShimmerWidget(isEnabled: orderController.runningOrders == null);
-                      },
-                    ),
-                  ),
-                ],
+                  ],
 
-              ],
-            );
+                  /// Breathing room under the last card.
+                  const SliverToBoxAdapter(child: SizedBox(height: Dimensions.paddingSizeLarge)),
+
+                ],
+              );
+            });
           });
         }),
       ),
@@ -369,3 +352,40 @@ class _HomeScreenState extends State<HomeScreen> {
 
 }
 
+class EmptyOrdersWidget extends StatelessWidget {
+  final String status;
+  const EmptyOrdersWidget({super.key, required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault, bottom: Dimensions.paddingSizeLarge),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+
+        /// Bounded by both width and height so it scales down on short or narrow screens.
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 190, maxHeight: 90),
+          child: AspectRatio(
+            aspectRatio: 276 / 124,
+            child: Image.asset(Images.refEmptyOrders, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+          ),
+        ),
+        const SizedBox(height: Dimensions.paddingSizeSmall),
+
+        Text(
+          'no_status_orders'.trParams({'status': status}), textAlign: TextAlign.center,
+          style: robotoBold.copyWith(fontSize: 15, color: theme.textTheme.bodyLarge!.color),
+        ),
+        const SizedBox(height: 2),
+
+        Text(
+          'new_orders_will_appear_here'.tr, textAlign: TextAlign.center,
+          style: robotoRegular.copyWith(fontSize: 12.5, color: theme.textTheme.bodyLarge!.color!.withValues(alpha: 0.7)),
+        ),
+
+      ]),
+    );
+  }
+}

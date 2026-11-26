@@ -180,81 +180,92 @@ class DashboardScreenState extends State<DashboardScreen> {
         top: false,
         child: Scaffold(
 
-          floatingActionButton: !GetPlatform.isMobile || keyboardVisible ? null : GetBuilder<ProfileController>(
+          floatingActionButton: keyboardVisible ? null : GetBuilder<ProfileController>(
             builder: (profileController) {
               bool isDisabled = profileController.profileModel == null || profileController.modulePermission == null;
+              final bool isRental = Get.find<AuthController>().getModuleType() == 'rental';
               return Container(
                 decoration: BoxDecoration(
                   border: Border.all(color: Theme.of(context).cardColor, width: 5),
                   shape: BoxShape.circle,
-                  boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 5, spreadRadius: 1)],
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 12, spreadRadius: 1)],
                 ),
                 child: Opacity(
                   opacity: isDisabled ? 0.5 : 1.0,
                   child: FloatingActionButton(
                     heroTag: 'dashboard_fab',
+                    elevation: 0, focusElevation: 0, hoverElevation: 0, highlightElevation: 0,
                     backgroundColor: isDisabled ? Theme.of(context).disabledColor : Theme.of(context).primaryColor,
                     onPressed: isDisabled ? null : () {
                       _setPage(2);
                     },
-                    child: Image.asset(
-                      Get.find<AuthController>().getModuleType() == 'rental' ? Images.taxiHome : Images.restaurant,
-                      height: 20, width: 20,
-                      color: Theme.of(context).cardColor,
-                    ),
+                    child: isRental
+                        ? Image.asset(Images.taxiHome, height: 22, width: 22, color: Colors.white)
+                        : Image.asset(Images.refFabStore, height: 26, width: 28, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
                   ),
                 ),
               );
             }
           ),
-          floatingActionButtonLocation: !GetPlatform.isMobile ? null : FloatingActionButtonLocation.centerDocked,
+          floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
 
-          bottomNavigationBar: !GetPlatform.isMobile ? const SizedBox() : GetBuilder<ProfileController>(
+          bottomNavigationBar: GetBuilder<ProfileController>(
             builder: (profileController) {
+              final ThemeData theme = Theme.of(context);
+              final String moduleType = Get.find<AuthController>().getModuleType();
+              final bool navDisabled = profileController.profileModel == null || profileController.modulePermission == null;
+
               return Container(
-                height: 65,
+                height: 64,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusLarge)),
-                  boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 5, spreadRadius: 1)],
+                  color: theme.cardColor,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusExtraLarge)),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, -4))],
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                  child: Row(children: [
-                    BottomNavItemWidget(
-                      title: 'home'.tr,
-                      selectedIcon: Images.homeSelect,
-                      unSelectedIcon: Images.homeUnselect,
-                      isSelected: _pageIndex == 0,
-                      onTap: () => _setPage(0),
+                /// On the web build the bar spans the whole window, so its items are kept in a
+                /// centred, phone-width strip instead of spreading across a wide screen.
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall, vertical: Dimensions.paddingSizeExtraSmall),
+                      child: Row(children: [
+                        BottomNavItemWidget(
+                          title: 'home'.tr,
+                          selectedIcon: Images.refNavHome,
+                          unSelectedIcon: Images.refNavHome,
+                          isSelected: _pageIndex == 0,
+                          onTap: () => _setPage(0),
+                        ),
+                        BottomNavItemWidget(
+                          title: moduleType == 'rental' ? 'trips'.tr
+                              : moduleType == 'service' ? 'bookings'.tr
+                              : 'orders'.tr,
+                          selectedIcon: Images.refNavOrders,
+                          unSelectedIcon: Images.refNavOrders,
+                          isSelected: _pageIndex == 1,
+                          onTap: navDisabled ? null : () => _setPage(1),
+                        ),
+                        const Expanded(child: SizedBox()),
+                        BottomNavItemWidget(
+                          title: 'wallet'.tr,
+                          selectedIcon: Images.refNavWallet,
+                          unSelectedIcon: Images.refNavWallet,
+                          isSelected: _pageIndex == 3,
+                          onTap: navDisabled ? null : () => _setPage(3),
+                        ),
+                        BottomNavItemWidget(
+                            title: 'menu'.tr,
+                            selectedIcon: Images.refNavMenu,
+                            unSelectedIcon: Images.refNavMenu,
+                            isSelected: _pageIndex == 4,
+                            onTap: () {
+                              Get.bottomSheet(_menuScreen(moduleType), backgroundColor: Colors.transparent, isScrollControlled: true);
+                            }
+                        ),
+                      ]),
                     ),
-                    BottomNavItemWidget(
-                      title: Get.find<AuthController>().getModuleType() == 'rental' ? 'trips'.tr
-                          : Get.find<AuthController>().getModuleType() == 'service' ? 'bookings'.tr
-                          : 'orders'.tr,
-                      selectedIcon: Images.orderSelect,
-                      unSelectedIcon: Images.orderUnselect,
-                      isSelected: _pageIndex == 1,
-                      onTap: (profileController.profileModel == null || profileController.modulePermission == null) ? null : () => _setPage(1),
-                    ),
-                    const Expanded(child: SizedBox()),
-                    BottomNavItemWidget(
-                      title: 'wallet'.tr,
-                      selectedIcon: Images.walletSelect,
-                      unSelectedIcon: Images.walletUnSelect,
-                      isSelected: _pageIndex == 3,
-                      onTap: (profileController.profileModel == null || profileController.modulePermission == null) ? null : () => _setPage(3),
-                    ),
-                    BottomNavItemWidget(
-                        title: 'menu'.tr,
-                        selectedIcon: Images.menu,
-                        unSelectedIcon: Images.menu,
-                        isSelected: _pageIndex == 4,
-                        onTap: () {
-                          Get.bottomSheet(_menuScreen(Get.find<AuthController>().getModuleType()), backgroundColor: Colors.transparent, isScrollControlled: true);
-                        }
-                    ),
-                  ]),
+                  ),
                 ),
               );
             }

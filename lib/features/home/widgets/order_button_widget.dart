@@ -4,6 +4,8 @@ import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
 
+/// Status pill used in the horizontal status list (Home: running orders, History: order history).
+/// Selected: soft green pill with green text and a green underline. Others: neutral grey pill.
 class OrderButtonWidget extends StatelessWidget {
   final String title;
   final int index;
@@ -13,6 +15,8 @@ class OrderButtonWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
     int selectedIndex;
     int length = 0;
     if(fromHistory) {
@@ -23,34 +27,45 @@ class OrderButtonWidget extends StatelessWidget {
       length = orderController.runningOrders![index].orderList.length;
     }
     bool isSelected = selectedIndex == index;
+    final Color textColor = isSelected ? theme.primaryColor : theme.textTheme.bodyLarge!.color!.withValues(alpha: 0.75);
+    final TextStyle style = (isSelected ? robotoBold : robotoMedium).copyWith(fontSize: 12.5, color: textColor);
 
     return Padding(
       padding: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
-      child: CustomInkWellWidget(
-        radius: Dimensions.radiusDefault,
-        onTap: () => fromHistory ? orderController.setHistoryIndex(index) : orderController.setOrderIndex(index),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-          decoration: BoxDecoration(
-            color: Colors.transparent,
-            border: Border(bottom: BorderSide(color: isSelected ? Theme.of(context).primaryColor : Colors.transparent, width: 1)),
-          ),
-          alignment: Alignment.center,
-          child: Row(children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).hintColor),
-              ),
+      child: IntrinsicWidth(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
 
-              !fromHistory ? Container(
-                margin: const EdgeInsets.only(left: Dimensions.paddingSizeExtraSmall),
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall, vertical: 2),
-                child: Text('($length)', maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).hintColor),
-                ),
-              ) : const SizedBox(),
-            ],
+          CustomInkWellWidget(
+            radius: Dimensions.radiusExtraLarge,
+            onTap: () => fromHistory ? orderController.setHistoryIndex(index) : orderController.setOrderIndex(index),
+            child: Container(
+              height: 30,
+              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? theme.primaryColor.withValues(alpha: isDark ? 0.22 : 0.12)
+                    : (isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF1F4F2)),
+                borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge),
+                boxShadow: isSelected ? null : [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 6, offset: const Offset(0, 2))],
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                fromHistory ? title : '$title ($length)',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: style,
+              ),
+            ),
           ),
-        ),
+
+          const SizedBox(height: 3),
+          Container(
+            height: 2.5,
+            decoration: BoxDecoration(
+              color: isSelected ? theme.primaryColor : Colors.transparent,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+
+        ]),
       ),
     );
   }

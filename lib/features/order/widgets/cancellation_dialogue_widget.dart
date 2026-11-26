@@ -9,7 +9,10 @@ import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
 
 class CancellationDialogueWidget extends StatelessWidget {
   final int? orderId;
-  const CancellationDialogueWidget({super.key, required this.orderId});
+  /// After a successful cancel, also pop the screen underneath (the order details screen).
+  /// Pass false when the dialog is opened from a list (e.g. Home) so that screen stays open.
+  final bool back;
+  const CancellationDialogueWidget({super.key, required this.orderId, this.back = true});
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +79,7 @@ class CancellationDialogueWidget extends StatelessWidget {
                     onPressed: (){
                       if(orderController.cancelReason != '' && orderController.cancelReason != null){
 
-                        orderController.updateOrderStatus(orderId, 'canceled', back: true, reason: orderController.cancelReason).then((success) {
+                        orderController.updateOrderStatus(orderId, 'canceled', back: back, reason: orderController.cancelReason).then((success) {
                           if(success) {
                             Get.find<ProfileController>().getProfile();
                             Get.find<OrderController>().getCurrentOrders();
