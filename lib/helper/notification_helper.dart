@@ -27,6 +27,7 @@ import 'package:sixam_mart_store/features/rental_module/trips/controllers/trip_c
 import 'package:sixam_mart_store/features/rental_module/trips/screens/trip_details_screen.dart';
 import 'package:sixam_mart_store/features/service_module/order/controllers/booking_controller.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
+import 'package:sixam_mart_store/helper/alarm_sound_helper.dart';
 import 'package:sixam_mart_store/helper/custom_print_helper.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
 import 'package:sixam_mart_store/util/app_constants.dart';
@@ -168,7 +169,7 @@ class NotificationHelper {
             Get.find<OrderController>().getPaginatedOrders(1, true);
             Get.find<OrderController>().getCurrentOrders();
           }
-          Get.dialog(NewRequestDialogWidget(orderId: int.parse(message.data['order_id'])));
+          NewRequestDialogWidget.show(int.parse(message.data['order_id'].toString()));
         }else if(message.data['type'] == 'advertisement') {
           Get.find<AdvertisementController>().getAdvertisementList('1', 'all');
         }else if(message.data['type'] == 'happy_hour') {
@@ -241,6 +242,16 @@ class NotificationHelper {
 
       title = message.data['title'];
       body = message.data['body'];
+
+      /// A new order from a store module says the same flat sentence the server sends for every order;
+      /// the vendor gets a title that names the order and tells them what to do.
+      final String module = Get.find<AuthController>().getModuleType();
+      if(notificationBody.notificationType == NotificationType.order && module != 'rental' && module != AppConstants.service
+          && (message.data['type'] == 'new_order' || message.data['title'] == 'New order placed') && (notificationBody.orderId ?? 0) > 0) {
+        title = '🔔 New order #${notificationBody.orderId}';
+        body = 'The customer is waiting. Open the app to accept it.';
+      }
+
       image = (message.data['image'] != null && message.data['image'].isNotEmpty) ? message.data['image'].startsWith('http') ? message.data['image']
         : '${AppConstants.baseUrl}/storage/app/public/notification/${message.data['image']}' : null;
 
@@ -547,10 +558,26 @@ Future<ServiceRequestResult> _startService(String? orderId) async {
   } else {
     return FlutterForegroundTask.startService(
       serviceId: 256,
-      notificationTitle: 'You got a new order ($orderId)',
-      notificationText: 'Open app and check order details.',
+      notificationTitle: '🔔 New order #$orderId',
+      notificationText: 'The customer is waiting. Tap to accept it.',
       callback: startCallback,
     );
+  }
+}
+
+/// Makes sure the new-order alarm is ringing in the background service - which keeps ringing (with its notification) even when the
+/// app is closed or swiped away. Returns true when it is running (started now, or already running).
+Future<bool> ensureNewOrderAlarm(int orderId) async {
+  try {
+    if(await FlutterForegroundTask.isRunningService) {
+      return true;
+    }
+    await _initService();
+    final ServiceRequestResult result = await _startService(orderId.toString());
+    return result is ServiceRequestSuccess;
+  } catch(e) {
+    customPrint('Could not start new order alarm: $e');
+    return false;
   }
 }
 
@@ -587,19 +614,29 @@ void startCallback() {
 /// Foreground Service Task Handler
 class MyTaskHandler extends TaskHandler {
   AudioPlayer? _localPlayer;
+  DateTime? _startedAt;
 
-  void _playAudio() {
-    _localPlayer?.play(AssetSource('notification.mp3'));
+  /// A safety net: an alarm nobody answers (the order was answered on another phone, or cancelled) does not ring for ever.
+  static const Duration _longestRing = Duration(minutes: 30);
+
+  /// The alarm: sound (as an alarm, so a phone call does not hold it back) and a buzz.
+  Future<void> _playAudio() async {
+    _localPlayer = await AlarmSound.ring(_localPlayer);
+    AlarmSound.buzz();
   }
 
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
-    _localPlayer = AudioPlayer();
-    _playAudio();
+    _startedAt = timestamp;
+    await _playAudio();
   }
 
   @override
   void onRepeatEvent(DateTime timestamp) {
+    if(_startedAt != null && timestamp.difference(_startedAt!) > _longestRing) {
+      stopService();
+      return;
+    }
     _playAudio();
   }
 
@@ -633,8 +670,8 @@ class MyTaskHandler extends TaskHandler {
   @override
   void onNotificationDismissed() {
     FlutterForegroundTask.updateService(
-      notificationTitle: 'You got a new order!',
-      notificationText: 'Open app and check order details.',
+      notificationTitle: '🔔 New order waiting',
+      notificationText: 'The customer is waiting. Tap to accept it.',
     );
   }
 }

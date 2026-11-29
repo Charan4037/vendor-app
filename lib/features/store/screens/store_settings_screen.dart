@@ -1,6 +1,3 @@
-import 'package:flutter/cupertino.dart';
-import 'package:shimmer_animation/shimmer_animation.dart';
-import 'package:sixam_mart_store/common/widgets/custom_card.dart';
 import 'package:sixam_mart_store/common/widgets/custom_text_field_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_tool_tip_widget.dart';
 import 'package:sixam_mart_store/features/store/controllers/store_controller.dart';
@@ -9,15 +6,16 @@ import 'package:sixam_mart_store/common/models/config_model.dart';
 import 'package:sixam_mart_store/features/profile/domain/models/profile_model.dart' as profile;
 import 'package:sixam_mart_store/helper/data_parser_helper.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
-import 'package:sixam_mart_store/common/widgets/switch_button_widget.dart';
 import 'package:sixam_mart_store/features/store/widgets/daily_time_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/features/store/widgets/pickup_time_input.dart';
+import 'package:sixam_mart_store/features/store/widgets/store_settings_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_icons.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 
 import '../../../common/widgets/confirmation_dialog_widget.dart';
 import '../../../util/images.dart';
@@ -168,7 +166,10 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Scaffold(
+      backgroundColor: t.page,
 
       appBar: CustomAppBarWidget(title: _module!.showRestaurantText! ? 'restaurant_configure'.tr : 'store_configure'.tr),
 
@@ -184,184 +185,111 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
               return Column(children: [
 
                 Expanded(child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     /// Restaurant Availability
-                    Container(
-                      padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        color:  Theme.of(context).cardColor,
-                        boxShadow: [BoxShadow( offset: Offset(0, 3) , color: Colors.grey[Get.isDarkMode ? 700 : 200]!, blurRadius: 8, spreadRadius: 0)],
-                      ),
-                      child: Column( crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('restaurant_availability'.tr, style: robotoMedium),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                        Text('restaurant_availability_status_notice'.tr, style: robotoRegular.copyWith(color: Theme.of(context).hintColor)),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                        profileController.modulePermission != null && profileController.modulePermission!.storeSetup! ? Container(
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall - 3),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                            border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.3), width: 1),
-                          ),
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                            child: Row(children: [
-                              Expanded(child: Text(
-                                'status'.tr,
-                                style: robotoMedium,
-                                maxLines: 1, overflow: TextOverflow.ellipsis,
-                              )),
-
-                              profileController.profileModel != null ? Transform.scale(
-                                scale: 0.8,
-                                child: CupertinoSwitch(
-                                  value: !profileController.isStoreActive,
-                                  activeTrackColor: Theme.of(context).primaryColor,
-                                  inactiveTrackColor: Theme.of(context).primaryColor.withValues(alpha: 0.5),
-                                  onChanged: (bool isActive) {
-                                    bool? showRestaurantText = Get.find<SplashController>().configModel!.moduleConfig!.module!.showRestaurantText;
-                                    isEnableTemporarilyClosed ? Get.dialog(ConfirmationDialogWidget(
-                                      icon: Images.warning,
-                                      isOnNoPressedShow: false,
-                                      onYesButtonText: 'ok'.tr,
-                                      description: showRestaurantText! ? 'you_can_not_close_the_store_because_you_already_have_running_orders'.tr : 'you_can_not_close_the_store_because_you_already_have_running_orders'.tr,
-                                      onYesPressed: () {
-                                        Get.back();
-                                      },
-                                    )) : Get.dialog(ConfirmationDialogWidget(
-                                      icon: Images.warning,
-                                      description: isActive ? showRestaurantText! ? 'are_you_sure_to_close_restaurant'.tr : 'are_you_sure_to_close_store'.tr
-                                          : showRestaurantText! ? 'are_you_sure_to_open_restaurant'.tr : 'are_you_sure_to_open_store'.tr,
-                                      onYesPressed: () {
-                                        Get.back();
-                                        profileController.setStoreStatus(!isActive);
-                                        Get.find<AuthController>().toggleStoreClosedStatus();
-                                      },
-                                    ));
-                                  },
-                                ),
-                              ) : Shimmer(duration: const Duration(seconds: 2), child: Container(height: 30, width: 50, color: Colors.grey[300])),
-
-                            ]),
-                          ),
-                        ) : const SizedBox(),
-
-                        SizedBox(height: profileController.modulePermission != null && profileController.modulePermission!.storeSetup! ? Dimensions.paddingSizeDefault : 0),
-                      ],),
+                    StoreAvailabilityCard(
+                      t: t,
+                      title: 'restaurant_availability'.tr,
+                      notice: 'restaurant_availability_status_notice'.tr,
+                      isOpen: profileController.isStoreActive,
+                      canChange: profileController.modulePermission != null && profileController.modulePermission!.storeSetup!,
+                      loading: profileController.profileModel == null,
+                      onOpenChanged: (bool open) {
+                        bool? showRestaurantText = Get.find<SplashController>().configModel!.moduleConfig!.module!.showRestaurantText;
+                        isEnableTemporarilyClosed ? Get.dialog(ConfirmationDialogWidget(
+                          icon: Images.warning,
+                          isOnNoPressedShow: false,
+                          onYesButtonText: 'ok'.tr,
+                          description: 'you_can_not_close_the_store_because_you_already_have_running_orders'.tr,
+                          onYesPressed: () {
+                            Get.back();
+                          },
+                        )) : Get.dialog(ConfirmationDialogWidget(
+                          icon: Images.warning,
+                          description: open ? showRestaurantText! ? 'are_you_sure_to_open_restaurant'.tr : 'are_you_sure_to_open_store'.tr
+                              : showRestaurantText! ? 'are_you_sure_to_close_restaurant'.tr : 'are_you_sure_to_close_store'.tr,
+                          onYesPressed: () async {
+                            Get.back();
+                            profileController.setStoreStatus(open);
+                            final bool success = await Get.find<AuthController>().toggleStoreClosedStatus();
+                            /// The reloaded profile is the truth; if it is not what was asked for, go back and say so.
+                            final bool real = profileController.profileModel?.stores?.active ?? open;
+                            profileController.setStoreStatus(real);
+                            if(!success || real != open) {
+                              showCustomSnackBar('store_status_not_changed'.tr);
+                            }
+                          },
+                        ));
+                      },
                     ),
-                    const SizedBox(height: Dimensions.paddingSizeDefault),
-
+                    const SizedBox(height: 20),
                     /// Order Options
-                    Text('order_options'.tr, style: robotoBold),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-                    CustomCard(
-                      padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
-                      child: Column(children: [
-                        configModel!.scheduleOrder! ? SwitchButtonWidget(
-                          title: 'schedule_order'.tr,
-                          description: 'schedule_order_description'.tr,
-                          isButtonActive: storeController.isScheduleOrderEnabled,
-                          onTap: () {
-                            storeController.toggleScheduleOrder();
-                          }) : const SizedBox(),
-                        SizedBox(height: configModel.scheduleOrder! ? Dimensions.paddingSizeDefault : 0),
-
-                        SwitchButtonWidget(
-                          title: 'home_delivery'.tr,
-                          description: 'home_delivery_description'.tr,
-                          isButtonActive: storeController.isDeliveryEnabled,
-                          onTap: () {
-                            storeController.toggleDelivery();
-                          }),
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                        SwitchButtonWidget(
-                          title: 'take_away'.tr,
-                          description: 'take_away_description'.tr,
-                          isButtonActive: storeController.isTakeAwayEnabled,
-                          onTap: () {
-                            storeController.toggleTakeAway();
-                          }),
-                      ]),
+                    ConfigSection(
+                      t: t, icon: ProfileIcons.delivery, title: 'order_options'.tr,
+                      children: [
+                        if(configModel!.scheduleOrder!) ConfigToggleRow(
+                          t: t, title: 'schedule_order'.tr, description: 'schedule_order_description'.tr,
+                          value: storeController.isScheduleOrderEnabled ?? false,
+                          onTap: () => storeController.toggleScheduleOrder(),
+                        ),
+                        ConfigToggleRow(
+                          t: t, title: 'home_delivery'.tr, description: 'home_delivery_description'.tr,
+                          value: storeController.isDeliveryEnabled ?? false,
+                          onTap: () => storeController.toggleDelivery(),
+                        ),
+                        ConfigToggleRow(
+                          t: t, title: 'take_away'.tr, description: 'take_away_description'.tr,
+                          value: storeController.isTakeAwayEnabled ?? false,
+                          onTap: () => storeController.toggleTakeAway(),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: Dimensions.paddingSizeDefault),
-
+                    const SizedBox(height: 20),
                     /// Product labels & Preference
-                    isFood || isGrocery ? Text('product_labels_preferences'.tr, style: robotoBold) : SizedBox.shrink(),
-                    isFood || isGrocery ? const SizedBox(height: Dimensions.paddingSizeSmall) :SizedBox.shrink(),
-                    isFood || isGrocery ?CustomCard(
-                      padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
-                      child: Column(children: [
-                        isFood || isGrocery ? SwitchButtonWidget(
-                          title: 'halal_tag_status'.tr,
-                          description: 'halal_tag_description'.tr,
-                          isButtonActive: storeController.isHalalEnabled,
-                          onTap: () {
-                            print('Halal Tag: ${storeController.isHalalEnabled}');
-                            storeController.toggleHalalTag();
-                          },
-                        ) : const SizedBox(),
-                        SizedBox(height: isFood || isGrocery ? Dimensions.paddingSizeDefault : 0),
-
-                        _module.vegNonVeg! && configModel.toggleVegNonVeg! ? SwitchButtonWidget(
-                          title: 'veg'.tr,
-                          description: 'veg_description'.tr,
-                          isButtonActive: storeController.isStoreVeg,
-                          onTap: () {
-                            storeController.toggleStoreVeg();
-                          },
-                        ) : const SizedBox(),
-                        SizedBox(height: _module.vegNonVeg! && configModel.toggleVegNonVeg! ? Dimensions.paddingSizeDefault : 0),
-
-                        _module.vegNonVeg! && configModel.toggleVegNonVeg! ? SwitchButtonWidget(
-                          title: 'non_veg'.tr,
-                          description: 'non_veg_description'.tr,
-                          isButtonActive: storeController.isStoreNonVeg,
-                          onTap: () {
-                            storeController.toggleStoreNonVeg();
-                          },
-                        ) : const SizedBox(),
-                        SizedBox(height: _module.vegNonVeg! && configModel.toggleVegNonVeg! ? Dimensions.paddingSizeDefault : 0),
-
-                        isFood ? SwitchButtonWidget(
-                          title: 'cutlery'.tr,
-                          description: 'cutlery_description'.tr,
-                          isButtonActive: storeController.isCutleryEnabled,
-                          onTap: () {
-                            storeController.toggleCutlery();
-                          },
-                        ) : const SizedBox(),
-                        SizedBox(height: isFood ? Dimensions.paddingSizeSmall : 0),
-
-                        _store.selfDeliverySystem == 1 ? SwitchButtonWidget(
-                          title: 'free_delivery'.tr,
-                          isButtonActive: storeController.isFreeDeliveryEnabled,
-                          onTap: () {
-                            storeController.toggleFreeDelivery();
-                          },
-                        ) : const SizedBox(),
-                        SizedBox(height: _store.selfDeliverySystem == 1 ? Dimensions.paddingSizeDefault : 0),
-
-                        isPharmacy && configModel.prescriptionOrderStatus! ? SwitchButtonWidget(
-                          title: 'prescription_order'.tr,
-                          isButtonActive: storeController.isPrescriptionStatusEnable,
-                          onTap: () {
-                            storeController.togglePrescription();
-                          },
-                        ) : const SizedBox(),
-                      ]),
-                    ) : SizedBox.shrink(),
-                    isFood || isGrocery ? const SizedBox(height: Dimensions.paddingSizeDefault) :SizedBox.shrink(),
-
+                    if(isFood || isGrocery) ...[
+                      ConfigSection(
+                        t: t, icon: ProfileIcons.offer, title: 'product_labels_preferences'.tr,
+                        children: [
+                          ConfigToggleRow(
+                            t: t, title: 'halal_tag_status'.tr, description: 'halal_tag_description'.tr,
+                            value: storeController.isHalalEnabled ?? false,
+                            onTap: () => storeController.toggleHalalTag(),
+                          ),
+                          if(_module.vegNonVeg! && configModel.toggleVegNonVeg!) ConfigToggleRow(
+                            t: t, title: 'veg'.tr, description: 'veg_description'.tr,
+                            value: storeController.isStoreVeg ?? false,
+                            onTap: () => storeController.toggleStoreVeg(),
+                          ),
+                          if(_module.vegNonVeg! && configModel.toggleVegNonVeg!) ConfigToggleRow(
+                            t: t, title: 'non_veg'.tr, description: 'non_veg_description'.tr,
+                            value: storeController.isStoreNonVeg ?? false,
+                            onTap: () => storeController.toggleStoreNonVeg(),
+                          ),
+                          if(isFood) ConfigToggleRow(
+                            t: t, title: 'cutlery'.tr, description: 'cutlery_description'.tr,
+                            value: storeController.isCutleryEnabled ?? false,
+                            onTap: () => storeController.toggleCutlery(),
+                          ),
+                          if(_store.selfDeliverySystem == 1) ConfigToggleRow(
+                            t: t, title: 'free_delivery'.tr,
+                            value: storeController.isFreeDeliveryEnabled ?? false,
+                            onTap: () => storeController.toggleFreeDelivery(),
+                          ),
+                          if(isPharmacy && configModel.prescriptionOrderStatus!) ConfigToggleRow(
+                            t: t, title: 'prescription_order'.tr,
+                            value: storeController.isPrescriptionStatusEnable ?? false,
+                            onTap: () => storeController.togglePrescription(),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                    ],
                     /// Pricing & Charges
-                    Text('pricing_and_charges'.tr, style: robotoBold),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    CustomCard(
-                      padding: const EdgeInsets.all(12),
+                    ConfigSection(
+                      t: t, icon: ProfileIcons.setup, title: 'pricing_and_charges'.tr,
+                      children: [Padding(
+                      padding: const EdgeInsets.all(16),
                       child: Column(children: [
 
                         CustomTextFieldWidget(
@@ -430,79 +358,52 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                         ) : const SizedBox(),
 
                       ]),
+                    )],
                     ),
-                    const SizedBox(height: Dimensions.paddingSizeDefault),
-
+                    const SizedBox(height: 20),
                     /// Stock Setup
-                    !_module.showRestaurantText! ? Text('stock_setup'.tr, style: robotoBold) : const SizedBox(),
-                    SizedBox(height: !_module.showRestaurantText! ? Dimensions.paddingSizeSmall : 0),
-                    !_module.showRestaurantText! ? CustomCard(
-                      padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
-                      child: Column(children: [
-                        SwitchButtonWidget(
-                          title: 'show_low_stock_count'.tr,
-                          isButtonActive: storeController.showLowStockCount,
-                          onTap: () {
-                            storeController.toggleShowLowStockCount();
-                          },
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                        CustomTextFieldWidget(
-                          hintText: 'minimum_stock_for_warning'.tr,
-                          labelText: 'minimum_stock_for_warning'.tr,
-                          controller: _minimumStockController,
-                          focusNode: _minimumStockNode,
-                          inputAction: TextInputAction.done,
-                          inputType: TextInputType.number,
-                          isNumber: true,
-                          suffixChild: Padding(
-                            padding: const EdgeInsetsDirectional.only(end: Dimensions.paddingSizeSmall),
-                            child: CustomToolTip(
-                              preferredDirection: AxisDirection.up,
-                              message: 'minimum_stock_for_warning_tooltip'.tr,
-                              size: 20,
+                    if(!_module.showRestaurantText!) ...[
+                      ConfigSection(
+                        t: t, icon: ProfileIcons.bundle, title: 'stock_setup'.tr,
+                        children: [
+                          ConfigToggleRow(
+                            t: t, title: 'show_low_stock_count'.tr,
+                            value: storeController.showLowStockCount ?? false,
+                            onTap: () => storeController.toggleShowLowStockCount(),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: CustomTextFieldWidget(
+                              hintText: 'minimum_stock_for_warning'.tr,
+                              labelText: 'minimum_stock_for_warning'.tr,
+                              controller: _minimumStockController,
+                              focusNode: _minimumStockNode,
+                              inputAction: TextInputAction.done,
+                              inputType: TextInputType.number,
+                              isNumber: true,
+                              suffixChild: Padding(
+                                padding: const EdgeInsetsDirectional.only(end: Dimensions.paddingSizeSmall),
+                                child: CustomToolTip(
+                                  preferredDirection: AxisDirection.up,
+                                  message: 'minimum_stock_for_warning_tooltip'.tr,
+                                  size: 20,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ]),
-                    ) : const SizedBox(),
-                    SizedBox(height: !_module.showRestaurantText! ? Dimensions.paddingSizeDefault : 0),
-
-                    CustomCard(
-                      child: Column(children: [
-
-                        Row(children: [
-
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text('gst'.tr, style: robotoRegular),
-
-                                Text('gst_description'.tr, style: robotoRegular.copyWith(
-                                  fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor,
-                                )),
-                              ]),
-                            ),
-                          ),
-                          const SizedBox(width: Dimensions.paddingSizeDefault),
-
-                          Transform.scale(
-                            scale: 0.7,
-                            child: CupertinoSwitch(
-                              value: storeController.isGstEnabled!,
-                              activeTrackColor: Theme.of(context).primaryColor,
-                              inactiveTrackColor: Theme.of(context).hintColor.withValues(alpha: 0.5),
-                              onChanged: (bool isActive) => storeController.toggleGst(),
-                            ),
-                          ),
-
-                        ]),
-
-                        Padding(
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                          child: CustomTextFieldWidget(
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                    /// Taxes and packaging
+                    ConfigSection(
+                      t: t, icon: ProfileIcons.terms, title: '${'gst'.tr} & ${'extra_packaging_charge'.tr}',
+                      children: [
+                        ConfigToggleWithField(
+                          t: t, title: 'gst'.tr, description: 'gst_description'.tr,
+                          value: storeController.isGstEnabled!,
+                          onTap: () => storeController.toggleGst(),
+                          field: CustomTextFieldWidget(
                             hintText: 'XXX XXXX XXXX'.tr,
                             labelText: 'gst_number'.tr,
                             controller: _gstController,
@@ -513,42 +414,11 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                             isAmount: true,
                           ),
                         ),
-
-                      ]),
-                    ),
-                    const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                    CustomCard(
-                      child: Column(children: [
-                        Row(children: [
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text('extra_packaging_charge'.tr, style: robotoRegular),
-                                Text('extra_packaging_charge_description'.tr, style: robotoRegular.copyWith(
-                                  fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor,
-                                )),
-                              ]),
-                            ),
-                          ),
-                          const SizedBox(width: Dimensions.paddingSizeDefault),
-
-                          Transform.scale(
-                            scale: 0.7,
-                            child: CupertinoSwitch(
-                              value: storeController.isExtraPackagingEnabled!,
-                              activeTrackColor: Theme.of(context).primaryColor,
-                              inactiveTrackColor: Theme.of(context).hintColor.withValues(alpha: 0.5),
-                              onChanged: (bool isActive) => storeController.toggleExtraPackaging(),
-                            ),
-                          ),
-
-                        ]),
-
-                        Padding(
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                          child: CustomTextFieldWidget(
+                        ConfigToggleWithField(
+                          t: t, title: 'extra_packaging_charge'.tr, description: 'extra_packaging_charge_description'.tr,
+                          value: storeController.isExtraPackagingEnabled!,
+                          onTap: () => storeController.toggleExtraPackaging(),
+                          field: CustomTextFieldWidget(
                             hintText: 'eg_18'.tr,
                             labelText: '${'charge_amount'.tr} (${configModel.currencySymbol})',
                             controller: _extraPackagingController,
@@ -558,56 +428,46 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                             isAmount: true,
                           ),
                         ),
-
-                      ]),
+                      ],
                     ),
-                    const SizedBox(height: Dimensions.paddingSizeDefault),
+                    const SizedBox(height: 20),
+                    /// Operating hours
+                    if(!_module.alwaysOpen!)
+                      ConfigSection(
+                        t: t, icon: ProfileIcons.pending, title: 'operating_hours'.tr,
+                        children: [Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                          child: ListView.builder(
+                            physics: const NeverScrollableScrollPhysics(),
+                            shrinkWrap: true,
+                            padding: EdgeInsets.zero,
+                            itemCount: 7,
+                            itemBuilder: (context, index) {
+                              return Column(children: [
+                                DailyTimeWidget(weekDay: index, store: _store),
 
-                    _module.alwaysOpen! ? const SizedBox() : Text('operating_hours'.tr, style: robotoBold),
-                    SizedBox(height: _module.alwaysOpen! ? 0 : Dimensions.paddingSizeSmall),
-
-                    _module.alwaysOpen! ? const SizedBox() : CustomCard(
-                      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                      child: ListView.builder(
-                        physics: const NeverScrollableScrollPhysics(),
-                        shrinkWrap: true,
-                        itemCount: 7,
-                        itemBuilder: (context, index) {
-                          return Column(children: [
-                            DailyTimeWidget(weekDay: index, store: _store),
-
-                            index != 6 ? const Divider() : const SizedBox(),
-                          ]);
-                        },
+                                index != 6 ? Divider(color: t.divider) : const SizedBox(),
+                              ]);
+                            },
+                          ),
+                        )],
                       ),
-                    ),
 
                   ]),
                 )),
 
-                Container(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 1, blurRadius: 5)],
+                ConfigBottomBar(
+                  t: t,
+                  reset: CustomButtonWidget(
+                    buttonText: 'reset'.tr,
+                    color: t.neutralTileBg,
+                    textColor: t.text,
+                    isBorder: true, borderColor: t.neutralTileBorder,
+                    onPressed: () {
+                      resetToInitialData();
+                    },
                   ),
-                  child: Row(children: [
-                    // Reset Button
-                    Expanded(
-                      child: CustomButtonWidget(
-                        buttonText: 'reset'.tr,
-                        color: Theme.of(context).disabledColor.withValues(alpha: 0.3),
-                        textColor: Theme.of(context).textTheme.bodyLarge?.color,
-                        onPressed: () {
-                          resetToInitialData();
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: Dimensions.paddingSizeDefault),
-                    
-                    // Update Button
-                    Expanded(
-                      child: CustomButtonWidget(
+                  update: CustomButtonWidget(
                         isLoading: storeController.isLoading,
                         onPressed: () async {
 
@@ -680,9 +540,7 @@ class _StoreSettingsScreenState extends State<StoreSettingsScreen> {
                       }
                     },
                         buttonText: 'update'.tr,
-                      ),
-                    ),
-                  ]),
+                  ),
                 ),
 
               ]);

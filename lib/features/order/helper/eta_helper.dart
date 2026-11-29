@@ -42,6 +42,48 @@ class EtaHelper {
     return (day: overdue ? null : dayLabel(order.eta?.fromAt ?? order.scheduleAt), window: window, overdue: overdue);
   }
 
+  /// The server's times come as UTC, sometimes with a zone ("2026-11-27T03:22:28+00:00") and sometimes without
+  /// ("2026-11-27 02:58:28"). A time without a zone is UTC too, so it is read as UTC and then shown in the phone's own
+  /// time zone - otherwise a seller in India sees every time 5 h 30 min early.
+  static DateTime? parseServerTime(String? stamp) {
+    if(stamp == null || stamp.trim().isEmpty) {
+      return null;
+    }
+    final String text = stamp.trim();
+    DateTime? parsed = DateTime.tryParse(text) ?? DateTime.tryParse(text.replaceFirst(' ', 'T'));
+    if(parsed == null) {
+      return null;
+    }
+    final bool hasZone = parsed.isUtc || RegExp(r'(Z|[+-]\d\d:?\d\d)$').hasMatch(text);
+    if(!hasZone) {
+      parsed = DateTime.utc(parsed.year, parsed.month, parsed.day, parsed.hour, parsed.minute, parsed.second);
+    }
+    return parsed.toLocal();
+  }
+
+  /// When the order is to be delivered, as a real moment in the phone's time zone:
+  ///  - on time: the latest time promised (`to_at`) -> "Deliver by today, 8:57 AM"
+  ///  - late: the server then moves `to_at` to "now" and puts the order's age into the minutes range ("24 - 1790 min"),
+  ///    which says nothing to a seller, so the time the delivery was due (`from_at`) is used -> "Overdue - was due 27 Nov, 8:52 AM"
+  /// Null when there is nothing trustworthy to show (not a delivery, finished, or the server sent no times).
+  static ({DateTime at, bool overdue})? deliveryMoment(OrderModel? order, {DateTime? now}) {
+    if(order == null || order.orderType != 'delivery' || closedStatuses.contains(order.orderStatus)) {
+      return null;
+    }
+    final DateTime clock = now ?? DateTime.now();
+    final DateTime? from = parseServerTime(order.eta?.fromAt);
+    final DateTime? to = parseServerTime(order.eta?.toAt);
+    final bool lateByServer = order.eta?.overdue ?? false;
+
+    if(!lateByServer && to != null) {
+      return (at: to, overdue: to.isBefore(clock));
+    }
+    if(lateByServer && from != null) {
+      return (at: from, overdue: true);
+    }
+    return null;
+  }
+
   static String? dayLabel(String? stamp) {
     if(stamp == null || stamp.length < 10) {
       return null;

@@ -6,7 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
-import 'package:sixam_mart_store/features/dashboard/widgets/bottom_nav_item_widget.dart';
+import 'package:sixam_mart_store/features/order/controllers/order_controller.dart';
+import 'package:sixam_mart_store/features/dashboard/widgets/new_request_dialog_widget.dart';
+import 'package:sixam_mart_store/features/dashboard/widgets/required_permission_gate.dart';
+import 'package:sixam_mart_store/features/dashboard/widgets/vendor_bottom_nav_bar.dart';
 import 'package:sixam_mart_store/features/dashboard/widgets/out_of_stock_warning_bottom_sheet.dart';
 import 'package:sixam_mart_store/features/disbursement/helper/disbursement_helper.dart';
 import 'package:sixam_mart_store/features/home/screens/home_screen.dart';
@@ -43,10 +46,17 @@ class DashboardScreenState extends State<DashboardScreen> {
   FlutterLocalNotificationsPlugin? flutterLocalNotificationsPlugin;
   DisbursementHelper disbursementHelper = DisbursementHelper();
   bool _canExit = false;
+  late final AppLifecycleListener _lifecycleListener;
 
   @override
   void initState() {
     super.initState();
+
+    /// A new order that arrives while the app is in the background only rings the alarm. When the seller opens the app (by the
+    /// notification or by hand) - or when it starts - the waiting order is put on the full page.
+    _lifecycleListener = AppLifecycleListener(onResume: _showWaitingOrder);
+    Future.delayed(const Duration(milliseconds: 1500), _showWaitingOrder);
+
     AuthController authController = Get.find<AuthController>();
 
     _pageIndex = widget.pageIndex;
@@ -58,7 +68,9 @@ class DashboardScreenState extends State<DashboardScreen> {
       _orderScreen(moduleType),
       _storeScreen(moduleType),
       const WalletScreen(),
-      Container(),
+      /// Menu tab: a real page for the standard store; rental and service stores keep their
+      /// own menu sheet, which is opened on tap (see the nav bar below).
+      _menuUsesSheet(moduleType) ? Container() : _menuScreen(moduleType),
     ];
 
     Future.delayed(const Duration(seconds: 1), () {
@@ -75,8 +87,15 @@ class DashboardScreenState extends State<DashboardScreen> {
 
   }
 
+  void _showWaitingOrder() {
+    if(mounted) {
+      NewRequestDialogWidget.showWaitingOrder();
+    }
+  }
+
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     _pageController?.dispose();
     super.dispose();
   }
@@ -114,6 +133,9 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
+  /// Rental and service modules still show their menu as a bottom sheet.
+  bool _menuUsesSheet(String moduleType) => moduleType == 'rental' || moduleType == AppConstants.service;
+
   Widget _menuScreen(String moduleType) {
     switch (moduleType) {
       case 'rental':
@@ -147,7 +169,7 @@ class DashboardScreenState extends State<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
 
-    bool keyboardVisible = MediaQuery.of(context).viewInsets.bottom != 0;
+    final bool keyboardVisible = MediaQuery.of(context).viewInsets.bottom != 0;
 
     return PopScope(
       canPop: false,
@@ -176,98 +198,49 @@ class DashboardScreenState extends State<DashboardScreen> {
           });
         }
       },
-      child: SafeArea(
+      /// the whole app is locked behind the "please allow notifications" page until the phone's permissions are given
+      child: RequiredPermissionGate(child: SafeArea(
         top: false,
         child: Scaffold(
 
-          floatingActionButton: keyboardVisible ? null : GetBuilder<ProfileController>(
-            builder: (profileController) {
-              bool isDisabled = profileController.profileModel == null || profileController.modulePermission == null;
-              final bool isRental = Get.find<AuthController>().getModuleType() == 'rental';
-              return Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: Theme.of(context).cardColor, width: 5),
-                  shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 12, spreadRadius: 1)],
-                ),
-                child: Opacity(
-                  opacity: isDisabled ? 0.5 : 1.0,
-                  child: FloatingActionButton(
-                    heroTag: 'dashboard_fab',
-                    elevation: 0, focusElevation: 0, hoverElevation: 0, highlightElevation: 0,
-                    backgroundColor: isDisabled ? Theme.of(context).disabledColor : Theme.of(context).primaryColor,
-                    onPressed: isDisabled ? null : () {
-                      _setPage(2);
-                    },
-                    child: isRental
-                        ? Image.asset(Images.taxiHome, height: 22, width: 22, color: Colors.white)
-                        : Image.asset(Images.refFabStore, height: 26, width: 28, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
-                  ),
-                ),
-              );
-            }
-          ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+          /// the round store button floats 24 px above the bar, over the page (so there is no gap above the bar)
+          floatingActionButton: keyboardVisible ? null : GetBuilder<ProfileController>(builder: (profileController) {
+            final String moduleType = Get.find<AuthController>().getModuleType();
+            final bool disabled = profileController.profileModel == null || profileController.modulePermission == null;
+            return VendorStoreButton(
+              label: 'my_store'.tr, selected: _pageIndex == 2, enabled: !disabled,
+              image: moduleType == 'rental' ? Images.taxiHome : null,
+              onTap: () => _setPage(2),
+            );
+          }),
+          floatingActionButtonLocation: const VendorStoreButtonLocation(),
 
           bottomNavigationBar: GetBuilder<ProfileController>(
             builder: (profileController) {
-              final ThemeData theme = Theme.of(context);
               final String moduleType = Get.find<AuthController>().getModuleType();
               final bool navDisabled = profileController.profileModel == null || profileController.modulePermission == null;
 
-              return Container(
-                height: 64,
-                decoration: BoxDecoration(
-                  color: theme.cardColor,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusExtraLarge)),
-                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 16, offset: const Offset(0, -4))],
-                ),
-                /// On the web build the bar spans the whole window, so its items are kept in a
-                /// centred, phone-width strip instead of spreading across a wide screen.
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall, vertical: Dimensions.paddingSizeExtraSmall),
-                      child: Row(children: [
-                        BottomNavItemWidget(
-                          title: 'home'.tr,
-                          selectedIcon: Images.refNavHome,
-                          unSelectedIcon: Images.refNavHome,
-                          isSelected: _pageIndex == 0,
-                          onTap: () => _setPage(0),
-                        ),
-                        BottomNavItemWidget(
-                          title: moduleType == 'rental' ? 'trips'.tr
-                              : moduleType == 'service' ? 'bookings'.tr
-                              : 'orders'.tr,
-                          selectedIcon: Images.refNavOrders,
-                          unSelectedIcon: Images.refNavOrders,
-                          isSelected: _pageIndex == 1,
-                          onTap: navDisabled ? null : () => _setPage(1),
-                        ),
-                        const Expanded(child: SizedBox()),
-                        BottomNavItemWidget(
-                          title: 'wallet'.tr,
-                          selectedIcon: Images.refNavWallet,
-                          unSelectedIcon: Images.refNavWallet,
-                          isSelected: _pageIndex == 3,
-                          onTap: navDisabled ? null : () => _setPage(3),
-                        ),
-                        BottomNavItemWidget(
-                            title: 'menu'.tr,
-                            selectedIcon: Images.refNavMenu,
-                            unSelectedIcon: Images.refNavMenu,
-                            isSelected: _pageIndex == 4,
-                            onTap: () {
-                              Get.bottomSheet(_menuScreen(moduleType), backgroundColor: Colors.transparent, isScrollControlled: true);
-                            }
-                        ),
-                      ]),
-                    ),
-                  ),
-                ),
-              );
+              /// the number on the Orders tab is the pending orders; it follows the running-orders list
+              return GetBuilder<OrderController>(id: 'running_header', builder: (orderController) {
+                return VendorBottomNavBar(
+                  currentIndex: _pageIndex,
+                  ordersBadge: orderController.pendingOrderCount,
+                  homeLabel: 'home'.tr,
+                  ordersLabel: moduleType == 'rental' ? 'trips'.tr : moduleType == 'service' ? 'bookings'.tr : 'orders'.tr,
+                  storeLabel: 'my_store'.tr,
+                  walletLabel: 'wallet'.tr,
+                  settingsLabel: 'settings'.tr,
+                  /// Orders, My store and Wallet wait until the profile has loaded
+                  disabledTabs: navDisabled ? const <int>{1, 2, 3} : const <int>{},
+                  onTap: (index) {
+                    if(index == 4 && _menuUsesSheet(moduleType)) {
+                      Get.bottomSheet(_menuScreen(moduleType), backgroundColor: Colors.transparent, isScrollControlled: true);
+                    } else {
+                      _setPage(index);
+                    }
+                  },
+                );
+              });
             }
           ),
           body: PageView.builder(
@@ -279,7 +252,7 @@ class DashboardScreenState extends State<DashboardScreen> {
             },
           ),
         ),
-      ),
+      )),
     );
   }
 

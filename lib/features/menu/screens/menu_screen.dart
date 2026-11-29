@@ -1,177 +1,239 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:sixam_mart_store/features/auth/domain/models/module_permission_model.dart';
+import 'package:sixam_mart_store/features/bundle_item/controllers/bundle_item_controller.dart';
 import 'package:sixam_mart_store/features/menu/domain/models/menu_model.dart';
-import 'package:sixam_mart_store/features/menu/widgets/menu_button_widget.dart';
+import 'package:sixam_mart_store/features/menu/helper/menu_action_helper.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_card_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_icons.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_plan_card_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_section_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_top_bar_widget.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/profile/domain/models/profile_model.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
-import 'package:sixam_mart_store/helper/responsive_helper.dart';
-import 'package:sixam_mart_store/features/bundle_item/controllers/bundle_item_controller.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
 import 'package:sixam_mart_store/util/app_constants.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/images.dart';
 
+/// The Menu tab, laid out like the "Profile & settings" design: a title bar, the profile card
+/// (with the store's open / closed switch), the business plan card, then the Catalog, Operations,
+/// Marketing and Account lists, and a quiet Log out at the end.
 class MenuScreen extends StatelessWidget {
   const MenuScreen({super.key});
 
+  /// Widest the content gets (centred on tablets and the web build).
+  static const double _maxContentWidth = 760;
+
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
 
-    Store? store = Get.find<ProfileController>().profileModel?.stores;
-    ModulePermissionModel? modulePermission = Get.find<ProfileController>().modulePermission;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: t.dark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: t.dark ? Brightness.dark : Brightness.light,
+      ),
+      child: Scaffold(
+        backgroundColor: t.page,
+        body: GetBuilder<ProfileController>(builder: (profileController) {
+          final Store? store = profileController.profileModel?.stores;
+          final ModulePermissionModel? permission = profileController.modulePermission;
 
+          /// The profile is still loading (or failed): nothing to show yet.
+          if(store == null || permission == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final List<MenuModel> entries = buildMenu(store, permission);
+          List<MenuModel> inGroup(int group) => entries.where((e) => e.group == group && !e.isLogout).toList();
+          final List<MenuModel> catalog = inGroup(0);
+          final List<MenuModel> marketing = inGroup(1);
+          final List<MenuModel> operations = inGroup(2);
+          final List<MenuModel> account = inGroup(3);
+          final MenuModel? logout = entries.where((e) => e.isLogout).firstOrNull;
+
+          /// A fixed strip the height of the status bar, so the page can never slide underneath
+          /// the clock / battery icons while scrolling.
+          return Column(children: [
+            Container(height: MediaQuery.viewPaddingOf(context).top, width: double.infinity, color: t.page),
+
+            Expanded(child: LayoutBuilder(builder: (context, constraints) {
+              final double side = constraints.maxWidth > _maxContentWidth + 32 ? (constraints.maxWidth - _maxContentWidth) / 2 : 16;
+
+              return ListView(
+                padding: EdgeInsets.fromLTRB(side, 0, side, 40),
+                children: [
+
+                  const ProfileTopBarWidget(),
+                  const SizedBox(height: 20),
+
+                  ProfileCardWidget(store: store, canEditStore: permission.storeSetup ?? false),
+
+                  if(permission.businessPlan ?? false) ...[
+                    const SizedBox(height: 20),
+                    ProfilePlanCardWidget(subtitle: planSubtitle(store, profileController.profileModel?.subscription)),
+                  ],
+
+                  if(catalog.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    ProfileSectionWidget(title: 'menu_catalog'.tr, items: catalog),
+                  ],
+                  if(operations.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    ProfileSectionWidget(title: 'menu_operations'.tr, items: operations),
+                  ],
+                  if(marketing.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    ProfileSectionWidget(title: 'menu_marketing'.tr, items: marketing),
+                  ],
+                  if(account.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    ProfileSectionWidget(title: 'menu_account'.tr, items: account, neutral: true),
+                  ],
+
+                  if(logout != null) ...[
+                    const SizedBox(height: 20),
+                    ProfileLogoutWidget(onLogout: () => MenuActionHelper.open(logout)),
+                  ],
+
+                ],
+              );
+            })),
+          ]);
+        }),
+      ),
+    );
+  }
+
+  /// "Premium · renews 12 Dec 2026" for a subscription store, "Commission based" otherwise.
+  @visibleForTesting
+  static String planSubtitle(Store store, Subscription? subscription) {
+    if(store.storeBusinessModel == 'subscription' && subscription != null) {
+      final String name = (subscription.package?.packageName ?? '').trim();
+      final DateTime? date = DateTime.tryParse(subscription.expiryDate ?? '');
+      final String when = date == null ? '' : (subscription.isCanceled == true ? 'plan_ends_on' : 'plan_renews_on')
+          .trParams({'date': DateFormat('dd MMM yyyy').format(date)});
+      return [name, when].where((s) => s.isNotEmpty).join(' · ');
+    }
+    if(store.storeBusinessModel == 'commission') {
+      return 'commission_based'.tr;
+    }
+    return '';
+  }
+
+  /// Which entries the vendor sees. The rules are the ones the old menu sheet used.
+  @visibleForTesting
+  static List<MenuModel> buildMenu(Store store, ModulePermissionModel permission) {
     final List<MenuModel> menuList = [];
+    final SplashController splash = Get.find<SplashController>();
+    final String? moduleType = store.module?.moduleType;
 
-    menuList.add(MenuModel(icon: '', title: 'edit_profile'.tr, route: RouteHelper.getUpdateProfileRoute()));
-
-    if(modulePermission!.item!) {
+    void add(int group, String shapes, String title, String route, {bool isBlocked = false, bool isNotSubscribe = false, bool isLanguage = false}) {
       menuList.add(MenuModel(
-        icon: Images.addFood, title: 'all_items'.tr, route: RouteHelper.getAllItemsRoute(),
-        isBlocked: !store!.itemSection!,
+        icon: '', iconShapes: shapes, title: title.tr, route: route, group: group,
+        isBlocked: isBlocked, isNotSubscribe: isNotSubscribe, isLanguage: isLanguage,
       ));
     }
 
-    if(modulePermission.item!) {
-      menuList.add(MenuModel(
-        icon: Images.pendingItemIcon, title: 'pending_item'.tr, route: RouteHelper.getPendingItemRoute(),
-      ));
+    /// --- Catalog ---
+    if(permission.item ?? false) {
+      add(0, ProfileIcons.allItems, 'all_items', RouteHelper.getAllItemsRoute(), isBlocked: !(store.itemSection ?? true));
+      add(0, ProfileIcons.pending, 'pending_item', RouteHelper.getPendingItemRoute());
+    }
+    if(permission.category ?? false) {
+      add(0, ProfileIcons.categories, 'categories', RouteHelper.getCategoriesRoute());
+    }
+    if(moduleType == 'food' && (permission.addon ?? false)) {
+      add(0, ProfileIcons.addons, 'addons', RouteHelper.getAddonsRoute());
     }
 
-    if(modulePermission.storeSetup!) {
-      menuList.add(MenuModel(icon: Images.settingIcon, title: Get.find<SplashController>().configModel!.moduleConfig!.module!.showRestaurantText! ? 'restaurant_config'.tr : 'store_config'.tr, route: RouteHelper.getStoreSettingsRoute(store!)));
+    /// --- Marketing ---
+    if(permission.banner ?? false) {
+      add(1, ProfileIcons.banner, 'banner', RouteHelper.getBannerListRoute());
     }
-
-    if(modulePermission.category!) {
-      menuList.add(MenuModel(icon: Images.categories, title: 'categories'.tr, route: RouteHelper.getCategoriesRoute()));
+    if(permission.advertisementList ?? false) {
+      add(1, ProfileIcons.advertisements, 'advertisements', RouteHelper.getAdvertisementListRoute());
     }
-
-    if(modulePermission.banner!) {
-      menuList.add(MenuModel(icon: Images.bannerIcon, title: 'banner'.tr, route: RouteHelper.getBannerListRoute()));
-    }
-
-    if(modulePermission.advertisementList!){
-      menuList.add(MenuModel(icon: Images.adsMenu, title: 'advertisements'.tr, route: RouteHelper.getAdvertisementListRoute()));
-    }
-
-    if(modulePermission.campaign!) {
-      menuList.add(MenuModel(icon: Images.campaign, title: 'campaign'.tr, route: RouteHelper.getCampaignRoute()));
+    if(permission.campaign ?? false) {
+      add(1, ProfileIcons.campaign, 'campaign', RouteHelper.getCampaignRoute());
     }
 
     /// Happy hour is a discount window over the whole store, which only means
     /// something where customers buy items. Service bookings and rental trips
     /// are priced per booking, so the entry is hidden for those modules.
-    final String? moduleType = store?.module?.moduleType;
     final bool supportsOfferCampaigns = moduleType != null && moduleType != 'rental' && moduleType != AppConstants.service;
-
     if(supportsOfferCampaigns) {
-      menuList.add(MenuModel(icon: Images.bogo, title: 'bogo_offer'.tr, route: RouteHelper.getBogoOfferRoute()));
-      menuList.add(MenuModel(icon: Images.happyHour, iconColor: Colors.white, title: 'happy_hour'.tr, route: RouteHelper.getHappyHourRoute()));
+      add(1, ProfileIcons.offer, 'bogo_offer', RouteHelper.getBogoOfferRoute());
+      add(1, ProfileIcons.happyHour, 'happy_hour', RouteHelper.getHappyHourRoute());
     }
 
     // supportedModuleTypes is the structural constraint (a bundle needs per-line
     // pricing, so parcel/rental/ride-share can never have one); the config flags
     // are the admin's separate on/off switch on top of that.
     final bool bundleFeatureEnabled = moduleType != null && BundleItemController.supportedModuleTypes.contains(moduleType)
-        && (Get.find<SplashController>().configModel!.productBundleStatus ?? false)
-        && (Get.find<SplashController>().configModel!.productBundleModuleTypes?.contains(moduleType) ?? false);
+        && (splash.configModel?.productBundleStatus ?? false)
+        && (splash.configModel?.productBundleModuleTypes?.contains(moduleType) ?? false);
     if(bundleFeatureEnabled) {
-      menuList.add(MenuModel(icon: Images.bundleIcon, iconColor: Colors.white, title: 'bundle_item'.tr, route: RouteHelper.getBundlePackageListRoute()));
+      add(1, ProfileIcons.bundle, 'bundle_item', RouteHelper.getBundlePackageListRoute());
     }
 
-    if(modulePermission.deliveryman! || modulePermission.deliverymanList!){
-      if(store?.selfDeliverySystem == 1 && store?.storeBusinessModel != 'subscription') {
-        menuList.add(MenuModel(icon: Images.deliveryMan, iconColor: Colors.white, title: 'delivery_man'.tr, route: RouteHelper.getDeliveryManRoute()));
-      } else if(store?.selfDeliverySystem == 1 && store?.storeBusinessModel == 'subscription' && (Get.find<ProfileController>().profileModel!.subscription!.selfDelivery == 1)) {
-        menuList.add(MenuModel(
-          icon: Images.deliveryMan, iconColor: Colors.white, title: 'delivery_man'.tr, route: RouteHelper.getDeliveryManRoute(),
-          isNotSubscribe: store?.storeBusinessModel == 'subscription' && Get.find<ProfileController>().profileModel!.subscription!.selfDelivery == 0,
-        ));
-      }
+    if(permission.coupon ?? false) {
+      add(1, ProfileIcons.coupon, 'coupon', RouteHelper.getCouponRoute());
+    }
+    if((permission.reels ?? false) && splash.configModel?.reelsModule?.vendorCanUploadReels == true) {
+      add(1, ProfileIcons.reels, 'reels', RouteHelper.getReelsRoute());
     }
 
-    if(store?.module!.moduleType != 'food') {
-      menuList.add(MenuModel(icon: Images.warning, iconColor: Colors.white, title: 'low_stock'.tr, route: RouteHelper.getLowStockRoute()));
-    }
+    /// --- Operations ---
+    final Subscription? subscription = Get.find<ProfileController>().profileModel?.subscription;
+    final bool isSubscriptionStore = store.storeBusinessModel == 'subscription';
 
-    if(modulePermission.reviews!){
-      menuList.add(MenuModel(
-        icon: Images.review, title: 'reviews'.tr, route: RouteHelper.getCustomerReviewRoute(),
-        isNotSubscribe: store?.storeBusinessModel == 'subscription' && Get.find<ProfileController>().profileModel!.subscription!.review == 0,
-      ));
-    }
-
-    if(modulePermission.businessPlan!){
-      menuList.add(MenuModel(icon: Images.mySubscriptionIcon, title: 'my_business_plan'.tr, route: RouteHelper.getMySubscriptionRoute()));
-    }
-
-    if(store?.module!.moduleType == 'food' && modulePermission.addon!) {
-      menuList.add(MenuModel(icon: Images.addon, title: 'addons'.tr, route: RouteHelper.getAddonsRoute()));
-    }
-
-    if(modulePermission.chat!) {
-      menuList.add(
-        MenuModel(
-          icon: Images.chat, title: 'conversation'.tr, route: RouteHelper.getConversationListRoute(),
-          isNotSubscribe: (store?.storeBusinessModel == 'subscription' && Get.find<ProfileController>().profileModel!.subscription!.chat == 0),
-        ),
+    if(permission.storeSetup ?? false) {
+      add(2, ProfileIcons.setup,
+        (splash.configModel?.moduleConfig?.module?.showRestaurantText ?? false) ? 'restaurant_config' : 'store_config',
+        RouteHelper.getStoreSettingsRoute(store),
       );
     }
 
-    if(modulePermission.reels! && Get.find<SplashController>().configModel!.reelsModule?.vendorCanUploadReels == true) {
-      menuList.add(MenuModel(icon: Images.reels, title: 'reels'.tr, route: RouteHelper.getReelsRoute()));
-    }
-    menuList.add(MenuModel(icon: Images.language, title: 'language'.tr, route: '', isLanguage: true));
-
-    if(modulePermission.coupon!) {
-      menuList.add(MenuModel(icon: Images.coupon, title: 'coupon'.tr, route: RouteHelper.getCouponRoute()));
-    }
-
-    if(modulePermission.expenseReport! || modulePermission.vatReport!) {
-      menuList.add(MenuModel(icon: Images.expense, title: 'reports'.tr, route: RouteHelper.getReportsRoute()));
-    }
-
-    if(modulePermission.disbursementReport! || modulePermission.walletMethod!){
-      if(Get.find<SplashController>().configModel!.disbursementType == 'automated') {
-        menuList.add(MenuModel(icon: Images.disbursementIcon, title: 'disbursement'.tr, route: RouteHelper.getDisbursementMenuRoute()));
+    if((permission.deliveryman ?? false) || (permission.deliverymanList ?? false)) {
+      if(store.selfDeliverySystem == 1 && !isSubscriptionStore) {
+        add(2, ProfileIcons.delivery, 'delivery_man', RouteHelper.getDeliveryManRoute());
+      } else if(store.selfDeliverySystem == 1 && isSubscriptionStore && subscription?.selfDelivery == 1) {
+        add(2, ProfileIcons.delivery, 'delivery_man', RouteHelper.getDeliveryManRoute(), isNotSubscribe: subscription?.selfDelivery == 0);
       }
     }
-    menuList.add(MenuModel(icon: Images.settingIcon, title: 'settings'.tr, route: RouteHelper.getSettingRoute()));
 
-    menuList.add(MenuModel(icon: Images.policy, title: 'privacy_policy'.tr, route: RouteHelper.getPrivacyRoute()));
-    menuList.add(MenuModel(icon: Images.terms, title: 'terms_condition'.tr, route: RouteHelper.getTermsRoute()));
-    menuList.add(MenuModel(icon: Images.logOut, title: 'logout'.tr, route: ''));
+    if(permission.reviews ?? false) {
+      add(2, ProfileIcons.reviews, 'reviews', RouteHelper.getCustomerReviewRoute(), isNotSubscribe: isSubscriptionStore && subscription?.review == 0);
+    }
+    if(permission.chat ?? false) {
+      add(2, ProfileIcons.conversations, 'conversation', RouteHelper.getConversationListRoute(), isNotSubscribe: isSubscriptionStore && subscription?.chat == 0);
+    }
+    if((permission.expenseReport ?? false) || (permission.vatReport ?? false)) {
+      add(2, ProfileIcons.reports, 'reports', RouteHelper.getReportsRoute());
+    }
+    if(((permission.disbursementReport ?? false) || (permission.walletMethod ?? false)) && splash.configModel?.disbursementType == 'automated') {
+      add(2, ProfileIcons.disbursement, 'disbursement', RouteHelper.getDisbursementMenuRoute());
+    }
+    if(moduleType != 'food') {
+      add(2, ProfileIcons.lowStock, 'low_stock', RouteHelper.getLowStockRoute());
+    }
 
-    return Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-      decoration: BoxDecoration(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusExtraLarge)),
-        color: Theme.of(context).cardColor,
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+    /// --- Account ---
+    /// The vendor's own details (name, phone, password, photo). The profile card's button edits the
+    /// restaurant instead, so this stays reachable here, as it was in the old menu.
+    add(3, ProfileIcons.user, 'edit_profile', RouteHelper.getUpdateProfileRoute());
+    add(3, ProfileIcons.language, 'language', '', isLanguage: true);
+    add(3, ProfileIcons.appSettings, 'settings', RouteHelper.getSettingRoute());
+    add(3, ProfileIcons.privacy, 'privacy_policy', RouteHelper.getPrivacyRoute());
+    add(3, ProfileIcons.terms, 'terms_condition', RouteHelper.getTermsRoute());
 
-        InkWell(
-          onTap: () => Get.back(),
-          child: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
-        ),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+    menuList.add(MenuModel(icon: '', iconShapes: ProfileIcons.logout, title: 'logout'.tr, route: '', isLogout: true, group: 4));
 
-        GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          shrinkWrap: true,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 4, childAspectRatio: ResponsiveHelper.isTab(context) ? 1/1.5 : (1/1.22),
-            crossAxisSpacing: Dimensions.paddingSizeExtraSmall, mainAxisSpacing: Dimensions.paddingSizeExtraSmall,
-          ),
-          itemCount: menuList.length,
-          itemBuilder: (context, index) {
-            return MenuButtonWidget(menu: menuList[index], isProfile: index == 0, isLogout: index == menuList.length-1);
-          },
-        ),
-        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-      ]),
-    );
+    return menuList;
   }
 }

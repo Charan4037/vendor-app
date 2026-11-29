@@ -1,61 +1,70 @@
-import 'package:sixam_mart_store/features/notification/domain/models/notification_model.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:intl/intl.dart' show DateFormat;
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
+import 'package:sixam_mart_store/features/notification/domain/models/notification_model.dart';
+import 'package:sixam_mart_store/features/notification/widgets/notification_widgets.dart';
+import 'package:sixam_mart_store/util/styles.dart';
 
+/// A notification opened in full: its picture (if it has one), the title, the whole text, and when it came.
 class NotificationDialogWidget extends StatelessWidget {
   final NotificationModel notificationModel;
   const NotificationDialogWidget({super.key, required this.notificationModel});
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Dimensions.radiusDefault))),
-      child:  SizedBox(
-        width: 400,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final ProfileTokens t = ProfileTokens.of(context);
+    final bool hasImage = notificationModel.imageFullUrl != null && notificationModel.imageFullUrl!.isNotEmpty;
+    final DateTime? moment = notificationMoment(notificationModel);
 
-          Align(
-            alignment: Alignment.centerRight,
-            child: IconButton(
-              icon: Icon(Icons.close, color: Theme.of(context).hintColor),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ),
+    return AppDialogShell(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
 
-          (notificationModel.imageFullUrl != null && notificationModel.imageFullUrl!.isNotEmpty) ? Container(
-            width: MediaQuery.of(context).size.width,
-            margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+          Row(children: [
+            Container(
+              height: 40, width: 40,
+              decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(13), border: Border.all(color: t.tileBorder)),
+              child: Icon(notificationIcon(notificationModel), size: 21, color: t.brandDark),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-              child: CustomImageWidget(
-                isNotification: true,
-                image: '${notificationModel.imageFullUrl}', height: 180,
-                width: MediaQuery.of(context).size.width, fit: BoxFit.cover,
+            const Spacer(),
+            InkWell(
+              onTap: () => Navigator.of(context).pop(), borderRadius: BorderRadius.circular(20),
+              child: Container(
+                height: 36, width: 36,
+                decoration: BoxDecoration(color: t.neutralTileBg, shape: BoxShape.circle),
+                child: Icon(Icons.close_rounded, size: 19, color: t.neutralIcon),
               ),
             ),
-          ) : const SizedBox(),
-          SizedBox(height: (notificationModel.imageFullUrl != null && notificationModel.imageFullUrl!.isNotEmpty) ? Dimensions.paddingSizeLarge : 0),
+          ]),
+          const SizedBox(height: 14),
 
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-            child: Text(
-              notificationModel.title ?? '',
-              style: robotoMedium.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeLarge),
+          if(hasImage) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: CustomImageWidget(isNotification: true, image: '${notificationModel.imageFullUrl}', height: 180, width: double.infinity, fit: BoxFit.cover),
             ),
-          ),
+            const SizedBox(height: 16),
+          ],
 
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-            child: Text(
-              notificationModel.description ?? '',
-              style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge!.color?.withValues(alpha: 0.7)),
+          Text(notificationModel.title ?? '', style: robotoBold.copyWith(fontSize: 19, height: 1.25, color: t.text)),
+
+          if(moment != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              '${notificationDayLabel(DateTime(moment.year, moment.month, moment.day))}, ${DateFormat('h:mm a').format(moment)}',
+              style: robotoMedium.copyWith(fontSize: 12.5, color: t.textMuted),
             ),
-          ),
+          ],
+          const SizedBox(height: 12),
+
+          Text(notificationModel.description ?? '', style: robotoRegular.copyWith(fontSize: 14.5, height: 1.45, color: t.textSecondary)),
+          const SizedBox(height: 20),
+
+          AppDialogButton(label: 'close'.tr, kind: AppDialogButtonKind.quiet, onTap: () => Navigator.of(context).pop()),
 
         ]),
       ),

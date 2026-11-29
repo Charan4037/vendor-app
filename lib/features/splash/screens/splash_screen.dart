@@ -12,7 +12,6 @@ import 'package:sixam_mart_store/helper/route_helper.dart';
 import 'package:sixam_mart_store/util/app_constants.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
-import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -216,11 +215,8 @@ class SplashScreenState extends State<SplashScreen> {
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Image.asset(Theme.of(context).brightness == Brightness.dark ? Images.logoWhite : Images.logo, width: 200),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
-            Text('suffix_name'.tr, style: robotoMedium, textAlign: TextAlign.center),
-          ]),
+          /// Just the logo: it already carries the name ("Vendor"), so no extra "Vendor App" line under it.
+          child: Image.asset(Theme.of(context).brightness == Brightness.dark ? Images.logoWhite : Images.logo, width: 200),
         ),
       ),
     );

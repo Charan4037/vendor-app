@@ -84,7 +84,7 @@ class _CouponScreenState extends State<CouponScreen> {
 
                                   Text('${'${couponController.coupons![index].couponType == 'free_delivery' ? 'free_delivery'.tr : couponController.coupons![index].discountType != 'percent' ?
                                   PriceConverterHelper.convertPrice(double.parse(couponController.coupons![index].discount.toString())) :
-                                  couponController.coupons![index].discount}'} ${couponController.coupons![index].couponType == 'free_delivery' ? '' : couponController.coupons![index].discountType == 'percent' ? '% ' : ''}'
+                                  couponController.coupons![index].discountText}'} ${couponController.coupons![index].couponType == 'free_delivery' ? '' : couponController.coupons![index].discountType == 'percent' ? '% ' : ''}'
                                       '${couponController.coupons![index].couponType == 'free_delivery' ? '' : 'off'.tr}',
                                     style: robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge), textDirection: TextDirection.ltr,
                                   ),
@@ -200,7 +200,7 @@ class _CouponScreenState extends State<CouponScreen> {
                                     ),
                                   ),
 
-                                  Text(couponController.coupons![index].code!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                                  Text(couponController.coupons![index].code ?? '', style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
                                   const SizedBox(height: 5),
 
                                   FittedBox(
@@ -231,7 +231,7 @@ class _CouponScreenState extends State<CouponScreen> {
                       ),
                     ),
                   );
-            }) : Center(child: Text('no_coupon_found'.tr)) : const Center(child: CircularProgressIndicator());
+            }) : ListView(children: [SizedBox(height: 200), Center(child: Text(couponController.loadFailed ? 'Could not load coupons. Pull down to try again.' : 'no_coupon_found'.tr, textAlign: TextAlign.center))]) : const Center(child: CircularProgressIndicator());
           }
         ),
       ),

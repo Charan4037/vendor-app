@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/api/api_client.dart';
 import 'package:sixam_mart_store/common/models/response_model.dart';
@@ -42,7 +43,12 @@ class CouponRepository implements CouponRepositoryInterface {
     if(response.statusCode == 200) {
       coupons = [];
       for (final coupon in response.dataList) {
-        coupons.add(CouponBodyModel.fromJson(coupon));
+        /// One odd row must not hide the whole list.
+        try {
+          coupons.add(CouponBodyModel.fromJson(coupon));
+        } catch (e) {
+          debugPrint('Skipped a coupon that could not be read: $e');
+        }
       }
     }
     return coupons;

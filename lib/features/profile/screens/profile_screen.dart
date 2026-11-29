@@ -1,8 +1,6 @@
-import 'package:flutter/cupertino.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:sixam_mart_store/common/widgets/custom_bottom_sheet_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
-import 'package:sixam_mart_store/common/widgets/details_custom_card.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/common/controllers/theme_controller.dart';
@@ -13,8 +11,10 @@ import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/common/widgets/confirmation_dialog_widget.dart';
-import 'package:sixam_mart_store/common/widgets/switch_button_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_icons.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/profile/widgets/profile_bg_widget.dart';
+import 'package:sixam_mart_store/features/profile/widgets/setting_widgets.dart';
 import 'package:sixam_mart_store/features/profile/widgets/profile_card_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -49,120 +49,122 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return Scaffold(
-      backgroundColor: Theme.of(context).cardColor,
+      backgroundColor: t.page,
       body: GetBuilder<ProfileController>(builder: (profileController) {
-        return profileController.profileModel == null ? const Center(child: CircularProgressIndicator()) : ProfileBgWidget(
+        if(profileController.profileModel == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final String name = _isOwner
+            ? '${profileController.profileModel!.fName ?? ''} ${profileController.profileModel!.lName ?? ''}'.trim()
+            : '${profileController.profileModel!.employeeInfo!.fName ?? ''} ${profileController.profileModel!.employeeInfo!.lName ?? ''}'.trim();
+        final String email = (_isOwner ? profileController.profileModel!.email : profileController.profileModel!.employeeInfo!.email) ?? '';
+        final bool showOrders = Get.find<ProfileController>().modulePermission!.order!;
+
+        return ProfileBgWidget(
           backButton: true,
-          circularImage: Container(
+          title: 'profile'.tr,
+          circularImage: Center(child: Container(
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              border: Border.all(width: 2, color: Theme.of(context).cardColor),
-              shape: BoxShape.circle,
+              color: t.page, shape: BoxShape.circle,
+              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 6))],
             ),
-            alignment: Alignment.center,
             child: ClipOval(child: CustomImageWidget(
               image: _isOwner ? '${profileController.profileModel!.imageFullUrl}' : '${profileController.profileModel!.employeeInfo!.imageFullUrl}',
-              height: 100, width: 100, fit: BoxFit.cover,
+              height: 104, width: 104, fit: BoxFit.cover,
             )),
-          ),
-          mainWidget: SingleChildScrollView(child: Center(child: Container(
-            width: 1170, color: Theme.of(context).cardColor,
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-            child: Column(children: [
+          )),
+          mainWidget: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Center(child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
 
-              _isOwner ? Text(
-                '${profileController.profileModel!.fName} ${profileController.profileModel!.lName}',
-                style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
-              ) : Text(
-                '${profileController.profileModel!.employeeInfo!.fName} ${profileController.profileModel!.employeeInfo!.lName}',
-                style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
-              ),
-              const SizedBox(height: 20),
+                  /// who this is
+                  Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 21, height: 1.2, color: t.text)),
+                  if(email.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(email, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoMedium.copyWith(fontSize: 13.5, color: t.textMuted)),
+                  ],
+                  const SizedBox(height: 18),
 
-              Row(children: [
-                _isOwner ? ProfileCardWidget(title: 'since_joining'.tr, data: '${profileController.profileModel!.memberSinceDays} ${'days'.tr}') : const SizedBox(),
-                SizedBox(width: Get.find<ProfileController>().modulePermission!.order! && _isOwner ? Dimensions.paddingSizeSmall : 0),
-                Get.find<ProfileController>().modulePermission!.order! ? ProfileCardWidget(title: 'total_order'.tr, data: profileController.profileModel!.orderCount.toString()) : const SizedBox(),
-              ]),
-              const SizedBox(height: 20),
+                  /// the numbers
+                  if((_isOwner) || showOrders) IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if(_isOwner) ProfileCardWidget(icon: ProfileIcons.calendar, title: 'since_joining'.tr, data: '${profileController.profileModel!.memberSinceDays} ${'days'.tr}'),
+                    if(_isOwner && showOrders) const SizedBox(width: 12),
+                    if(showOrders) ProfileCardWidget(icon: ProfileIcons.terms, title: 'total_order'.tr, data: profileController.profileModel!.orderCount.toString()),
+                  ])),
+                  const SizedBox(height: 22),
 
-              SwitchButtonWidget(icon: Icons.dark_mode, title: 'dark_mode'.tr, isButtonActive: Get.isDarkMode, onTap: () {
-                Get.find<ThemeController>().toggleTheme();
-              }),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
+                  /// how the app behaves
+                  SettingSectionCard(t: t, title: 'preferences'.tr, rows: [
 
-              GetBuilder<AuthController>(builder: (authController) {
-                return SwitchButtonWidget(
-                  icon: Icons.notifications, title: 'system_notification'.tr,
-                  isButtonActive: authController.notification, onTap: () {
-                    showCustomBottomSheet(
-                      child: const NotificationStatusChangeBottomSheet(),
-                    );
-                  },
-                );
-              }),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
+                    GetBuilder<ThemeController>(builder: (themeController) {
+                      return SettingRow(
+                        t: t, icon: ProfileIcons.moon, title: 'dark_mode'.tr,
+                        trailing: SettingSwitch(t: t, value: Get.isDarkMode, onChanged: () => Get.find<ThemeController>().toggleTheme()),
+                        onTap: () => Get.find<ThemeController>().toggleTheme(),
+                      );
+                    }),
 
-              GetPlatform.isAndroid ? InkWell(
-                onTap: () {
-                  showBgNotificationBottomSheet(profileController.backgroundNotification);
-                },
-                child: DetailsCustomCard(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeSmall),
-                  child: Row(children: [
+                    GetBuilder<AuthController>(builder: (authController) {
+                      return SettingRow(
+                        t: t, icon: ProfileIcons.bell, title: 'system_notification'.tr,
+                        trailing: SettingSwitch(t: t, value: authController.notification, onChanged: () => showCustomBottomSheet(child: const NotificationStatusChangeBottomSheet())),
+                        onTap: () => showCustomBottomSheet(child: const NotificationStatusChangeBottomSheet()),
+                      );
+                    }),
 
-                    const Icon(Icons.notifications_active_rounded, size: 25),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
+                    if(GetPlatform.isAndroid) SettingRow(
+                      t: t, icon: ProfileIcons.bellRing, title: 'background_notification'.tr,
+                      trailing: SettingSwitch(t: t, value: profileController.backgroundNotification, onChanged: () => showBgNotificationBottomSheet(profileController.backgroundNotification)),
+                      onTap: () => showBgNotificationBottomSheet(profileController.backgroundNotification),
+                    ),
 
-                    Expanded(child: Text('background_notification'.tr, style: robotoRegular)),
+                  ]),
 
-                    Transform.scale(
-                      scale: 0.7,
-                      child: CupertinoSwitch(
-                        activeTrackColor: Theme.of(context).primaryColor,
-                        inactiveTrackColor: Theme.of(context).primaryColor.withValues(alpha: 0.5),
-                        value: profileController.backgroundNotification,
-                        onChanged: (bool isActive) {
-                          showBgNotificationBottomSheet(profileController.backgroundNotification);
+                  /// the account itself (only the owner can change these)
+                  if(_isOwner) ...[
+                    const SizedBox(height: 22),
+                    SettingSectionCard(t: t, title: 'account'.tr, rows: [
+
+                      SettingRow(
+                        t: t, icon: ProfileIcons.lock, title: 'change_password'.tr, trailing: SettingChevron(t: t),
+                        onTap: () => Get.toNamed(RouteHelper.getResetPasswordRoute('', '', 'password-change')),
+                      ),
+
+                      SettingRow(
+                        t: t, icon: ProfileIcons.pencil, title: 'edit_profile'.tr, trailing: SettingChevron(t: t),
+                        onTap: () => Get.toNamed(RouteHelper.getUpdateProfileRoute()),
+                      ),
+
+                      SettingRow(
+                        t: t, icon: ProfileIcons.trash, title: 'delete_account'.tr, danger: true, trailing: SettingChevron(t: t),
+                        onTap: () {
+                          Get.dialog(ConfirmationDialogWidget(icon: Images.warning, title: 'are_you_sure_to_delete_account'.tr,
+                            description: 'it_will_remove_your_all_information'.tr, isLogOut: true,
+                            onYesPressed: () => profileController.deleteVendor()),
+                            useSafeArea: false,
+                          );
                         },
                       ),
-                    ),
-                  ]),
-                ),
-              ) : const SizedBox(),
-              SizedBox(height: GetPlatform.isAndroid ? Dimensions.paddingSizeSmall : 0),
 
-              _isOwner ? SwitchButtonWidget(icon: Icons.lock, title: 'change_password'.tr, onTap: () {
-                Get.toNamed(RouteHelper.getResetPasswordRoute('', '', 'password-change'));
-              }) : const SizedBox(),
-              SizedBox(height: _isOwner ? Dimensions.paddingSizeSmall : 0),
+                    ]),
+                  ],
+                  const SizedBox(height: 24),
 
-              _isOwner ? SwitchButtonWidget(icon: Icons.edit, title: 'edit_profile'.tr, onTap: () {
-                Get.toNamed(RouteHelper.getUpdateProfileRoute());
-              }) : const SizedBox(),
-              SizedBox(height: _isOwner ? Dimensions.paddingSizeSmall : 0),
+                  Text('${'version'.tr}: ${AppConstants.appVersion}', textAlign: TextAlign.center, style: robotoMedium.copyWith(fontSize: 12.5, color: t.versionText)),
 
-              _isOwner ? SwitchButtonWidget(
-                icon: Icons.delete, title: 'delete_account'.tr,
-                onTap: () {
-                  Get.dialog(ConfirmationDialogWidget(icon: Images.warning, title: 'are_you_sure_to_delete_account'.tr,
-                    description: 'it_will_remove_your_all_information'.tr, isLogOut: true,
-                    onYesPressed: () => profileController.deleteVendor()),
-                    useSafeArea: false,
-                  );
-                },
-              ) : const SizedBox(),
-              SizedBox(height: _isOwner ? Dimensions.paddingSizeLarge : 0),
-
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('${'version'.tr}:', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall)),
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                Text(AppConstants.appVersion.toString(), style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall)),
-              ]),
-
-            ]),
-          ))),
+                ]),
+              ),
+            )),
+          ),
         );
       }),
     );

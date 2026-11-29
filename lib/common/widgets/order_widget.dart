@@ -1,17 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart' show DateFormat;
+import 'package:sixam_mart_store/features/order/controllers/order_controller.dart';
+import 'package:sixam_mart_store/features/order/domain/models/order_details_model.dart';
 import 'package:sixam_mart_store/features/order/domain/models/order_model.dart';
 import 'package:sixam_mart_store/features/order/helper/eta_helper.dart';
 import 'package:sixam_mart_store/features/order/widgets/order_action_buttons_widget.dart';
+import 'package:sixam_mart_store/features/order/widgets/order_card_items_widget.dart';
+import 'package:sixam_mart_store/features/order/widgets/order_card_tokens.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/helper/price_converter_helper.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
-/// Order card used by the running-orders list on Home and by the order history.
-/// [showActions] adds the status-based action buttons (Confirm / Start cooking / ...);
-/// only the running-orders list on Home turns them on.
+/// Order card used by the running-orders list on Home and by the order history. It follows the design
+/// "Order card A – refined":
+///
+///   +-----------------------------------------------------------+
+///   | Order #100154                                  ( Pending )|   tinted header
+///   | Placed today, 2:58 AM . Home delivery                     |
+///   | (clock) Deliver by 3:27 AM                                |
+///   +-----------------------------------------------------------+
+///   | [photo x1]  Chicken Dum Biryani                     Rs 180|
+///   |             1 x Rs 180                                    |
+///   | ... first three items ...                                 |
+///   | [ [img][img]  +2 more items                           v ] |
+///   | +-------------------------------------------------------+ |
+///   | | Total . 7 items                                Rs 505 | |
+///   | | Cash on delivery                                      | |
+///   | +-------------------------------------------------------+ |
+///   | [ Cancel ]   [ v Accept order ]                           |
+///   +-----------------------------------------------------------+
+///
+/// [showActions] adds the status-based buttons (Accept / Start cooking / ...); only Home's running list uses it.
 class OrderWidget extends StatelessWidget {
   final OrderModel orderModel;
   final bool hasDivider;
@@ -28,205 +49,198 @@ class OrderWidget extends StatelessWidget {
     this.showActions = false,
   });
 
+  /// "Placed 27 Nov 2026, 8:28 AM": the real date and time, in the phone's own time zone (the server sends UTC).
+  static String placedText(String createdAt) {
+    final DateTime? created = EtaHelper.parseServerTime(createdAt);
+    if(created == null) {
+      return '${'placed'.tr} ${DateConverterHelper.utcToDateTime(createdAt)}';
+    }
+    return '${'placed'.tr} ${DateFormat('d MMM yyyy, h:mm a').format(created)}';
+  }
+
+  /// A moment for the delivery line: "today, 8:57 AM", "tomorrow, 8:57 AM", otherwise "28 Nov, 8:57 AM"
+  /// (the year only when it is another year). A past moment always gets its date, never "today".
+  static String momentText(DateTime at, {DateTime? now, bool pastMoment = false}) {
+    final DateTime today = now ?? DateTime.now();
+    final int dayGap = DateTime(at.year, at.month, at.day).difference(DateTime(today.year, today.month, today.day)).inDays;
+    final String time = DateFormat('h:mm a').format(at);
+    final String day = !pastMoment && dayGap == 0 ? 'today'.tr.toLowerCase()
+        : !pastMoment && dayGap == 1 ? 'tomorrow'.tr.toLowerCase()
+        : DateFormat(at.year == today.year ? 'd MMM' : 'd MMM yyyy').format(at);
+    return '$day, $time';
+  }
+
+  /// Minutes left until the food is ready, for an order the kitchen is cooking: the moment cooking started plus
+  /// the preparation time the vendor typed in. Null when either is unknown (or the numbers make no sense).
+  static int? minutesToReady(OrderModel order, {DateTime? now}) {
+    final String? started = order.processing;
+    final int? prepMinutes = order.processingTime;
+    if(order.orderStatus != 'processing' || started == null || started.isEmpty || prepMinutes == null || prepMinutes <= 0) {
+      return null;
+    }
+    DateTime? startedAt = DateTime.tryParse(started) ?? DateTime.tryParse(started.replaceFirst(' ', 'T'));
+    if(startedAt == null) {
+      return null;
+    }
+    if(!startedAt.isUtc && !RegExp(r'(Z|[+-]\d\d:?\d\d)$').hasMatch(started.trim())) {
+      startedAt = DateTime.utc(startedAt.year, startedAt.month, startedAt.day, startedAt.hour, startedAt.minute, startedAt.second); // the server stores UTC
+    }
+    final Duration left = startedAt.add(Duration(minutes: prepMinutes)).difference((now ?? DateTime.now()).toUtc());
+    if(left.inHours.abs() > 24) {
+      return null;
+    }
+    return (left.inSeconds / 60).ceil();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Color textColor = theme.textTheme.bodyLarge!.color!;
-    final String formattedDate = DateConverterHelper.utcToDateTime(orderModel.createdAt!);
+    final OrderCardColors c = OrderCardColors.of(context);
+    final OrderStatusStyle status = OrderStatusStyle.of(orderModel.orderStatus, dark: c.dark);
     final String formattedPrice = PriceConverterHelper.convertPrice(orderModel.orderAmount);
-    final ({String? day, String window, bool overdue})? etaWindow = EtaHelper.windowLabel(orderModel);
     final bool isDelivery = orderModel.orderType == 'delivery';
-    final bool isTakeAway = orderModel.orderType == 'take_away';
-    final Color typeColor = isDelivery ? const Color(0xFF4F63D2) : isTakeAway ? const Color(0xFFE98B13) : theme.primaryColor;
-    final int itemCount = orderModel.detailsCount ?? 0;
+    final String orderType = isDelivery ? 'home_delivery'.tr : (orderModel.orderType ?? '').tr;
+    final bool edited = orderModel.edited ?? false;
+    final BorderRadius radius = BorderRadius.circular(20);
+
+    /// The clock line: "Ready in 18 min" while cooking, otherwise the real delivery moment - "Deliver by today, 8:57 AM",
+    /// or, when late, "Overdue - was due 27 Nov, 8:52 AM". Never a bare minutes range.
+    String? timeLine;
+    bool lateLine = false;
+    const Color timeColor = Colors.white;   // the clock line is bold white text on the gradient header
+    final int? readyIn = minutesToReady(orderModel);
+    final ({DateTime at, bool overdue})? due = EtaHelper.deliveryMoment(orderModel);
+    if(readyIn != null) {
+      timeLine = readyIn > 0 ? 'ready_in_min'.trParams({'count': '$readyIn'}) : 'should_be_ready'.tr;
+    } else if(due != null) {
+      lateLine = due.overdue;
+      timeLine = due.overdue
+          ? 'overdue_was_due'.trParams({'time': momentText(due.at, pastMoment: true)})
+          : '${'deliver_by'.tr} ${momentText(due.at)}';
+    }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
-        color: theme.cardColor,
-        border: Border.all(color: theme.hintColor.withValues(alpha: 0.14)),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, 4))],
-      ),
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(color: c.card, borderRadius: radius, border: Border.all(color: c.border), boxShadow: c.shadow),
+      clipBehavior: Clip.antiAlias,
       child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+        type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
           onTap: () => Get.toNamed(RouteHelper.getOrderDetailsRoute(orderModel.id)),
-          child: Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
 
-                // --- TOP ROW: Order id + item count, status chip ---
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(children: [
-                        TextSpan(text: '${'order'.tr} ', style: robotoRegular.copyWith(color: textColor.withValues(alpha: 0.65))),
-                        TextSpan(text: '#${orderModel.id}', style: robotoBold.copyWith(color: textColor)),
-                        TextSpan(
-                          text: '  ($itemCount ${itemCount < 2 ? 'item'.tr : 'items'.tr})',
-                          style: robotoRegular.copyWith(color: textColor.withValues(alpha: 0.65), fontSize: Dimensions.fontSizeSmall),
-                        ),
-                        if (orderModel.edited ?? false)
-                          TextSpan(
-                            text: '  ${'edited'.tr}',
-                            style: robotoMedium.copyWith(color: Colors.blueAccent, fontSize: Dimensions.fontSizeSmall),
-                          ),
-                      ]),
-                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault),
-                      maxLines: 2, overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                  _StatusBadge(status: orderModel.orderStatus),
+            /// Header: number, placed time and type, delivery / ready time - and the status on the right
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(gradient: status.gradient),   // gradient header, as in the design
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                /// number on the left, status on the right; the lines below then use the full width
+                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                  Expanded(child: Text('${'order'.tr} #${orderModel.id}', maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 16, color: Colors.white))),
+                  const SizedBox(width: 10),
+                  _StatusPill(status: orderModel.orderStatus, style: status),
                 ]),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                // --- CREATED DATE ---
-                Row(children: [
-                  Icon(Icons.calendar_today_outlined, size: 14, color: textColor.withValues(alpha: 0.6)),
-                  const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                  Flexible(
-                    child: Text(
-                      formattedDate, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: textColor.withValues(alpha: 0.7)),
-                    ),
-                  ),
-                ]),
-
-                // --- ESTIMATED DELIVERY WINDOW (only where the platform promises one) ---
-                if (etaWindow != null) ...[
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                const SizedBox(height: 6),
+                Text(
+                  '${placedText(orderModel.createdAt!)}  ·  $orderType${edited ? '  ·  ${'edited'.tr}' : ''}',
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoRegular.copyWith(fontSize: 12.5, height: 1.3, color: status.subtle),
+                ),
+                if(timeLine != null) ...[
+                  const SizedBox(height: 8),
                   Row(children: [
-                    Icon(Icons.access_time_rounded, size: 14, color: etaWindow.overdue ? Colors.orange : theme.primaryColor),
-                    const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                    Flexible(
-                      child: Text(
-                        etaWindow.day != null ? '${etaWindow.day}, ${etaWindow.window}' : etaWindow.window,
-                        style: robotoMedium.copyWith(
-                          fontSize: Dimensions.fontSizeSmall,
-                          color: etaWindow.overdue ? Colors.orange : theme.primaryColor,
-                        ),
-                        maxLines: 1, overflow: TextOverflow.ellipsis,
-                        textDirection: TextDirection.ltr,
-                      ),
-                    ),
+                    Icon(lateLine ? Icons.warning_amber_rounded : Icons.schedule_rounded, size: 16, color: timeColor),
+                    const SizedBox(width: 6),
+                    Flexible(child: Text(timeLine, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 13, height: 1.25, color: timeColor))),
                   ]),
                 ],
-
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall + 2),
-                  child: Divider(height: 1, thickness: 1, color: theme.hintColor.withValues(alpha: 0.18)),
-                ),
-
-                // --- BOTTOM ROW: order type (left) and payment + amount (right) ---
-                Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                  Container(
-                    height: 34, width: 34,
-                    decoration: BoxDecoration(color: typeColor.withValues(alpha: 0.12), shape: BoxShape.circle),
-                    child: Icon(
-                      isDelivery ? Icons.delivery_dining_rounded : isTakeAway ? Icons.shopping_bag_outlined : Icons.restaurant_rounded,
-                      size: 18, color: typeColor,
-                    ),
-                  ),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('order_type'.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: textColor.withValues(alpha: 0.65))),
-                      const SizedBox(height: 2),
-                      Text(
-                        isDelivery ? 'home_delivery'.tr : (orderModel.orderType ?? '').tr,
-                        maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: typeColor),
-                      ),
-                    ]),
-                  ),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                  Flexible(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(
-                        _getPaymentMethodText(orderModel.paymentMethod),
-                        maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: textColor.withValues(alpha: 0.65)),
-                      ),
-                      const SizedBox(height: 2),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Text(formattedPrice, maxLines: 1, textDirection: TextDirection.ltr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: textColor)),
-                      ),
-                    ]),
-                  ),
-                ]),
-
-                // --- ACTION BUTTONS (by status) ---
-                if (showActions) OrderActionButtonsWidget(order: orderModel),
-              ],
+              ]),
             ),
-          ),
+
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+
+                /// The items: first three, then "+N more items" (keeps its own space below)
+                OrderCardItemsWidget(key: ValueKey('items_${orderModel.id}'), order: orderModel),
+
+                /// Total, item count and how it is paid
+                GetBuilder<OrderController>(key: ValueKey('total_${orderModel.id}'), id: 'order_items_${orderModel.id}', builder: (orderController) {
+                  final List<OrderDetailsModel>? items = orderController.cachedOrderItems(orderModel);
+                  final int pieces = items != null && items.isNotEmpty ? OrderCardItemsWidget.totalQuantity(items) : (orderModel.detailsCount ?? 0);
+                  final String payment = _paymentText(orderModel.paymentMethod);
+
+                  /// A soft grey panel: "Total · 7 items" and how it is paid on the left, the amount big on the right
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(color: c.text.withValues(alpha: c.dark ? 0.08 : 0.05), borderRadius: BorderRadius.circular(14)),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(
+                            '${'total'.tr}  ·  $pieces ${pieces == 1 ? 'item'.tr : 'items'.tr}', maxLines: 2, overflow: TextOverflow.ellipsis,
+                            style: robotoBold.copyWith(fontSize: 14.5, color: c.text),
+                          ),
+                          if(payment.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(payment, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoMedium.copyWith(fontSize: 12.5, color: c.muted)),
+                          ],
+                        ]),
+                      ),
+                      const SizedBox(width: 10),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 150),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(formattedPrice, maxLines: 1, textDirection: TextDirection.ltr, style: robotoBold.copyWith(fontSize: 24, height: 1.1, color: c.text)),
+                        ),
+                      ),
+                    ]),
+                  );
+                }),
+
+                /// Buttons (by status)
+                if(showActions) OrderActionButtonsWidget(order: orderModel),
+              ]),
+            ),
+          ]),
         ),
       ),
     );
   }
 
-  // Pure helper method extracted outside the build tree logic
-  String _getPaymentMethodText(String? paymentMethod) {
-    if (paymentMethod == 'cash_on_delivery') return 'amount'.tr;
-    if (paymentMethod == 'wallet') return 'wallet_payment'.tr;
-    if (paymentMethod == 'cash') return 'cash'.tr;
-    if (paymentMethod == 'digital_payment') return 'digital_payment'.tr;
+  /// In words a shop owner uses: "Cash On Delivery" means the rider collects this amount.
+  String _paymentText(String? paymentMethod) {
+    if(paymentMethod == 'cash_on_delivery') return 'cash_on_delivery'.tr;
+    if(paymentMethod == 'wallet') return 'wallet_payment'.tr;
+    if(paymentMethod == 'cash') return 'cash'.tr;
+    if(paymentMethod == 'digital_payment') return 'digital_payment'.tr;
     return paymentMethod?.replaceAll('_', ' ') ?? '';
   }
 }
 
-// Extracted const sub-widget to isolate status badge repaints
-class _StatusBadge extends StatelessWidget {
+/// Status as a soft pill with a dot (design: 12 px bold, dot 6 px).
+class _StatusPill extends StatelessWidget {
   final String? status;
-  const _StatusBadge({required this.status});
-
-  static Color _colorFor(String? status, Color primary) {
-    switch (status) {
-      case 'pending':
-        return const Color(0xFF3B82F6);
-      case 'confirmed':
-      case 'accepted':
-        return const Color(0xFF0E9F8E);
-      case 'processing':
-        return const Color(0xFFE98B13);
-      case 'handover':
-        return const Color(0xFF7B61E8);
-      case 'picked_up':
-        return const Color(0xFF4F63D2);
-      case 'delivered':
-        return primary;
-      default:
-        return const Color(0xFFE5484D); // canceled, failed, refunded, ...
-    }
-  }
+  final OrderStatusStyle style;
+  const _StatusPill({required this.status, required this.style});
 
   @override
   Widget build(BuildContext context) {
-    final Color color = _colorFor(status, Theme.of(context).primaryColor);
-
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 150),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall + 2, vertical: 5),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge),
-        ),
-        child: Text(
-          status == 'picked_up' ? '${'item'.tr} ${'on_the_way'.tr}' : (status?.tr ?? ''),
-          maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
-          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: color),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(height: 6, width: 6, decoration: BoxDecoration(color: style.badgeText, shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              status == 'picked_up' ? '${'item'.tr} ${'on_the_way'.tr}' : (status?.tr ?? ''),
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: robotoBold.copyWith(fontSize: 12, color: style.badgeText),
+            ),
+          ),
+        ]),
       ),
     );
   }

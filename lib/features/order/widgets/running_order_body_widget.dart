@@ -3,108 +3,94 @@ import 'package:get/get.dart';
 
 import '../../../common/widgets/order_shimmer_widget.dart';
 import '../../../common/widgets/order_widget.dart';
-import '../../../common/widgets/sliver_delegate.dart';
-import '../../../util/dimensions.dart';
-import '../../../util/styles.dart';
 import '../../home/widgets/order_button_widget.dart';
 import '../../profile/controllers/profile_controller.dart';
 import '../controllers/order_controller.dart';
+import 'orders_page_widgets.dart';
 
+/// The "Running Orders" part of My Orders, as a group of slivers: the campaign filter, the status chips (Pending,
+/// Confirmed, Cooking ...) and the orders. Nothing here sticks to the top - it all scrolls with the page.
 class RunningOrderBodyWidget extends StatelessWidget {
   const RunningOrderBodyWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      sliver: SliverMainAxisGroup(slivers: [
 
-    return Container(
-      color: theme.cardColor,
-      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-      child: CustomScrollView(
-        slivers: [
-          // 1. Static Top Section with Scoped Profile Listener
-          const SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-              child: _CampaignFilterSection(),
-            ),
-          ),
+        const SliverToBoxAdapter(child: _CampaignFilterSection()),
 
-          // 2. Horizontal Header Bar
-          GetBuilder<OrderController>(
-            id: 'running_header',
-            builder: (orderController) {
-              if (orderController.runningOrders == null) {
-                return const SliverToBoxAdapter(child: SizedBox.shrink());
-              }
+        /// the status chips (they scroll away with everything else)
+        GetBuilder<OrderController>(
+          id: 'running_header',
+          builder: (orderController) {
+            if (orderController.runningOrders == null) {
+              return const SliverToBoxAdapter(child: SizedBox.shrink());
+            }
 
-              return SliverPersistentHeader(
-                pinned: true,
-                delegate: SliverDelegate(
-                  height: 50,
-                  rebuildKey: orderController.orderIndex,
-                  child: Container(
-                    height: 40,
-                    color: theme.cardColor,
-                    child: ListView.builder(
-                      key: const PageStorageKey('running_order_tabs'),
-                      padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: orderController.runningOrders!.length,
-                      itemBuilder: (context, index) => OrderButtonWidget(
-                        title: orderController.runningOrders![index].status.tr,
-                        index: index,
-                        orderController: orderController,
-                        fromHistory: false,
-                      ),
-                    ),
+            return SliverToBoxAdapter(
+              child: SizedBox(
+                height: 54,
+                child: ListView.builder(
+                  key: const PageStorageKey('running_order_tabs'),
+                  padding: const EdgeInsets.only(top: 4, bottom: 10),
+                  clipBehavior: Clip.none,   // the glow of the chosen chip may spill past the list edge
+                  scrollDirection: Axis.horizontal,
+                  itemCount: orderController.visibleRunningTabs.length,
+                  itemBuilder: (context, position) => OrderButtonWidget(
+                    title: orderController.runningOrders![orderController.visibleRunningTabs[position]].status.tr,
+                    index: orderController.visibleRunningTabs[position],
+                    orderController: orderController,
+                    fromHistory: false,
                   ),
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
+        ),
 
-          // 3. Main Order List Section
-          GetBuilder<OrderController>(
-            id: 'running_list',
-            builder: (orderController) {
-              if (orderController.runningOrders == null) {
-                return SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) => const OrderShimmerWidget(isEnabled: true),
-                    childCount: 10,
-                  ),
-                );
-              }
-
-              final orderList = orderController.currentOrderList;
-
-              if (orderList.isEmpty) {
-                return SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 50, bottom: 100),
-                    child: Center(child: Text('no_order_found'.tr)),
-                  ),
-                );
-              }
-
+        /// the orders
+        GetBuilder<OrderController>(
+          id: 'running_list',
+          builder: (orderController) {
+            if (orderController.runningOrders == null) {
               return SliverList(
                 delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    return OrderWidget(
-                      key: ValueKey(orderList[index].id),
-                      orderModel: orderList[index],
-                      hasDivider: index != orderList.length - 1,
-                      isRunning: true,
-                    );
-                  },
-                  childCount: orderList.length
+                  (context, index) => const OrderShimmerWidget(isEnabled: true),
+                  childCount: 10,
                 ),
               );
-            },
-          ),
-        ],
-      ),
+            }
+
+            final orderList = orderController.currentOrderList;
+
+            if (orderList.isEmpty) {
+              return SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 50, bottom: 100),
+                  child: Center(child: Text('no_order_found'.tr)),
+                ),
+              );
+            }
+
+            return SliverList(
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  return OrderWidget(
+                    key: ValueKey(orderList[index].id),
+                    orderModel: orderList[index],
+                    hasDivider: index != orderList.length - 1,
+                    isRunning: true,
+                  );
+                },
+                childCount: orderList.length
+              ),
+            );
+          },
+        ),
+
+      ]),
     );
   }
 }
@@ -115,8 +101,6 @@ class _CampaignFilterSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-
     return GetBuilder<ProfileController>(
       builder: (profileController) {
         final hasPermission = profileController.modulePermission?.order ?? false;
@@ -126,34 +110,10 @@ class _CampaignFilterSection extends StatelessWidget {
           id: 'campaign_checkbox',
           builder: (orderController) {
             return Padding(
-              padding: const EdgeInsets.only(
-                top: Dimensions.paddingSizeDefault,
-                bottom: Dimensions.paddingSizeSmall,
-              ),
-              child: InkWell(
-                onTap: () => orderController.toggleCampaignOnly(),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      height: 24,
-                      width: 24,
-                      child: Checkbox(
-                        side: BorderSide(color: theme.disabledColor, width: 1),
-                        activeColor: theme.primaryColor,
-                        value: orderController.campaignOnly,
-                        onChanged: (isActive) => orderController.toggleCampaignOnly(),
-                      ),
-                    ),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-                    Text(
-                      'campaign_orders_only'.tr,
-                      style: robotoRegular.copyWith(
-                        fontSize: Dimensions.fontSizeSmall,
-                        color: theme.disabledColor,
-                      ),
-                    ),
-                  ],
-                ),
+              padding: const EdgeInsets.only(top: 14, bottom: 8),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: CampaignOnlyChip(selected: orderController.campaignOnly, onTap: () => orderController.toggleCampaignOnly()),
               ),
             );
           },

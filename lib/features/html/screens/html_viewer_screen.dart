@@ -33,11 +33,41 @@ class _HtmlViewerScreenState extends State<HtmlViewerScreen> {
           width: MediaQuery.of(context).size.width,
           color: Theme.of(context).cardColor,
           child: htmlController.htmlText != null ? SingleChildScrollView(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+            padding: const EdgeInsets.fromLTRB(
+              Dimensions.paddingSizeLarge, Dimensions.paddingSizeDefault,
+              Dimensions.paddingSizeLarge, Dimensions.paddingSizeExtremeLarge,
+            ),
             physics: const BouncingScrollPhysics(),
             child: HtmlWidget(
               htmlController.htmlText ?? '',
               key: Key(widget.isPrivacyPolicy ? 'privacy_policy' : 'terms_condition'),
+              textStyle: TextStyle(
+                fontSize: Dimensions.fontSizeDefault,
+                height: 1.6,
+                color: Theme.of(context).textTheme.bodyMedium?.color,
+              ),
+              customStylesBuilder: (element) {
+                final String heading = _hex(Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black);
+                switch (element.localName) {
+                  case 'h1':
+                    return {'font-size': '22px', 'font-weight': 'bold', 'color': heading, 'margin': '0 0 14px 0'};
+                  case 'h2':
+                    return {'font-size': '17px', 'font-weight': 'bold', 'color': _hex(Theme.of(context).primaryColor), 'margin': '26px 0 8px 0'};
+                  case 'p':
+                    if (element.classes.contains('lead')) {
+                      return {'margin': '0 0 8px 0', 'font-weight': 'bold', 'color': heading};
+                    }
+                    return {'margin': '0 0 12px 0'};
+                  case 'ul':
+                  case 'ol':
+                    return {'margin': '0 0 12px 0'};
+                  case 'li':
+                    return {'margin': '0 0 6px 0'};
+                  case 'strong':
+                    return {'font-weight': 'bold', 'color': heading};
+                }
+                return null;
+              },
               onTapUrl: (String url) {
                 return launchUrlString(url, mode: LaunchMode.externalApplication);
               },
@@ -46,5 +76,10 @@ class _HtmlViewerScreenState extends State<HtmlViewerScreen> {
         );
       }),
     );
+  }
+
+  String _hex(Color c) {
+    final int rgb = c.toARGB32() & 0xFFFFFF;
+    return '#${rgb.toRadixString(16).padLeft(6, '0')}';
   }
 }

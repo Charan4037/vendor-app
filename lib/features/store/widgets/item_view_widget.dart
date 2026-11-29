@@ -40,7 +40,7 @@ class ItemViewWidget extends StatelessWidget {
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             mainAxisSpacing: 0.01,
             crossAxisCount: 1,
-            mainAxisExtent: 104,
+            mainAxisExtent: 120,
           ),
           physics: const NeverScrollableScrollPhysics(),
           shrinkWrap: true,
@@ -51,7 +51,7 @@ class ItemViewWidget extends StatelessWidget {
           itemCount: storeController.itemList!.length,
           /// Horizontal inset belongs to the screen around it; this only keeps
           /// the first and last card's shadow off the neighbouring sections.
-          padding: EdgeInsets.only(top: fromAllItems ? 0 : Dimensions.paddingSizeSmall),
+          padding: EdgeInsets.zero,
           itemBuilder: (context, index) {
             return Padding(
               padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),

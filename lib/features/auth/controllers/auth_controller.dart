@@ -198,16 +198,17 @@ class AuthController extends GetxController implements GetxService {
   }
 
 
-  Future<void> toggleStoreClosedStatus() async {
+  Future<bool> toggleStoreClosedStatus() async {
     bool isSuccess = await authServiceInterface.toggleStoreClosedStatus();
     if (isSuccess) {
       if(getModuleType() == 'rental'){
         await Get.find<TaxiProfileController>().getProfile();
       }else{
-        Get.find<ProfileController>().getProfile();
+        await Get.find<ProfileController>().getProfile();
       }
     }
     update();
+    return isSuccess;
   }
 
   Future<void> registerStore(Map<String, String> data) async {

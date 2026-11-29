@@ -1,16 +1,16 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:sixam_mart_store/common/controllers/theme_controller.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_bottom_sheet_widget.dart';
-import 'package:sixam_mart_store/common/widgets/details_custom_card.dart';
-import 'package:sixam_mart_store/common/widgets/switch_button_widget.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart_store/features/language/controllers/language_controller.dart';
 import 'package:sixam_mart_store/features/language/widgets/language_bottom_sheet_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_icons.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
+import 'package:sixam_mart_store/features/profile/widgets/setting_widgets.dart';
 import 'package:sixam_mart_store/features/profile/widgets/notification_status_change_bottom_sheet.dart';
 import 'package:sixam_mart_store/util/app_constants.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
@@ -33,73 +33,62 @@ class _SettingScreenState extends State<SettingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(title: 'account_settings'.tr),
       body: GetBuilder<ProfileController>(
         builder: (profileController) {
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-            child: Column(children: [
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-              SwitchButtonWidget(icon: Icons.language, title: 'language'.tr, languageName: AppConstants.languages[Get.find<LocalizationController>().selectedLanguageIndex].languageName, onTap: () {
-                _manageLanguageFunctionality();
-              }),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
+              SettingSectionCard(title: 'preferences'.tr, t: t, rows: [
 
-              SwitchButtonWidget(icon: Icons.dark_mode, title: 'dark_mode'.tr, isButtonActive: Get.isDarkMode, onTap: () {
-                Get.find<ThemeController>().toggleTheme();
-              }),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
+                SettingRow(
+                  t: t, icon: ProfileIcons.language, title: 'language'.tr,
+                  trailing: SettingLanguagePill(
+                    t: t,
+                    name: AppConstants.languages[Get.find<LocalizationController>().selectedLanguageIndex].languageName ?? '',
+                  ),
+                  onTap: _manageLanguageFunctionality,
+                ),
+
+                SettingRow(
+                  t: t, icon: ProfileIcons.moon, title: 'dark_mode'.tr,
+                  trailing: SettingSwitch(t: t, value: Get.isDarkMode, onChanged: () => Get.find<ThemeController>().toggleTheme()),
+                  onTap: () => Get.find<ThemeController>().toggleTheme(),
+                ),
+
+              ]),
+              const SizedBox(height: 22),
 
               GetBuilder<AuthController>(builder: (authController) {
-                return SwitchButtonWidget(
-                  icon: Icons.notifications, title: 'system_notification'.tr,
-                  isButtonActive: authController.notification, onTap: () {
-                  showCustomBottomSheet(
-                    child: const NotificationStatusChangeBottomSheet(),
-                  );
-                },
-                );
-              }),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
+                void openSystemNotification() => showCustomBottomSheet(child: const NotificationStatusChangeBottomSheet());
 
-              GetPlatform.isAndroid ? InkWell(
-                onTap: () {
-                  showBgNotificationBottomSheet(profileController.backgroundNotification);
-                },
-                child: DetailsCustomCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 0, vertical: Dimensions.paddingSizeSmall),
-                  child: Row(children: [
+                return SettingSectionCard(title: 'notifications'.tr, t: t, rows: [
 
-                    const SizedBox(width: Dimensions.paddingSizeDefault),
+                  SettingRow(
+                    t: t, icon: ProfileIcons.bell, title: 'system_notification'.tr,
+                    trailing: SettingSwitch(t: t, value: authController.notification, onChanged: openSystemNotification),
+                    onTap: openSystemNotification,
+                  ),
 
-                    const Icon(Icons.notifications_active_rounded, size: 25),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                    Expanded(child: Text('background_notification'.tr, style: robotoRegular)),
-
-                    Transform.scale(
-                      scale: 0.7,
-                      child: CupertinoSwitch(
-                        activeTrackColor: Theme.of(context).primaryColor,
-                        inactiveTrackColor: Theme.of(context).primaryColor.withValues(alpha: 0.5),
-                        value: profileController.backgroundNotification,
-                        onChanged: (bool isActive) {
-                          showBgNotificationBottomSheet(profileController.backgroundNotification);
-                        },
+                  if(GetPlatform.isAndroid)
+                    SettingRow(
+                      t: t, icon: ProfileIcons.bellRing, title: 'background_notification'.tr,
+                      trailing: SettingSwitch(
+                        t: t, value: profileController.backgroundNotification,
+                        onChanged: () => showBgNotificationBottomSheet(profileController.backgroundNotification),
                       ),
+                      onTap: () => showBgNotificationBottomSheet(profileController.backgroundNotification),
                     ),
-                  ]),
-                ),
-              ) : const SizedBox(),
 
-              SizedBox(height: Dimensions.paddingSizeExtraOverLarge),
+                ]);
+              }),
 
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('${'version'.tr}:', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall)),
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                Text(AppConstants.appVersion.toString(), style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall)),
-              ]),
             ]),
           );
         }

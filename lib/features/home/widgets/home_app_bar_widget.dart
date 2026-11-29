@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
-import 'package:sixam_mart_store/common/widgets/svg_icon_widget.dart';
 import 'package:sixam_mart_store/features/notification/controllers/notification_controller.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
@@ -105,7 +104,8 @@ class HomeAppBarWidget extends StatelessWidget implements PreferredSizeWidget {
                     color: theme.cardColor, shape: BoxShape.circle,
                     boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 3))],
                   ),
-                  child: Image.asset(Images.refBell, height: 20, color: textColor, filterQuality: FilterQuality.medium),
+                  /// A plain, whole bell. (The old bell picture had a notch cut out of its top-right corner for a dot.)
+                  child: Icon(Icons.notifications_rounded, size: 22, color: textColor),
                 ),
 
                 if(unread > 0)
@@ -153,7 +153,13 @@ class HomeAppBarWidget extends StatelessWidget implements PreferredSizeWidget {
                   child: ClipOval(
                     child: image.isNotEmpty
                         ? CustomImageWidget(image: image, height: 34, width: 34, fit: BoxFit.cover)
-                        : const SvgIconWidget(Images.vProfileAvatar, size: 34),
+                        /// No photo yet: a clear person icon on a soft green disc.
+                        : Container(
+                            height: 34, width: 34,
+                            color: theme.primaryColor.withValues(alpha: isDark ? 0.25 : 0.14),
+                            alignment: Alignment.center,
+                            child: Icon(Icons.person_rounded, size: 22, color: theme.primaryColor),
+                          ),
                   ),
                 ),
                 Positioned(

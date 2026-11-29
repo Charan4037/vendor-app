@@ -1,4 +1,4 @@
-import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart_store/features/banner/controllers/banner_controller.dart';
 import 'package:sixam_mart_store/features/campaign/controllers/campaign_controller.dart';
@@ -6,11 +6,12 @@ import 'package:sixam_mart_store/features/deliveryman/controllers/deliveryman_co
 import 'package:sixam_mart_store/features/order/controllers/order_controller.dart';
 import 'package:sixam_mart_store/features/service_module/order/controllers/booking_controller.dart';
 import 'package:sixam_mart_store/features/store/controllers/store_controller.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+/// The "Are you sure?" dialog used all over the app. Same look as the Home page: a rounded sheet, a soft tinted badge with
+/// the [icon], a bold title, a softer description, and two 46 px buttons (quiet on the left, main on the right).
+/// For the log-out style ([isLogOut]) the left button is the action ("Yes", pale red) and the right one is "No".
 class ConfirmationDialogWidget extends StatelessWidget {
   final String icon;
   final String? title;
@@ -22,88 +23,78 @@ class ConfirmationDialogWidget extends StatelessWidget {
   final bool isOnNoPressedShow;
   final String? onYesButtonText;
   final String? onNoButtonText;
-  const ConfirmationDialogWidget({super.key, 
+  const ConfirmationDialogWidget({super.key,
     required this.icon, this.title, required this.description, this.adminText, required this.onYesPressed,
     this.onNoPressed, this.isLogOut = false, this.isOnNoPressedShow = true, this.onYesButtonText, this.onNoButtonText
   });
 
+  /// True while any of the controllers this dialog can act on is saving something.
+  static bool _anyBusy() {
+    return (Get.isRegistered<DeliveryManController>() && Get.find<DeliveryManController>().isLoading)
+        || (Get.isRegistered<StoreController>() && Get.find<StoreController>().isLoading)
+        || (Get.isRegistered<CampaignController>() && Get.find<CampaignController>().isLoading)
+        || (Get.isRegistered<OrderController>() && Get.find<OrderController>().isLoading)
+        || (Get.isRegistered<BannerController>() && Get.find<BannerController>().isLoading)
+        || (Get.isRegistered<AuthController>() && Get.find<AuthController>().isLoading)
+        || (Get.isRegistered<BookingController>() && Get.find<BookingController>().isLoading);
+  }
+
+  /// Rebuilds [child] whenever the controller [T] changes (only if that controller exists).
+  static Widget _watch<T extends GetxController>(Widget Function() child) {
+    return Get.isRegistered<T>() ? GetBuilder<T>(builder: (_) => child()) : child();
+  }
+
+  /// Rebuilds [child] whenever any of the controllers above changes.
+  static Widget _watchAll(Widget Function() child) {
+    final List<Widget Function(Widget Function())> watchers = [
+      _watch<DeliveryManController>, _watch<StoreController>, _watch<CampaignController>, _watch<OrderController>,
+      _watch<BannerController>, _watch<AuthController>, _watch<BookingController>,
+    ];
+    Widget Function() built = child;
+    for(final Widget Function(Widget Function()) watcher in watchers) {
+      final Widget Function() inner = built;
+      built = () => watcher(inner);
+    }
+    return built();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusSmall)),
-      insetPadding: const EdgeInsets.all(30),
-      clipBehavior: Clip.antiAliasWithSaveLayer,
-      child: SizedBox(width: 500, child: Padding(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+    return AppDialogShell(
+      child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
 
-          Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-            child: Image.asset(icon, width: 50, height: 50),
-          ),
+          AppDialogIconBubble(image: icon),
+          const SizedBox(height: 18),
 
-          title != null ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-            child: Text(
-              title!, textAlign: TextAlign.center,
-              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraLarge, color: Colors.red),
-            ),
-          ) : const SizedBox(),
+          AppDialogTexts(title: title, description: description, note: adminText),
+          const SizedBox(height: 24),
 
-          Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-            child: Text(description, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge), textAlign: TextAlign.center),
-          ),
+          _watchAll(() {
+            if(_anyBusy()) {
+              return const AppDialogBusy();
+            }
+            return Row(children: [
 
-          adminText != null && adminText!.isNotEmpty ? Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-            child: Text('[$adminText]', style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge), textAlign: TextAlign.center),
-          ) : const SizedBox(),
-          const SizedBox(height: Dimensions.paddingSizeLarge),
+              if(isOnNoPressedShow) ...[
+                Expanded(child: AppDialogButton(
+                  label: onNoButtonText ?? (isLogOut ? 'yes'.tr : 'no'.tr),
+                  kind: isLogOut ? AppDialogButtonKind.dangerQuiet : AppDialogButtonKind.quiet,
+                  onTap: () => isLogOut ? onYesPressed() : onNoPressed != null ? onNoPressed!() : Get.back(),
+                )),
+                const SizedBox(width: 12),
+              ],
 
-          GetBuilder<DeliveryManController>(builder: (dmController) {
-            return GetBuilder<StoreController>(builder: (storeController) {
-              return GetBuilder<CampaignController>(builder: (campaignController) {
-                return GetBuilder<OrderController>(builder: (orderController) {
-                  return GetBuilder<BannerController>(builder: (bannerController) {
-                    return GetBuilder<AuthController>(builder: (authController) {
-                      return GetBuilder<BookingController>(builder: (bookingController) {
-                      return (orderController.isLoading || campaignController.isLoading || storeController.isLoading
-                      || dmController.isLoading || authController.isLoading || bannerController.isLoading
-                      || bookingController.isLoading) ? const Center(child: CircularProgressIndicator()) : Row(children: [
+              Expanded(child: AppDialogButton(
+                label: onYesButtonText ?? (isLogOut ? 'no'.tr : 'yes'.tr),
+                onTap: () => isLogOut ? Get.back() : onYesPressed(),
+              )),
 
-                        isOnNoPressedShow ? Expanded(child: TextButton(
-                          onPressed: () => isLogOut ? onYesPressed() : onNoPressed != null ? onNoPressed!() : Get.back(),
-                          style: TextButton.styleFrom(
-                            backgroundColor: Theme.of(context).disabledColor.withValues(alpha: 0.3), minimumSize: const Size(1170, 40), padding: EdgeInsets.zero,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
-                          ),
-                          child: Text(
-                            onNoButtonText ?? (isLogOut ? 'yes'.tr : 'no'.tr),
-
-                            textAlign: TextAlign.center,
-                            style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge!.color),
-                          ),
-                        )) : const SizedBox(),
-                        SizedBox(width: isOnNoPressedShow ? Dimensions.paddingSizeLarge : 0),
-
-                        Expanded(child: CustomButtonWidget(
-                          buttonText: onYesButtonText ?? (isLogOut ? 'no'.tr : 'yes'.tr),
-                          onPressed: () => isLogOut ? Get.back() : onYesPressed(),
-                          height: 40,
-                        )),
-
-                      ]);
-                      });
-                    });
-                  });
-                });
-              });
-            });
+            ]);
           }),
 
         ]),
-      )),
+      ),
     );
   }
 }

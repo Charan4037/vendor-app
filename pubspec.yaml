@@ -80,7 +80,7 @@ flutter:
     - assets/image/vendorly/
     - assets/image/vendorly/ref/
     - assets/language/
-    - assets/notification.mp3
+    - assets/notification.wav
     - assets/json/
 
   fonts:

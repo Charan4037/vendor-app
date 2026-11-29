@@ -6,9 +6,9 @@ class CouponBodyModel {
   String? code;
   String? startDate;
   String? expireDate;
-  int? minPurchase;
-  int? maxDiscount;
-  int? discount;
+  double? minPurchase;
+  double? maxDiscount;
+  double? discount;
   String? discountType;
   String? couponType;
   int? limit;
@@ -48,33 +48,44 @@ class CouponBodyModel {
   });
 
   CouponBodyModel.fromJson(Map<String, dynamic> json) {
-    id = json['id'];
-    title = json['title'];
+    id = _toInt(json['id']);
+    title = json['title']?.toString();
     code = json['code'];
     startDate = json['start_date'];
     expireDate = json['expire_date'];
-    minPurchase = json['min_purchase'];
-    maxDiscount = json['max_discount'];
-    discount = json['discount'];
+    minPurchase = _toDouble(json['min_purchase']);
+    maxDiscount = _toDouble(json['max_discount']);
+    discount = _toDouble(json['discount']);
     discountType = json['discount_type'];
     couponType = json['coupon_type'];
-    limit = json['limit'];
-    status = json['status'];
+    limit = _toInt(json['limit']);
+    status = _toInt(json['status']);
     createdAt = json['created_at'];
     updatedAt = json['updated_at'];
-    data = json['data'];
-    totalUses = json['total_uses'];
-    createdBy = json['created_by'];
-    customerId = json['customer_id'].cast<String>();
+    data = json['data']?.toString();
+    totalUses = _toInt(json['total_uses']);
+    createdBy = json['created_by']?.toString();
+    customerId = json['customer_id'] is List ? (json['customer_id'] as List).map((e) => e.toString()).toList() : null;
     slug = json['slug'];
-    restaurantId = json['restaurant_id'];
-    if (json['translations'] != null) {
+    restaurantId = _toInt(json['restaurant_id']);
+    if (json['translations'] is List) {
       translations = [];
       json['translations'].forEach((v) {
         translations!.add(Translation.fromJson(v));
       });
     }
   }
+
+  static int? _toInt(dynamic v) => v == null ? null : (v is num ? v.toInt() : int.tryParse(v.toString()) ?? double.tryParse(v.toString())?.toInt());
+
+  static double? _toDouble(dynamic v) => v == null ? null : (v is num ? v.toDouble() : double.tryParse(v.toString()));
+
+  /// Discount without a trailing ".0" (10.0 -> 10).
+  String get discountText => _trim(discount);
+  String get maxDiscountText => _trim(maxDiscount);
+  String get minPurchaseText => _trim(minPurchase);
+
+  static String _trim(double? v) => v == null ? '0' : (v % 1 == 0 ? v.toInt().toString() : v.toString());
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = <String, dynamic>{};

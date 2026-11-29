@@ -37,11 +37,19 @@ class CouponController extends GetxController implements GetxService {
     }
   }
 
+  bool _loadFailed = false;
+  bool get loadFailed => _loadFailed;
+
   Future<void> getCouponList() async {
+    _loadFailed = false;
     List<CouponBodyModel>? coupons = await couponServiceInterface.getCouponList(1);
     if(coupons != null) {
       _coupons = [];
       _coupons!.addAll(coupons);
+    } else {
+      /// The request failed: stop the endless spinner (keeps older coupons if we had them).
+      _loadFailed = true;
+      _coupons ??= [];
     }
     update();
   }

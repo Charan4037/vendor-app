@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:developer';
 
 import 'package:get/get.dart';
@@ -48,7 +49,19 @@ class OrderRepository implements OrderRepositoryInterface {
     if (response.statusCode == 200) {
       responseModel = ResponseModel(true, response.body['message']);
     } else {
-      responseModel = ResponseModel(false, response.statusText);
+      /// the server explains why it refused ({"errors": [{"message": ...}]} or {"message": ...}); keep that, not just "Bad Request"
+      String? message = response.statusText;
+      final dynamic body = response.body;
+      if(body is Map) {
+        final dynamic errors = body['errors'];
+        if(errors is List && errors.isNotEmpty && errors.first is Map && (errors.first as Map)['message'] != null) {
+          message = (errors.first as Map)['message'].toString();
+        }else if(body['message'] != null) {
+          message = body['message'].toString();
+        }
+      }
+      debugPrint('update-order-status refused: ${response.statusCode} $message');
+      responseModel = ResponseModel(false, message);
     }
     return responseModel;
   }

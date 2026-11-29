@@ -1,10 +1,9 @@
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/notification/controllers/notification_controller.dart';
+import 'package:sixam_mart_store/features/notification/widgets/notification_widgets.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
-import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
 import 'package:sixam_mart_store/features/notification/widgets/notification_dialog_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -19,15 +18,21 @@ class NotificationScreen extends StatefulWidget {
 
 class _NotificationScreenState extends State<NotificationScreen> {
 
+  /// How many notifications the seller had already seen when this page was opened. The newest ones beyond that are
+  /// "new" and are highlighted (the count is saved as soon as the page shows them, so it has to be read first).
+  late final int _seenBefore;
+
   @override
   void initState() {
     super.initState();
 
+    _seenBefore = Get.find<NotificationController>().getSeenNotificationCount() ?? 0;
     Get.find<NotificationController>().getNotificationList();
-
   }
+
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return PopScope(
       canPop: Navigator.canPop(context),
@@ -39,6 +44,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
         }
       },
       child: Scaffold(
+        backgroundColor: t.page,
         appBar: CustomAppBarWidget(title: 'notification'.tr, onTap: (){
           if(widget.fromNotification){
             Get.offAllNamed(RouteHelper.getInitialRoute());
@@ -47,65 +53,66 @@ class _NotificationScreenState extends State<NotificationScreen> {
           }
         }),
         body: GetBuilder<NotificationController>(builder: (notificationController) {
-          if(notificationController.notificationList != null) {
-            notificationController.saveSeenNotificationCount(notificationController.notificationList!.length);
+          if(notificationController.notificationList == null) {
+            return const Center(child: CircularProgressIndicator());
           }
-          List<DateTime> dateTimeList = [];
-          return notificationController.notificationList != null ? notificationController.notificationList!.isNotEmpty ? RefreshIndicator(
-            onRefresh: () async {
-              await notificationController.getNotificationList();
-            },
-            child: SingleChildScrollView(child: ListView.builder(
-              itemCount: notificationController.notificationList!.length,
-              padding: EdgeInsets.zero,
-              physics: const NeverScrollableScrollPhysics(),
-              shrinkWrap: true,
-              itemBuilder: (context, index) {
-                DateTime originalDateTime = DateConverterHelper.dateTimeStringToDate(notificationController.notificationList![index].createdAt!);
-                DateTime convertedDate = DateTime(originalDateTime.year, originalDateTime.month, originalDateTime.day);
-                bool addTitle = false;
-                if(!dateTimeList.contains(convertedDate)) {
-                  addTitle = true;
-                  dateTimeList.add(convertedDate);
+          notificationController.saveSeenNotificationCount(notificationController.notificationList!.length);
+
+          final list = notificationController.notificationList!;
+
+          /// pulling down works on a short list and on an empty page too
+          if(list.isEmpty) {
+            return RefreshIndicator(
+              color: t.brand,
+              onRefresh: () async => await notificationController.getNotificationList(),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [NotificationEmpty(text: 'no_notification_found'.tr)],
+              ),
+            );
+          }
+
+          /// day headings ("Today", "Yesterday", "27 Nov") between the notifications, newest first
+          final List<Object> rows = [];
+          DateTime? lastDay;
+          for(int index = 0; index < list.length; index++) {
+            final DateTime? moment = notificationMoment(list[index]);
+            final DateTime? day = moment == null ? null : DateTime(moment.year, moment.month, moment.day);
+            if(day != null && day != lastDay) {
+              rows.add(notificationDayLabel(day));
+              lastDay = day;
+            } else if(day == null && lastDay == null && index == 0) {
+              rows.add(DateConverterHelper.dateTimeStringToDateOnly(list[index].createdAt!));
+            }
+            rows.add(index);
+          }
+          final int unreadCount = (list.length - _seenBefore).clamp(0, list.length);
+
+          return RefreshIndicator(
+            color: t.brand,
+            onRefresh: () async => await notificationController.getNotificationList(),
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 28),
+              itemCount: rows.length,
+              itemBuilder: (context, position) {
+                final Object row = rows[position];
+                if(row is String) {
+                  return NotificationDayHeader(label: row);
                 }
-                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                  addTitle ? Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-                    child: Text(DateConverterHelper.dateTimeStringToDateOnly(notificationController.notificationList![index].createdAt!)),
-                  ) : const SizedBox(),
-
-                  ListTile(
-                    onTap: () {
-                      showDialog(context: context, builder: (BuildContext context) {
-                        return NotificationDialogWidget(notificationModel: notificationController.notificationList![index]);
-                      });
-                    },
-                    leading: ClipOval(child: CustomImageWidget(
-                      isNotification: true,
-                      height: 40, width: 40, fit: BoxFit.cover,
-                      image: '${notificationController.notificationList![index].imageFullUrl}',
-                    )),
-                    title: Text(
-                      notificationController.notificationList![index].title ?? '',
-                      style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
-                    ),
-                    subtitle: Text(
-                      notificationController.notificationList![index].description ?? '',
-                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
-                      maxLines: 2, overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                    child: Divider(color: Theme.of(context).disabledColor),
-                  ),
-
-                ]);
+                final int index = row as int;
+                return NotificationTile(
+                  notification: list[index],
+                  unread: index < unreadCount,
+                  onTap: () {
+                    showDialog(context: context, builder: (BuildContext context) {
+                      return NotificationDialogWidget(notificationModel: list[index]);
+                    });
+                  },
+                );
               },
-            )),
-          ) : Center(child: Text('no_notification_found'.tr)) : const Center(child: CircularProgressIndicator());
+            ),
+          );
         }),
       ),
     );

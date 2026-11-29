@@ -250,7 +250,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       SizedBox(
                                         height: 20, width: 20,
                                         child: Checkbox(
-                                          side: BorderSide(color: theme.disabledColor, width: 1),
+                                          side: BorderSide(color: theme.textTheme.bodyLarge!.color!.withValues(alpha: 0.55), width: 1.4),
                                           activeColor: theme.primaryColor,
                                           value: orderController.campaignOnly,
                                           onChanged: (isActive) => orderController.toggleCampaignOnly(),
@@ -260,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
                                       Text(
                                         'campaign_orders_only'.tr,
-                                        style: robotoRegular.copyWith(fontSize: 12, color: theme.textTheme.bodyLarge!.color!.withValues(alpha: 0.7)),
+                                        style: robotoMedium.copyWith(fontSize: 12.5, color: theme.textTheme.bodyLarge!.color!.withValues(alpha: 0.9)),   // dark enough to read clearly
                                       ),
                                     ]),
                                   ),
@@ -272,11 +272,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
                           if(orderController.runningOrders != null)
                             SizedBox(
-                              height: 38,
+                              height: 52,
                               child: ListView.builder(
+                                clipBehavior: Clip.none,   // the selected chip's glow may spill past the list edge
                                 scrollDirection: Axis.horizontal,
-                                itemCount: orderController.runningOrders!.length,
-                                itemBuilder: (context, index) {
+                                itemCount: orderController.visibleRunningTabs.length,
+                                itemBuilder: (context, position) {
+                                  final int index = orderController.visibleRunningTabs[position];   // "Confirmed" only while it holds an order
                                   return OrderButtonWidget(
                                     title: orderController.runningOrders![index].status.tr, index: index,
                                     orderController: orderController, fromHistory: false,
@@ -311,7 +313,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         sliver: SliverList.builder(
                           itemCount: orderList.length,
                           itemBuilder: (context, index) {
-                            return OrderWidget(orderModel: orderList[index], hasDivider: index != orderList.length-1, isRunning: true, showActions: true);
+                            return OrderWidget(key: ValueKey(orderList[index].id), orderModel: orderList[index], hasDivider: index != orderList.length-1, isRunning: true, showActions: true);
                           },
                         ),
                       ),

@@ -19,12 +19,9 @@ class BogoOfferCard extends StatelessWidget {
       /// pill, so the text keeps enough room; wider screens get the full pill and the sparkles.
       final bool roomy = constraints.maxWidth >= 380 && MediaQuery.textScalerOf(context).scale(1) <= 1.15;
 
-      return Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
-          onTap: () => Get.toNamed(RouteHelper.getBogoOfferRoute()),
-          child: Ink(
+      /// The gradient is drawn by a plain Container, INSIDE the scrolling list, so it moves with its text
+      /// (Flutter's `Ink` paints on a layer outside the list and lags behind while scrolling).
+      return Container(
             width: double.infinity,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
@@ -37,7 +34,12 @@ class BogoOfferCard extends StatelessWidget {
               border: Border.all(color: offerColor.withValues(alpha: 0.18)),
               boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12, offset: const Offset(0, 4))],
             ),
-            child: Stack(children: [
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+                onTap: () => Get.toNamed(RouteHelper.getBogoOfferRoute()),
+                child: Stack(children: [
               if(roomy) Positioned(right: 96, top: 0, bottom: 0, child: Center(child: Image.asset(Images.refSparkles, height: 30, filterQuality: FilterQuality.medium))),
               Padding(
               padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall + 2, vertical: Dimensions.paddingSizeDefault - 3),

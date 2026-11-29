@@ -55,6 +55,37 @@ class OrderController extends GetxController implements GetxService {
   int _orderIndex = 0;
   int get orderIndex => _orderIndex;
 
+  /// How many orders are waiting to be accepted (the number on the Orders tab of the bottom bar). Counts all pending orders, whatever
+  /// the "campaign orders only" filter on Home says, using the same rule as the Pending tab.
+  int get pendingOrderCount {
+    if(_runningOrderList == null) {
+      return 0;
+    }
+    final bool isDeliveryman = Get.find<SplashController>().configModel?.orderConfirmationModel == 'deliveryman';
+    final bool selfDelivery = Get.find<ProfileController>().profileModel?.stores?.selfDeliverySystem == 1;
+    return _runningOrderList!.where((order) => order.orderStatus == 'pending' && (!isDeliveryman || order.orderType == 'take_away' || selfDelivery)).length;
+  }
+
+  /// Positions (in [runningOrders]) of the status tabs to show on Home and the Orders screen. "Confirmed" is only a stop
+  /// for orders that were confirmed some other way (Accept order goes straight to Cooking), so that tab is shown only while an
+  /// order is actually sitting in it - which also means no order can ever be hidden.
+  List<int> get visibleRunningTabs {
+    final List<RunningOrderModel>? tabs = _runningOrders;
+    if(tabs == null) {
+      return const <int>[];
+    }
+    return <int>[
+      for(int i = 0; i < tabs.length; i++)
+        if(tabs[i].status != 'confirmed' || tabs[i].orderList.isNotEmpty) i,
+    ];
+  }
+
+  /// Position of the Cooking tab (named "cooking", or "processing" for kitchens without that word).
+  int get _cookingTabIndex {
+    final int found = _runningOrders?.indexWhere((tab) => tab.status == 'cooking' || tab.status == 'processing') ?? -1;
+    return found < 0 ? 0 : found;
+  }
+
   bool _campaignOnly = false;
   bool get campaignOnly => _campaignOnly;
 
@@ -181,6 +212,24 @@ class OrderController extends GetxController implements GetxService {
     update();
   }
 
+  /// The order details screen shows [_orderModel]. When a status change went through for exactly that order, show the
+  /// new status at once (the server said yes) and then read the order again for everything else that changed
+  /// (times, payment ...), so the seller never has to refresh by hand.
+  Future<void> _refreshOpenOrder(int? orderID, {String? status}) async {
+    if(orderID == null || _orderModel?.id != orderID) {
+      return;
+    }
+    if(status != null) {
+      _orderModel!.orderStatus = status;
+      update();
+    }
+    await getOrderDetails(orderID);
+  }
+
+  /// Reads one order for the new-order pop-up. It keeps the result to itself, so an order-details screen
+  /// that happens to be open is not disturbed (getOrderDetails would replace what that screen shows).
+  Future<OrderModel?> fetchOrderForAlert(int orderId) => orderServiceInterface.getOrderWithId(orderId);
+
   Future<void> getCurrentOrders() async {
     List<OrderModel>? runningOrderList = await orderServiceInterface.getCurrentOrders();
     if(runningOrderList != null) {
@@ -193,8 +242,7 @@ class OrderController extends GetxController implements GetxService {
         RunningOrderModel(status: 'food_on_the_way', orderList: []),
       ];
       _runningOrderList!.addAll(runningOrderList);
-      _campaignOnly = true;
-      toggleCampaignOnly();
+      _applyCampaignFilter();
     } else {
       update();
     }
@@ -268,12 +316,76 @@ class OrderController extends GetxController implements GetxService {
       getCurrentOrders();
       Get.find<ProfileController>().getProfile();
       showCustomSnackBar(responseModel.message, isError: false);
+      if(!back) {
+        /// the screen stays open: let it show the new status now
+        _refreshOpenOrder(orderID, status: status);
+      }
     }else {
       showCustomSnackBar(responseModel.message, isError: true);
     }
     _isLoading = false;
     update();
     return responseModel.isSuccess;
+  }
+
+  /// "Accept order" for kitchens that give a preparation time: the order is confirmed AND moved to cooking in one go, so the
+  /// seller never has to press a separate "Start cooking". The server still records both steps (confirmed, then processing).
+  /// If the first step works but the second does not, the order stays "confirmed" (it shows the "Start cooking" button) and the
+  /// seller is told so.
+  Future<bool> acceptAndStartProcessing(int? orderID, String processingTime) async {
+    silenceNewOrderAlarm();
+    _isLoading = true;
+    update();
+    final List<MultipartBody> noFiles = <MultipartBody>[];
+
+    ResponseModel confirmedResponse = await orderServiceInterface.updateOrderStatus(
+      UpdateStatusBodyModel(orderId: orderID, status: AppConstants.confirmed), noFiles,
+    );
+    if(!confirmedResponse.isSuccess) {
+      /// nothing changed: keep the dialog open so the seller can try again
+      showCustomSnackBar(confirmedResponse.message, isError: true);
+      _isLoading = false;
+      update();
+      return false;
+    }
+
+    ResponseModel startedResponse = await orderServiceInterface.updateOrderStatus(
+      UpdateStatusBodyModel(orderId: orderID, status: AppConstants.processing, processingTime: processingTime), noFiles,
+    );
+    if(!startedResponse.isSuccess) {
+      /// the server may still be settling the first step: try the cooking step once more after a moment
+      debugPrint('order #$orderID accepted, cooking step refused (${startedResponse.message}); trying once more');
+      await Future.delayed(const Duration(milliseconds: 1200));
+      startedResponse = await orderServiceInterface.updateOrderStatus(
+        UpdateStatusBodyModel(orderId: orderID, status: AppConstants.processing, processingTime: processingTime), noFiles,
+      );
+    }
+    if(Get.isDialogOpen == true) {
+      Get.back(result: startedResponse.isSuccess);
+    }
+    Get.find<ProfileController>().getProfile();
+    if(startedResponse.isSuccess) {
+      showCustomSnackBar(startedResponse.message, isError: false);
+    }else {
+      debugPrint('order #$orderID accepted but cooking could not be started: ${startedResponse.message}');
+      final String reason = (startedResponse.message ?? '').trim();
+      showCustomSnackBar(reason.isEmpty ? 'order_accepted_start_cooking_failed'.tr : '${'order_accepted_start_cooking_failed'.tr} ($reason)', isError: true);
+    }
+    _isLoading = false;
+    update();
+
+    /// Refresh the lists. If that was the LAST pending order, the Pending tab is empty now, so show the seller where the order
+    /// went (the Cooking tab). While other orders are still pending the seller stays on Pending to deal with the next one.
+    await getCurrentOrders();
+    /// accepted (and maybe cooking too): the open details screen shows the real status
+    await _refreshOpenOrder(orderID, status: startedResponse.isSuccess ? AppConstants.processing : AppConstants.confirmed);
+    if(startedResponse.isSuccess && _runningOrders != null && _orderIndex < _runningOrders!.length
+        && _runningOrders![_orderIndex].status == 'pending' && _runningOrders![_orderIndex].orderList.isEmpty) {
+      _orderIndex = _cookingTabIndex;
+      update(['running_header', 'running_list']);
+      update();
+    }
+    return startedResponse.isSuccess;
   }
 
   Future<bool> updateOrderAmount(int orderID, String amount, bool isItemPrice) async {
@@ -300,6 +412,45 @@ class OrderController extends GetxController implements GetxService {
     _isLoading = false;
     update();
     return responseModel.isSuccess;
+  }
+
+  final Map<String, List<OrderDetailsModel>> _orderItemsCache = {};
+  final Set<String> _orderItemsLoading = {};
+  final Set<String> _orderItemsFailed = {};
+
+  /// An edited order gets a new updatedAt, so it is loaded again instead of showing old items.
+  String _orderItemsKey(OrderModel order) => '${order.id}_${order.updatedAt}';
+
+  /// The items shown on an order's list card, or null while they are still loading.
+  List<OrderDetailsModel>? cachedOrderItems(OrderModel order) => _orderItemsCache[_orderItemsKey(order)];
+
+  /// True once loading the items was tried and gave nothing (offline, server error): the card then shows no placeholders.
+  bool orderItemsFailed(OrderModel order) => _orderItemsFailed.contains(_orderItemsKey(order));
+
+  /// Loads one order's items for its list card, once. It has its own cache and never touches the data of
+  /// the order-details screen. A failed load (no network ...) is simply not cached, so the card falls back
+  /// to the item count and a later card build tries again.
+  Future<void> loadOrderItems(OrderModel order) async {
+    final String key = _orderItemsKey(order);
+    if(order.id == null || order.prescriptionOrder == true || _orderItemsCache.containsKey(key) || !_orderItemsLoading.add(key)) {
+      return;
+    }
+    try {
+      final List<OrderDetailsModel>? items = await orderServiceInterface.getOrderDetails(order.id!);
+      if(items != null) {
+        _orderItemsFailed.remove(key);
+        _orderItemsCache[key] = items;
+      } else {
+        _orderItemsFailed.add(key);
+      }
+      update(['order_items_${order.id}']);
+    } catch (e) {
+      debugPrint('order items of #${order.id} not loaded: $e');
+      _orderItemsFailed.add(key);
+      update(['order_items_${order.id}']);
+    } finally {
+      _orderItemsLoading.remove(key);
+    }
   }
 
   Future<void> getOrderItemsDetails(int orderID) async {
@@ -382,8 +533,13 @@ void setOrderIndex(int index) {
 
   void toggleCampaignOnly({bool notify = true}) {
     _campaignOnly = !_campaignOnly;
-    
-    if (_runningOrderList == null) return;
+    _applyCampaignFilter(notify: notify);
+  }
+
+  /// Sorts the running orders into their status tabs, keeping only campaign orders while the filter is on.
+  /// The counts on the tabs are the lengths of these lists, so counts and list always agree.
+  void _applyCampaignFilter({bool notify = true}) {
+    if (_runningOrderList == null || _runningOrders == null) return;
 
     // Reset lists efficiently
     for (var runningOrder in _runningOrders!) {
@@ -408,6 +564,11 @@ void setOrderIndex(int index) {
       } else if (status == 'picked_up') {
         _runningOrders![4].orderList.add(order);
       }
+    }
+
+    /// "Confirmed" was selected and its last order moved on (e.g. to Cooking): that tab is gone now, so show Cooking
+    if(_orderIndex < _runningOrders!.length && _runningOrders![_orderIndex].status == 'confirmed' && _runningOrders![_orderIndex].orderList.isEmpty) {
+      _orderIndex = _cookingTabIndex;
     }
 
     if (notify) {

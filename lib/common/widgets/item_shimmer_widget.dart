@@ -1,7 +1,8 @@
 import 'package:shimmer_animation/shimmer_animation.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:flutter/material.dart';
 
+/// Placeholder shaped like the item card while the list loads.
 class ItemShimmerWidget extends StatelessWidget {
   final bool isEnabled;
   final bool hasDivider;
@@ -9,42 +10,37 @@ class ItemShimmerWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+    final Color block = t.neutralTileBg;
+
     return Container(
+      height: 104,
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 2, spreadRadius: 0)],
+        color: t.card, borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow,
       ),
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
+      padding: const EdgeInsets.all(10),
+      margin: const EdgeInsets.only(bottom: 10),
       child: Row(children: [
 
         Shimmer(
           child: Container(
-            width: 90,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              color: Theme.of(context).shadowColor,
-            ),
+            width: 84,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: block),
           ),
         ),
-        const SizedBox(width: Dimensions.paddingSizeSmall),
+        const SizedBox(width: 12),
 
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Shimmer(child: Container(height: 15, width: double.maxFinite, color: Theme.of(context).shadowColor)),
-            Shimmer(child: Container(height: 10, width: 120, color: Theme.of(context).shadowColor)),
-            Shimmer(child: Container(height: 12, width: 70, color: Theme.of(context).shadowColor)),
-            Shimmer(child: Container(height: 10, width: 120, color: Theme.of(context).shadowColor)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            Shimmer(child: Container(height: 14, width: double.maxFinite, decoration: BoxDecoration(color: block, borderRadius: BorderRadius.circular(4)))),
+            Shimmer(child: Container(height: 10, width: 90, decoration: BoxDecoration(color: block, borderRadius: BorderRadius.circular(4)))),
+            Shimmer(child: Container(height: 14, width: 70, decoration: BoxDecoration(color: block, borderRadius: BorderRadius.circular(4)))),
           ]),
         ),
-        const SizedBox(width: 15),
+        const SizedBox(width: 12),
 
-        Row(children: [
-          Icon(Icons.add_circle, size: 25, color: Theme.of(context).shadowColor),
-          Icon(Icons.edit, size: 25, color: Theme.of(context).shadowColor),
-          Icon(Icons.delete,  size: 25, color: Theme.of(context).shadowColor),
-        ]),
+        Shimmer(child: Container(height: 36, width: 36, decoration: BoxDecoration(color: block, borderRadius: BorderRadius.circular(11)))),
 
       ]),
     );

@@ -141,7 +141,7 @@ class CouponCardDialogueWidget extends StatelessWidget {
 
                                 Text('${'${couponBody.couponType == 'free_delivery' ? 'free_delivery'.tr : couponBody.discountType != 'percent' ?
                                 PriceConverterHelper.convertPrice(double.parse(couponBody.discount.toString())) :
-                                couponBody.discount}'} ${couponBody.couponType == 'free_delivery' ? '' : couponBody.discountType == 'percent' ? '% ' : ''}'
+                                couponBody.discountText}'} ${couponBody.couponType == 'free_delivery' ? '' : couponBody.discountType == 'percent' ? '% ' : ''}'
                                     '${couponBody.couponType == 'free_delivery' ? '' : 'off'.tr}',
                                   style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall), textDirection: TextDirection.ltr,
                                 ),

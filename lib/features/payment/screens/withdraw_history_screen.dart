@@ -1,4 +1,6 @@
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/payment/controllers/payment_controller.dart';
+import 'package:sixam_mart_store/features/payment/widgets/wallet_design_widgets.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
@@ -12,6 +14,7 @@ class WithdrawHistoryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: ProfileTokens.of(context).page,
 
       appBar: CustomAppBarWidget(title: 'withdraw_history'.tr, menuWidget: PopupMenuButton(
         itemBuilder: (context) {
@@ -44,17 +47,17 @@ class WithdrawHistoryScreen extends StatelessWidget {
       )),
 
       body: GetBuilder<PaymentController>(builder: (paymentController) {
-        return paymentController.withdrawList!.isNotEmpty ? ListView.builder(
+        return paymentController.withdrawList!.isNotEmpty ? SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: paymentController.withdrawList!.length,
-          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-          itemBuilder: (context, index) {
-            return WithdrawWidget(
-              withdrawModel: paymentController.withdrawList![index],
-              showDivider: index != paymentController.withdrawList!.length - 1,
-            );
-          },
-        ) : Center(child: Text('no_withdraw_history_found'.tr));
+          padding: const EdgeInsets.all(16),
+          child: WalletListCard(children: [
+            for(int index = 0; index < paymentController.withdrawList!.length; index++)
+              WithdrawWidget(
+                withdrawModel: paymentController.withdrawList![index],
+                showDivider: index != paymentController.withdrawList!.length - 1,
+              ),
+          ]),
+        ) : Center(child: WalletEmpty(text: 'no_withdraw_history_found'.tr));
       }),
 
     );

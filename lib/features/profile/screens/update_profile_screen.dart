@@ -2,8 +2,10 @@ import 'dart:io';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:sixam_mart_store/common/widgets/confirmation_dialog_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_popup_menu_button.dart';
-import 'package:sixam_mart_store/common/widgets/custom_tool_tip_widget.dart';
-import 'package:sixam_mart_store/common/widgets/switch_button_widget.dart';
+import 'package:sixam_mart_store/common/widgets/stroke_icon_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_icons.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
+import 'package:sixam_mart_store/features/profile/widgets/setting_widgets.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart_store/features/language/controllers/language_controller.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
@@ -67,10 +69,12 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     final List<MenuItem> items = [
       MenuItem('delete_account'.tr, Icons.delete_forever_rounded, 1, Colors.red),
     ];
     return Scaffold(
+      backgroundColor: t.page,
       body: GetBuilder<ProfileController>(builder: (profileController) {
 
         if(profileController.profileModel != null && _phoneController.text.isEmpty && _isPhoneLoading) {
@@ -88,38 +92,43 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
 
         return profileController.profileModel != null ? ProfileBgWidget(
           backButton: true,
-          circularImage: Center(child: Stack(children: [
 
-            ClipOval(child: profileController.pickedFile != null ? GetPlatform.isWeb ? Image.network(
-              profileController.pickedFile!.path, width: 100, height: 100, fit: BoxFit.cover) : Image.file(
-              File(profileController.pickedFile!.path), width: 100, height: 100, fit: BoxFit.cover) : FadeInImage.assetNetwork(
-                placeholder: Images.placeholder,
-                image: '${profileController.profileModel!.imageFullUrl}',
-                height: 100, width: 100, fit: BoxFit.cover,
-                imageErrorBuilder: (c, o, s) => Image.asset(Images.placeholder, height: 100, width: 100, fit: BoxFit.cover),
-            )),
+          /// the photo: tap it (or the little camera) to change it
+          circularImage: Center(child: GestureDetector(
+            onTap: () => profileController.pickImage(),
+            child: Stack(clipBehavior: Clip.none, children: [
 
-            Positioned(
-              bottom: 0, right: 0, top: 0, left: 0,
-              child: InkWell(
-                onTap: () => profileController.pickImage(),
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: t.page, shape: BoxShape.circle,
+                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 6))],
+                ),
+                child: ClipOval(child: profileController.pickedFile != null ? GetPlatform.isWeb ? Image.network(
+                  profileController.pickedFile!.path, width: 104, height: 104, fit: BoxFit.cover) : Image.file(
+                  File(profileController.pickedFile!.path), width: 104, height: 104, fit: BoxFit.cover) : FadeInImage.assetNetwork(
+                    placeholder: Images.placeholder,
+                    image: '${profileController.profileModel!.imageFullUrl}',
+                    height: 104, width: 104, fit: BoxFit.cover,
+                    imageErrorBuilder: (c, o, s) => Image.asset(Images.placeholder, height: 104, width: 104, fit: BoxFit.cover),
+                )),
+              ),
+
+              Positioned(
+                bottom: 2, right: 2,
                 child: Container(
+                  height: 36, width: 36,
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.3), shape: BoxShape.circle,
-                    border: Border.all(width: 1, color: Theme.of(context).primaryColor),
+                    color: t.brand, shape: BoxShape.circle, border: Border.all(color: t.page, width: 3),
+                    boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 3))],
                   ),
-                  child: Container(
-                    margin: const EdgeInsets.all(25),
-                    decoration: BoxDecoration(
-                      border: Border.all(width: 2, color: Colors.white),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.camera_alt, color: Colors.white),
-                  ),
+                  child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 17),
                 ),
               ),
-            ),
-          ])),
+
+            ]),
+          )),
+
           menuButton: CustomPopupMenuButton(
             items: items,
             onSelected: (int value) {
@@ -132,32 +141,40 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
               }
             },
             child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                color: Theme.of(context).disabledColor.withValues(alpha: 0.1),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: 2),
-              child: Icon(Icons.more_vert_sharp, color: Theme.of(context).cardColor),
+              height: 40, width: 40,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.18)),
+              child: const Icon(Icons.more_vert_rounded, color: Colors.white, size: 22),
             ),
           ),
+
           mainWidget: Column(children: [
 
             Expanded(child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              child: Center(child: SizedBox(width: 1170, child: Column(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+              child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+
+                  /// the details
                   Container(
                     decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      boxShadow: [BoxShadow(color: Theme.of(context).disabledColor.withValues(alpha: 0.2), blurRadius: 10)],
+                      color: t.card, borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow,
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical: Dimensions.paddingSizeLarge),
+                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                      Text('basic_information'.tr, style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: Dimensions.paddingSizeLarge),
+                      Row(children: [
+                        Container(
+                          height: 36, width: 36,
+                          decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(11), border: Border.all(color: t.tileBorder)),
+                          child: Center(child: StrokeIconWidget(ProfileIcons.user, size: 19, color: t.brandDark, strokeWidth: 2.1)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text('basic_information'.tr, style: robotoBold.copyWith(fontSize: 16.5, color: t.text))),
+                      ]),
+                      const SizedBox(height: 24),
 
                       TextFieldWidget(
                         hintText: 'first_name'.tr,
@@ -203,78 +220,75 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                       ),
                       const SizedBox(height: Dimensions.paddingSizeLarge),
 
-                      // TextFieldWidget(
-                      //   hintText: 'email'.tr,
-                      //   labelText: 'email'.tr,
-                      //   controller: _emailController,
-                      //   focusNode: _emailFocus,
-                      //   inputAction: TextInputAction.done,
-                      //   inputType: TextInputType.emailAddress,
-                      //   isEnabled: false,
-                      //   showLabelText: true,
-                      //   showTitle: false,
-                      // ),
-
+                      /// the e-mail is shown but cannot be changed: a quiet, locked box with a short explanation
                       Stack(clipBehavior: Clip.none, children: [
-                        CustomToolTip(
-                          message: 'email_can_not_be_edited'.tr,
-                          preferredDirection: AxisDirection.up,
-                          child: Container(
-                            height: 50, width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                              border: Border.all(
-                                color: Theme.of(context).hintColor.withValues(alpha: 0.5),
-                                width: 1,
-                              ),
-                            ),
-                            padding: const EdgeInsets.only(left: Dimensions.paddingSizeDefault, right: Dimensions.paddingSizeSmall),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              // Icon(CupertinoIcons.mail_solid, color: Theme.of(context).hintColor.withValues(alpha: 0.5), size: 17),
-                              const SizedBox(width: 15),
-                              Flexible(
-                                fit: FlexFit.loose, // Use Flexible with FlexFit.loose
-                                child: Text(
-                                  _emailController.text,
-                                  style: robotoRegular.copyWith(
-                                    color: Theme.of(context).hintColor,
-                                    fontSize: Dimensions.fontSizeDefault,
-                                  ),
-                                ),
-                              ),
-                            ]),
+                        Container(
+                          height: 50, width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: t.neutralTileBg,
+                            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                            border: Border.all(color: t.neutralTileBorder, width: 1),
                           ),
+                          padding: const EdgeInsets.only(left: 18, right: 14),
+                          child: Row(children: [
+                            Expanded(child: Text(
+                              _emailController.text, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: robotoRegular.copyWith(color: t.textMuted, fontSize: Dimensions.fontSizeDefault),
+                            )),
+                            const SizedBox(width: 8),
+                            Icon(Icons.lock_outline_rounded, size: 18, color: t.textMuted),
+                          ]),
                         ),
 
                         Positioned(
-                          left: 10, top: -15,
+                          left: 10, top: -10,
                           child: Container(
-                            decoration: BoxDecoration(color: Theme.of(context).cardColor),
-                            padding: const EdgeInsets.all(5),
-                            child: Text('email'.tr, style: robotoRegular.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeSmall),
-                            ),
+                            decoration: BoxDecoration(color: t.card),
+                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                            child: Text('email'.tr, style: robotoRegular.copyWith(color: t.textMuted, fontSize: Dimensions.fontSizeSmall)),
                           ),
                         ),
                       ]),
+                      const SizedBox(height: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Row(children: [
+                          Icon(Icons.info_outline_rounded, size: 14, color: t.textMuted),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text('email_can_not_be_edited'.tr, style: robotoRegular.copyWith(fontSize: 12, color: t.textMuted))),
+                        ]),
+                      ),
                     ]),
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
 
-                  _isOwner ? SwitchButtonWidget(icon: Icons.lock, title: 'change_password'.tr, onTap: () {
-                    Get.toNamed(RouteHelper.getResetPasswordRoute('', '', 'password-change'));
-                  }) : const SizedBox(),
+                  if(_isOwner) ...[
+                    const SizedBox(height: 22),
+                    SettingSectionCard(t: t, title: 'account'.tr, rows: [
+                      SettingRow(
+                        t: t, icon: ProfileIcons.lock, title: 'change_password'.tr, trailing: SettingChevron(t: t),
+                        onTap: () => Get.toNamed(RouteHelper.getResetPasswordRoute('', '', 'password-change')),
+                      ),
+                    ]),
+                  ],
                 ],
               ))),
             )),
 
-            SafeArea(
-              top: false,
-              child: !profileController.isLoading ? CustomButtonWidget(
-                onPressed: () => _updateProfile(profileController),
-                margin: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                buttonText: 'update'.tr,
-              ) : const Center(child: CircularProgressIndicator()),
+            /// the Update button waits at the bottom
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              decoration: BoxDecoration(
+                color: t.card, border: Border(top: BorderSide(color: t.cardBorder)),
+                boxShadow: t.dark ? null : const [BoxShadow(color: Color(0x1214201A), blurRadius: 12, offset: Offset(0, -3))],
+              ),
+              child: SafeArea(
+                top: false,
+                child: CustomButtonWidget(
+                  isLoading: profileController.isLoading,
+                  onPressed: () => _updateProfile(profileController),
+                  buttonText: 'update'.tr, radius: 14, height: 52,
+                ),
+              ),
             ),
 
           ]),

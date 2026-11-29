@@ -71,9 +71,9 @@ class _AddCouponScreenState extends State<AddCouponScreen> with TickerProviderSt
       _limitController.text = widget.coupon!.limit != null ? widget.coupon!.limit.toString() : '';
       _startDateController.text = widget.coupon!.startDate.toString();
       _expireDateController.text = widget.coupon!.expireDate.toString();
-      _discountController.text = widget.coupon!.discount.toString();
-      _maxDiscountController.text = widget.coupon!.maxDiscount.toString();
-      _minPurchaseController.text = widget.coupon!.minPurchase.toString();
+      _discountController.text = widget.coupon!.discountText;
+      _maxDiscountController.text = widget.coupon!.maxDiscountText;
+      _minPurchaseController.text = widget.coupon!.minPurchaseText;
       Get.find<CouponController>().setCouponTypeIndex(widget.coupon!.couponType == 'default' ? 0 : 1 , false);
       Get.find<CouponController>().setDiscountTypeIndex(widget.coupon!.discountType == 'percent' ? 0 : 1, false);
     }else{
