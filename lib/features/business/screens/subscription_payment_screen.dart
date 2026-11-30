@@ -7,7 +7,8 @@ import 'package:sixam_mart_store/features/business/controllers/business_controll
 import 'package:sixam_mart_store/features/business/widgets/payment_cart_widget.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/helper/responsive_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/auth/widgets/flow_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
@@ -26,6 +27,8 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return GetBuilder<BusinessController>(builder: (businessController) {
       return PopScope(
         canPop: Navigator.canPop(context),
@@ -36,135 +39,102 @@ class _SubscriptionPaymentScreenState extends State<SubscriptionPaymentScreen> {
           }
         },
         child: Scaffold(
+          backgroundColor: t.page,
           body: Column(children: [
 
-            const SizedBox(height: Dimensions.paddingSizeExtraOverLarge),
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(color: t.card, border: Border(bottom: BorderSide(color: t.cardBorder))),
+              child: SafeArea(bottom: false, child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical:  Dimensions.paddingSizeSmall),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('vendor_registration'.tr, style: robotoBold.copyWith(fontSize: 21, height: 1.2, color: t.text)),
+                  const SizedBox(height: 4),
 
-                Text(
-                  'vendor_registration'.tr,
-                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
-                ),
+                  Text(
+                    'you_are_one_step_away_choose_your_business_plan'.tr,
+                    style: robotoRegular.copyWith(fontSize: 14, height: 1.35, color: t.textMuted),
+                  ),
+                  const SizedBox(height: 14),
 
-                Text(
-                  'you_are_one_step_away_choose_your_business_plan'.tr,
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
-                ),
-
-                const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                LinearProgressIndicator(
-                  backgroundColor: Theme.of(context).disabledColor, minHeight: 2,
-                  value: 0.75,
-                ),
-              ]),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(backgroundColor: t.tileBg, color: t.brand, minHeight: 6, value: 0.75),
+                  ),
+                ]),
+              )),
             ),
 
             Expanded(
               child: SingleChildScrollView(
-                child: Column(children: [
+                padding: const EdgeInsets.all(16),
+                child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                  Padding(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                    child: Column(children: [
+                  Get.find<SplashController>().configModel!.subscriptionFreeTrialStatus! ? PaymentCartWidget(
+                    title: '${'continue_with'.tr} ${Get.find<SplashController>().configModel!.subscriptionFreeTrialDays} '
+                        '${Get.find<SplashController>().configModel!.subscriptionFreeTrialType} ${'days_free_trial'.tr}',
+                    index: 0,
+                    onTap: () {
+                      businessController.setPaymentIndex(0);
+                    },
+                  ) : const SizedBox(),
 
-                      Get.find<SplashController>().configModel!.subscriptionFreeTrialStatus! ? PaymentCartWidget(
-                        title: '${'continue_with'.tr} ${Get.find<SplashController>().configModel!.subscriptionFreeTrialDays} '
-                            '${Get.find<SplashController>().configModel!.subscriptionFreeTrialType} ${'days_free_trial'.tr}',
-                        index: 0,
-                        onTap: () {
-                          businessController.setPaymentIndex(0);
+                  SizedBox(height: Get.find<SplashController>().configModel!.subscriptionFreeTrialStatus! ? 24 : 0),
+
+                  Text('${'pay_via_online'.tr} ', style: robotoBold.copyWith(fontSize: 17, color: t.text)),
+                  const SizedBox(height: 2),
+                  Text(
+                    'faster_and_secure_way_to_pay_bill'.tr,
+                    style: robotoRegular.copyWith(fontSize: 13.5, height: 1.35, color: t.textMuted),
+                  ),
+                  const SizedBox(height: 12),
+
+                  GridView.builder(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: ResponsiveHelper.isTab(context) ? 2 : 1,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      mainAxisExtent: 66,
+                    ),
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    itemCount: Get.find<SplashController>().configModel!.activePaymentMethodList!.length,
+                    itemBuilder: (context, index) {
+                      bool isSelected = businessController.paymentIndex == 1 && Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWay! == businessController.digitalPaymentName;
+
+                      return FlowChoiceTile(
+                        selected: isSelected,
+                        onTap: (){
+                          businessController.setPaymentIndex(1);
+                          businessController.changeDigitalPaymentName(Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWay);
                         },
-                      ) : const SizedBox(),
-
-                      SizedBox(height: Get.find<SplashController>().configModel!.subscriptionFreeTrialStatus! ? Dimensions.paddingSizeExtremeLarge : 0),
-
-                      Row(children: [
-                        Text('${'pay_via_online'.tr} ', style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault)),
-                        Text(
-                          'faster_and_secure_way_to_pay_bill'.tr,
-                          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
+                        trailing: CustomImageWidget(
+                          height: 36, width: 50, fit: BoxFit.contain,
+                          image: '${Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayImageFullUrl}',
                         ),
-                      ]),
-
-                      GridView.builder(
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: ResponsiveHelper.isTab(context) ? 2 : 1,
-                          crossAxisSpacing: Dimensions.paddingSizeLarge,
-                          mainAxisSpacing: Dimensions.paddingSizeLarge,
-                          mainAxisExtent: 55,
+                        child: Text(
+                          Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayTitle!,
+                          maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: robotoMedium.copyWith(fontSize: 15, height: 1.25, color: isSelected ? t.brandDark : t.text),
                         ),
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: Get.find<SplashController>().configModel!.activePaymentMethodList!.length,
-                        itemBuilder: (context, index) {
-                          bool isSelected = businessController.paymentIndex == 1 && Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWay! == businessController.digitalPaymentName;
-
-                          return InkWell(
-                            onTap: (){
-                              businessController.setPaymentIndex(1);
-                              businessController.changeDigitalPaymentName(Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWay);
-                            },
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: isSelected ? Theme.of(context).primaryColor.withValues(alpha: 0.05) : Theme.of(context).cardColor,
-                                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                border: Border.all(color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).disabledColor.withValues(alpha: 0.2), width: 1),
-                              ),
-                              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeDefault),
-                              child: Row(children: [
-                                Container(
-                                  height: 20, width: 20,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle, color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).cardColor,
-                                    border: Border.all(color: Theme.of(context).disabledColor),
-                                  ),
-                                  child: Icon(Icons.check, color: Theme.of(context).cardColor, size: 16),
-                                ),
-                                const SizedBox(width: Dimensions.paddingSizeDefault),
-
-                                Text(
-                                  Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayTitle!,
-                                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),
-                                ),
-                                const Spacer(),
-
-                                CustomImageWidget(
-                                  height: 40, width: 50, fit: BoxFit.contain,
-                                  image: '${Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayImageFullUrl}',
-                                ),
-
-                              ]),
-                            ),
-                          );
-                        },
-                      ),
-
-                    ]),
+                      );
+                    },
                   ),
 
-                ]),
+                ]))),
               ),
             ),
 
             GetBuilder<BusinessController>(builder: (busController) {
-              return Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 1, blurRadius: 5)],
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical: Dimensions.paddingSizeDefault),
+              return FlowActionBar(
                 child: !busController.isLoading ? CustomButtonWidget(
-                  height: 50,
-                  radius: Dimensions.radiusDefault,
                   buttonText: 'confirm'.tr,
                   onPressed: () {
                     busController.submitBusinessPlan(storeId: widget.storeId, packageId: widget.packageId);
                   },
-                ) : const Center(child: CircularProgressIndicator()),
+                ) : SizedBox(height: 52, child: Center(child: CircularProgressIndicator(color: t.brand))),
               );
             }),
 

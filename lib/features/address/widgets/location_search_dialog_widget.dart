@@ -5,7 +5,9 @@ import 'package:get/get.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:sixam_mart_store/features/address/controllers/address_controller.dart';
 import 'package:sixam_mart_store/features/address/domain/models/prediction_model.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/util/styles.dart';
 
 class LocationSearchDialogWidget extends StatelessWidget {
   final GoogleMapController? mapController;
@@ -13,12 +15,20 @@ class LocationSearchDialogWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+    final OutlineInputBorder fieldBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: t.neutralTileBorder),
+    );
+
     return Scrollable(viewportBuilder: (context, viewPostOffset) => Container(
       margin: const EdgeInsets.only(top:  0),
       padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
       alignment: Alignment.topCenter,
-      child: Material(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusSmall)),
+      child: SafeArea(child: Material(
+        color: t.card,
+        elevation: 6, shadowColor: Colors.black.withValues(alpha: 0.2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: t.cardBorder)),
         child: SizedBox(width: context.width, child: TypeAheadField(
           hideOnEmpty: true,
           builder: (context, controller, focusNode) {
@@ -31,18 +41,14 @@ class LocationSearchDialogWidget extends StatelessWidget {
               keyboardType: TextInputType.streetAddress,
               decoration: InputDecoration(
                 hintText: 'search_location'.tr,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(style: BorderStyle.none, width: 0),
-                ),
-                hintStyle: Theme.of(context).textTheme.displayMedium!.copyWith(
-                  fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).disabledColor,
-                ),
-                filled: true, fillColor: Theme.of(context).cardColor,
+                prefixIcon: Icon(Icons.search_rounded, color: t.textMuted),
+                border: fieldBorder,
+                enabledBorder: fieldBorder,
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: t.brand, width: 1.6)),
+                hintStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault + 1, color: Theme.of(context).disabledColor),
+                filled: true, fillColor: t.card,
               ),
-              style: Theme.of(context).textTheme.displayMedium!.copyWith(
-                color: Theme.of(context).textTheme.bodyLarge!.color, fontSize: Dimensions.fontSizeLarge,
-              ),
+              style: robotoRegular.copyWith(color: t.text, fontSize: Dimensions.fontSizeLarge),
             );
           },
           suggestionsCallback: (pattern) async {
@@ -50,12 +56,13 @@ class LocationSearchDialogWidget extends StatelessWidget {
           },
           itemBuilder: (context, PredictionModel suggestion) {
             return Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(children: [
-                const Icon(Icons.location_on),
+                Icon(Icons.location_on_rounded, color: t.brand, size: 22),
+                const SizedBox(width: 10),
                 Expanded(
-                  child: Text(suggestion.description!, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.displayMedium!.copyWith(
-                    color: Theme.of(context).textTheme.bodyLarge!.color, fontSize: Dimensions.fontSizeLarge,
+                  child: Text(suggestion.description!, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoMedium.copyWith(
+                    color: t.text, fontSize: Dimensions.fontSizeDefault + 1, height: 1.3,
                   )),
                 ),
               ]),
@@ -66,7 +73,7 @@ class LocationSearchDialogWidget extends StatelessWidget {
             Get.back(result: position);
           },
         )),
-      ),
+      )),
     ));
   }
 }

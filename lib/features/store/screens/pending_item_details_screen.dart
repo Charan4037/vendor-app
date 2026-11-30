@@ -1,20 +1,19 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:sixam_mart_store/common/widgets/details_custom_card.dart';
+import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/features/store/controllers/store_controller.dart';
 import 'package:sixam_mart_store/common/models/config_model.dart';
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
+import 'package:sixam_mart_store/features/store/widgets/detail_section_widgets.dart';
 import 'package:sixam_mart_store/features/store/widgets/information_text_widget.dart';
 import 'package:sixam_mart_store/features/store/widgets/item_delete_dialog.dart';
-import 'package:sixam_mart_store/features/store/widgets/title_tag_widget.dart';
 import 'package:sixam_mart_store/features/store/widgets/variation_view_for_foood_widget.dart';
 import 'package:sixam_mart_store/features/store/widgets/variation_view_for_general_widget.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/helper/price_converter_helper.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
@@ -48,34 +47,29 @@ class _PendingItemDetailsScreenState extends State<PendingItemDetailsScreen> wit
 
   @override
   Widget build(BuildContext context) {
-    return GetBuilder<StoreController>(builder: (storeController) {
-      return Scaffold(
-        appBar: AppBar(
-            title: Column(children: [
-              Text('item_details'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, fontWeight: FontWeight.w600, color: Theme.of(context).textTheme.bodyLarge!.color)),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+    final ProfileTokens t = ProfileTokens.of(context);
 
-              Text(storeController.item != null && storeController.item?.isRejected == 1 ? 'this_item_has_been_rejected'.tr : 'this_item_is_under_review'.tr,
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: storeController.item != null && storeController.item?.isRejected == 1 ? Theme.of(context).colorScheme.error : Colors.blue)),
-            ]),
-            centerTitle: true,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios),
-              color: Theme.of(context).textTheme.bodyLarge!.color,
-              onPressed: () => Get.back(),
+    return GetBuilder<StoreController>(builder: (storeController) {
+      final bool rejected = storeController.item != null && storeController.item?.isRejected == 1;
+
+      return Scaffold(
+        backgroundColor: t.page,
+        appBar: CustomAppBarWidget(
+          titleWidget: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('item_details'.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 18, height: 1.2, color: t.text)),
+            const SizedBox(height: 2),
+
+            Text(rejected ? 'this_item_has_been_rejected'.tr : 'this_item_is_under_review'.tr,
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: robotoMedium.copyWith(fontSize: 12.5, color: rejected ? t.danger : t.brand),
             ),
-          backgroundColor: Theme.of(context).cardColor,
-          surfaceTintColor: Theme.of(context).cardColor,
-          shadowColor: Theme.of(context).disabledColor.withValues(alpha: 0.5),
-          elevation: 2,
-          actions: [
-            storeController.item != null ? IconButton(
-              onPressed: () {
-                Get.dialog(const ItemDeleteDialog(), barrierDismissible: false);
-              },
-              icon: Icon(CupertinoIcons.delete_simple, color: Theme.of(context).colorScheme.error),
-            ) : const SizedBox(),
-          ],
+          ]),
+          menuWidget: storeController.item != null ? IconButton(
+            onPressed: () {
+              Get.dialog(const ItemDeleteDialog(), barrierDismissible: false);
+            },
+            icon: Icon(Icons.delete_outline_rounded, color: t.danger),
+          ) : null,
         ),
 
         body: storeController.item != null
@@ -92,10 +86,9 @@ class EnglishLanguageItemTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
 
     final List<Language>? languageList = Get.find<SplashController>().configModel!.language;
-    BoxShadow boxShadow = BoxShadow(color: Theme.of(context).disabledColor.withValues(alpha: 0.3), blurRadius: 10);
-    double cardRadius = Dimensions.radiusDefault;
     final List<String> additionalImages = (item.imagesFullUrl ?? <String?>[]).whereType<String>().map((image) => image.trim()).where((image) => image.isNotEmpty).toList();
     final String videoFullUrl = item.videoFullUrl?.trim() ?? '';
     final String videoLink = item.videoLink?.trim() ?? '';
@@ -112,59 +105,39 @@ class EnglishLanguageItemTab extends StatelessWidget {
       }
     }
     Module? module = Get.find<SplashController>().configModel!.moduleConfig!.module;
+    final bool hasNote = (item.isRejected == 1) && item.note != null && item.note!.isNotEmpty;
 
     return Column(children: [
 
-      (item.isRejected == 1) && item.note != null && item.note!.isNotEmpty ? Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault - 3),
-        margin: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: const Color(0xffFD5100).withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
-        ),
-        child: RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: '${'denied_note'.tr} : ',
-                style: robotoRegular.copyWith(color: const Color(0xffFD5100)),
-              ),
-
-              TextSpan(
-                text: item.note ?? '',
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge!.color?.withValues(alpha: 0.8)),
-              ),
-            ],
-          ),
-        ),
-      ) : const SizedBox(),
-      SizedBox(height: (item.isRejected == 1) && item.note != null && item.note!.isNotEmpty ? 0 : Dimensions.paddingSizeLarge),
-
       SizedBox(
-        height: 40,
+        height: 56,
         child: ListView.builder(
           itemCount: languageList!.length,
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.only(left: Dimensions.paddingSizeSmall),
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
           itemBuilder: (context, index) {
             bool selected = index == storeController.languageSelectedIndex;
             return Padding(
-              padding: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
-              child: InkWell(
-                onTap: () => storeController.setLanguageSelect(index),
-                child: Column(children: [
-                  Text(
-                    languageList[index].value!,
-                    style: selected ? robotoBold.copyWith(color: Theme.of(context).primaryColor) : robotoMedium,
+              padding: const EdgeInsets.only(right: 8),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => storeController.setLanguageSelect(index),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    alignment: Alignment.center,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      color: selected ? t.brand : t.card,
+                      border: Border.all(color: selected ? t.brand : t.cardBorder),
+                    ),
+                    child: Text(
+                      languageList[index].value!, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: (selected ? robotoBold : robotoMedium).copyWith(fontSize: 13.5, color: selected ? Colors.white : t.textSecondary),
+                    ),
                   ),
-                  Container(
-                    height: 2, width: 100,
-                    color: selected ? Theme.of(context).primaryColor : Colors.transparent,
-                    margin: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                  ),
-
-                ]),
+                ),
               ),
             );
           },
@@ -173,82 +146,75 @@ class EnglishLanguageItemTab extends StatelessWidget {
 
       Expanded(
         child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           child: Column(children: [
-            DetailsCustomCard(
-              width: double.infinity,
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              borderRadius: 0,
-              isBorder: false,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(
-                  height: 90, width: double.infinity,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                    child: Row(children: [
-                      Container(
-                        height: 70, width: 70,
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          child: CustomImageWidget(
-                            image: '${item.imageFullUrl}',
-                            fit: BoxFit.cover, width: 70, height: 70,
-                          ),
-                        ),
-                      ),
 
-                      const SizedBox(width: Dimensions.paddingSizeDefault),
-                      Expanded(
-                        child: Text(itemName, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoMedium),
-                      ),
-                    ]),
+            if(hasNote)
+              Container(
+                padding: const EdgeInsets.all(14),
+                margin: const EdgeInsets.only(bottom: 12),
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: t.danger.withValues(alpha: t.dark ? 0.14 : 0.07),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: t.dangerBorder),
+                ),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.info_outline_rounded, size: 20, color: t.danger),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: RichText(
+                      text: TextSpan(children: [
+                        TextSpan(text: '${'denied_note'.tr} : ', style: robotoBold.copyWith(fontSize: 13.5, height: 1.4, color: t.danger)),
+                        TextSpan(text: item.note ?? '', style: robotoRegular.copyWith(fontSize: 13.5, height: 1.4, color: t.textSecondary)),
+                      ]),
+                    ),
                   ),
-                ),
+                ]),
+              ),
 
-                Text(
-                  itemDescription,
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
-                ),
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: CustomImageWidget(image: '${item.imageFullUrl}', fit: BoxFit.cover, width: 76, height: 76),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(itemName, maxLines: 3, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 17, height: 1.25, color: t.text)),
+                  ),
+                ]),
+
+                if(itemDescription.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(itemDescription, style: robotoRegular.copyWith(fontSize: 14, height: 1.45, color: t.textSecondary)),
+                ],
               ]),
             ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
 
-            additionalImages.isNotEmpty ? Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(cardRadius),
-                color: Theme.of(context).cardColor,
-                boxShadow: [boxShadow],
-              ),
-              width: double.infinity,
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            if(additionalImages.isNotEmpty)
+              DetailSectionCard(
+                title: 'additional_images'.tr,
                 children: [
-                  Text('additional_images'.tr, style: robotoMedium),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
                   SizedBox(
-                    height: 90,
+                    height: 106,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                       itemCount: additionalImages.length,
-                      separatorBuilder: (context, index) => const SizedBox(width: Dimensions.paddingSizeSmall),
+                      separatorBuilder: (context, index) => const SizedBox(width: 10),
                       itemBuilder: (context, index) {
                         return InkWell(
                           onTap: () => Get.toNamed(RouteHelper.getItemImagesRoute(item)),
-                          borderRadius: BorderRadius.circular(cardRadius),
+                          borderRadius: BorderRadius.circular(14),
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(cardRadius),
-                            child: CustomImageWidget(
-                              image: additionalImages[index],
-                              height: 90,
-                              width: 100,
-                              fit: BoxFit.cover,
-                            ),
+                            borderRadius: BorderRadius.circular(14),
+                            child: CustomImageWidget(image: additionalImages[index], height: 90, width: 100, fit: BoxFit.cover),
                           ),
                         );
                       },
@@ -256,71 +222,54 @@ class EnglishLanguageItemTab extends StatelessWidget {
                   ),
                 ],
               ),
-            ) : const SizedBox(),
-            SizedBox(height: additionalImages.isNotEmpty ? Dimensions.paddingSizeSmall : 0),
 
-            if(videoLink.isNotEmpty || videoFullUrl.isNotEmpty) ...[
-              InkWell(
-                onTap: (){
-                  if(videoLink.isNotEmpty) {
-                    Get.to(() => CustomYoutubePlayerPage(
-                      videoUrl: videoLink,
-                      title: videoLink,
-                    ), transition: Transition.fadeIn, duration: const Duration(milliseconds: 200));
-                  } else {
-                    Get.to(() => CustomVideoPlayerPage(
-                      filePath: videoFullUrl,
-                      isNetwork: true,
-                      title: videoFullUrl,
-                    ), transition: Transition.fadeIn, duration: const Duration(milliseconds: 200));
-                  }
-                },
-                borderRadius: BorderRadius.circular(cardRadius),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(cardRadius),
-                    color: Theme.of(context).cardColor,
-                    boxShadow: [boxShadow],
-                  ),
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Theme.of(context).primaryColor.withValues(alpha: 0.12),
+            if(videoLink.isNotEmpty || videoFullUrl.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Material(
+                  color: t.card, borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    onTap: (){
+                      if(videoLink.isNotEmpty) {
+                        Get.to(() => CustomYoutubePlayerPage(
+                          videoUrl: videoLink,
+                          title: videoLink,
+                        ), transition: Transition.fadeIn, duration: const Duration(milliseconds: 200));
+                      } else {
+                        Get.to(() => CustomVideoPlayerPage(
+                          filePath: videoFullUrl,
+                          isNetwork: true,
+                          title: videoFullUrl,
+                        ), transition: Transition.fadeIn, duration: const Duration(milliseconds: 200));
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(18),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow),
+                      child: Row(children: [
+                        Container(
+                          height: 44, width: 44,
+                          decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: t.tileBorder)),
+                          child: Icon(Icons.play_arrow_rounded, size: 26, color: t.brandDark),
                         ),
-                        child: Icon(Icons.play_arrow_rounded, color: Theme.of(context).primaryColor),
-                      ),
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('video'.tr, style: robotoMedium),
-                            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                            Text(
-                              'view'.tr,
-                              style: robotoRegular.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
-                                color: Theme.of(context).disabledColor,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('video'.tr, style: robotoBold.copyWith(fontSize: 15, color: t.text)),
+                            const SizedBox(height: 2),
+                            Text('view'.tr, style: robotoRegular.copyWith(fontSize: 13, color: t.textMuted)),
+                          ]),
                         ),
-                      ),
-                      Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Theme.of(context).disabledColor),
-                    ],
+                        Icon(Icons.chevron_right_rounded, size: 26, color: t.chevron),
+                      ]),
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-            ],
 
-            Column(children: [
-              TitleTagWidget(title: 'general_information'.tr),
+            DetailSectionCard(title: 'general_information'.tr, children: [
 
               InformationTextWidget(
                 title: 'store'.tr,
@@ -332,20 +281,22 @@ class EnglishLanguageItemTab extends StatelessWidget {
                 value: item.categoryIds![0].name.toString(),
               ),
 
-              item.categoryIds!.length > 1 ? InformationTextWidget(
-                title: 'sub_category'.tr,
-                value: item.categoryIds![1].name.toString(),
-              ) : const SizedBox(),
+              if(item.categoryIds!.length > 1)
+                InformationTextWidget(
+                  title: 'sub_category'.tr,
+                  value: item.categoryIds![1].name.toString(),
+                ),
 
               InformationTextWidget(
                 title: storeController.isFoodModule() ? 'available_time'.tr : 'total_stock'.tr,
                 value: storeController.isFoodModule() ? '${DateConverterHelper.convertStringTimeToTime(item.availableTimeStarts!)} - ${DateConverterHelper.convertStringTimeToTime(item.availableTimeEnds!)}' : item.stock.toString(),
               ),
 
-              item.unitType != null ? InformationTextWidget(
-                title: 'product_unit'.tr,
-                value: item.unitType!,
-              ) : const SizedBox(),
+              if(item.unitType != null)
+                InformationTextWidget(
+                  title: 'product_unit'.tr,
+                  value: item.unitType!,
+                ),
 
               InformationTextWidget(
                 title: storeController.isFoodModule() ? 'item_type'.tr : 'is_organic'.tr,
@@ -353,10 +304,8 @@ class EnglishLanguageItemTab extends StatelessWidget {
               ),
 
             ]),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
 
-            Column(children: [
-              TitleTagWidget(title: 'price_information'.tr),
+            DetailSectionCard(title: 'price_information'.tr, children: [
 
               InformationTextWidget(
                 title: 'unit_price'.tr,
@@ -369,86 +318,65 @@ class EnglishLanguageItemTab extends StatelessWidget {
               ),
 
             ]),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
 
-            item.taxData != null && item.taxData!.isNotEmpty ? Column(children: [
-              TitleTagWidget(title: 'tax'.tr),
-
-              ListView.builder(
-                itemCount: item.taxData!.length,
-                physics: const NeverScrollableScrollPhysics(),
-                shrinkWrap: true,
-                itemBuilder: (context, index) {
-                  return InformationTextWidget(
+            if(item.taxData != null && item.taxData!.isNotEmpty)
+              DetailSectionCard(title: 'tax'.tr, children: [
+                for(int index = 0; index < item.taxData!.length; index++)
+                  InformationTextWidget(
                     title: item.taxData![index].name ?? '',
                     value: '${item.taxData![index].taxRate.toString()} %',
-                  );
-                },
-              ),
-            ]) : const SizedBox(),
+                  ),
+              ]),
 
-            (item.foodVariations != null && item.foodVariations!.isNotEmpty) || (item.variations != null && item.variations!.isNotEmpty) ? Column(children: [
-              TitleTagWidget(title: 'available_variation'.tr),
+            if((item.foodVariations != null && item.foodVariations!.isNotEmpty) || (item.variations != null && item.variations!.isNotEmpty))
+              DetailSectionCard(title: 'available_variation'.tr, children: [
+                Get.find<SplashController>().getStoreModuleConfig().newVariation! ? VariationViewForFood(item: item)
+                    : VariationViewForGeneral(item: item, stock: module!.stock),
+              ]),
 
-              Get.find<SplashController>().getStoreModuleConfig().newVariation! ? VariationViewForFood(item: item)
-                  : VariationViewForGeneral(item: item, stock: module!.stock),
-            ]) : const SizedBox(),
-            SizedBox(height: (item.foodVariations != null && item.foodVariations!.isNotEmpty) || (item.variations != null && item.variations!.isNotEmpty) ? Dimensions.paddingSizeSmall : 0),
-
-
-            (item.addOns!.isNotEmpty && module!.addOn!) ? Column(children: [
-              TitleTagWidget(title: 'addons'.tr),
-
-              (item.addOns!.isNotEmpty && module.addOn!) ? ListView.builder(
-                itemCount: item.addOns!.length,
-                physics: const NeverScrollableScrollPhysics(),
-                shrinkWrap: true,
-                itemBuilder: (context, index) {
-                  return InformationTextWidget(
+            if(item.addOns!.isNotEmpty && module!.addOn!)
+              DetailSectionCard(title: 'addons'.tr, children: [
+                for(int index = 0; index < item.addOns!.length; index++)
+                  InformationTextWidget(
                     title: item.addOns![index].name!,
                     value: PriceConverterHelper.convertPrice(item.addOns![index].price),
-                  );
-                },
-              ) : const SizedBox(),
-            ]) : const SizedBox(),
+                  ),
+              ]),
 
-            (item.tags != null && item.tags!.isNotEmpty) ? Column(children: [
-              TitleTagWidget(title: 'tags'.tr),
-
-              (item.tags != null && item.tags!.isNotEmpty) ? Container(
-                height: 35,
-                width: context.width,
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-                color: Theme.of(context).cardColor,
-                child: ListView.builder(
-                  itemCount: item.tags!.length,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  scrollDirection: Axis.horizontal,
-                  itemBuilder: (context, index) {
-                    return Wrap(
-                      children: [
-                        Text(item.tags![index].tag!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
-                      ],
-                    );
-                  },
+            if(item.tags != null && item.tags!.isNotEmpty)
+              DetailSectionCard(title: 'tags'.tr, children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Wrap(spacing: 8, runSpacing: 8, children: [
+                      for(int index = 0; index < item.tags!.length; index++)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                          decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: t.tileBorder)),
+                          child: Text(item.tags![index].tag!, style: robotoBold.copyWith(fontSize: 12.5, color: t.brandDark)),
+                        ),
+                    ]),
+                  ),
                 ),
-              ) : const SizedBox(),
-            ]) : const SizedBox(),
+              ]),
 
           ]),
         ),
       ),
 
       Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 1, blurRadius: 5)],
+          color: t.card,
+          border: Border(top: BorderSide(color: t.cardBorder)),
         ),
-        child: CustomButtonWidget(
-          onPressed: () =>  Get.toNamed(RouteHelper.getAddItemRoute(item)),
-          buttonText: 'edit_and_resubmit'.tr,
+        child: SafeArea(
+          top: false,
+          child: CustomButtonWidget(
+            onPressed: () =>  Get.toNamed(RouteHelper.getAddItemRoute(item)),
+            buttonText: 'edit_and_resubmit'.tr,
+          ),
         ),
       ),
 

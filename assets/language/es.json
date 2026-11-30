@@ -2002,5 +2002,10 @@
   "admin": "Administrador",
   "ended": "Finalizado",
   "not_visible": "No visible",
-  "please_select_a_variant": "Selecciona una variante"
+  "please_select_a_variant": "Selecciona una variante",
+  "new_here": "¿Nuevo por aquí?",
+  "register_your_store_and_start_receiving_orders": "Registra tu tienda y empieza a recibir pedidos en minutos.",
+  "notification_sound_is_off": "El sonido de las notificaciones está desactivado",
+  "turn_on_notification_sound_message": "Las alertas de pedidos nuevos y mensajes de chat están en silencio en este teléfono y podrías perderlas. Toca Abrir ajustes de sonido y elige Predeterminado para que suenen.",
+  "open_sound_settings": "Abrir ajustes de sonido"
 }

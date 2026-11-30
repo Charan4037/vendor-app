@@ -12,6 +12,7 @@ import 'package:sixam_mart_store/common/widgets/custom_text_field_widget.dart';
 import 'package:sixam_mart_store/features/category/controllers/category_controller.dart';
 import 'package:sixam_mart_store/features/category/domain/models/category_model.dart';
 import 'package:sixam_mart_store/features/category/screens/assign_my_category_screen.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
@@ -85,9 +86,10 @@ class _AddMyCategoryScreenState extends State<AddMyCategoryScreen> with TickerPr
   }
 
   Widget _buildImagePreview(CategoryController controller) {
+    final ProfileTokens t = ProfileTokens.of(context);
     if (controller.pickedCategoryImage != null) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        borderRadius: BorderRadius.circular(14),
         child: GetPlatform.isWeb
             ? Image.network(controller.pickedCategoryImage!.path, fit: BoxFit.cover)
             : Image.file(File(controller.pickedCategoryImage!.path), fit: BoxFit.cover),
@@ -95,7 +97,7 @@ class _AddMyCategoryScreenState extends State<AddMyCategoryScreen> with TickerPr
     }
     if (_update && widget.category?.imageFullUrl != null) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        borderRadius: BorderRadius.circular(14),
         child: CustomImageWidget(
           image: widget.category!.imageFullUrl!,
           fit: BoxFit.cover,
@@ -103,11 +105,11 @@ class _AddMyCategoryScreenState extends State<AddMyCategoryScreen> with TickerPr
       );
     }
     return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      Icon(Icons.add_photo_alternate_outlined, size: 30, color: Theme.of(context).hintColor.withValues(alpha: 0.5)),
+      Icon(Icons.add_photo_alternate_outlined, size: 30, color: t.brandDark),
       const SizedBox(height: Dimensions.paddingSizeExtraSmall),
       Text(
         'click_to_add'.tr,
-        style: robotoRegular.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeSmall),
+        style: robotoBold.copyWith(color: t.brandDark, fontSize: Dimensions.fontSizeSmall),
       ),
     ]);
   }
@@ -120,7 +122,9 @@ class _AddMyCategoryScreenState extends State<AddMyCategoryScreen> with TickerPr
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(title: _update ? 'update_my_category'.tr : 'add_my_category'.tr),
 
       body: GetBuilder<CategoryController>(builder: (controller) {
@@ -134,24 +138,24 @@ class _AddMyCategoryScreenState extends State<AddMyCategoryScreen> with TickerPr
 
                 if (!_update) ...[
                   Container(
-                    margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF8E7),
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      border: Border.all(color: const Color(0xFFFFE082), width: 1),
+                      color: t.badgeWarnBg.withValues(alpha: t.dark ? 1 : 0.6),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: t.planAccent.withValues(alpha: t.dark ? 0.4 : 0.55)),
                     ),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Container(
-                        height: 28, width: 28,
-                        decoration: const BoxDecoration(color: Color(0xFFFFA726), shape: BoxShape.circle),
-                        child: const Icon(Icons.info_outline, color: Colors.white, size: 18),
+                        height: 30, width: 30,
+                        decoration: BoxDecoration(color: t.planAccent, shape: BoxShape.circle),
+                        child: Icon(Icons.info_outline_rounded, color: t.dark ? const Color(0xFF3A2A06) : Colors.white, size: 18),
                       ),
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           controller.isServiceModule ? 'my_service_list_note'.tr : 'my_category_list_note'.tr,
-                          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: const Color(0xFF7A5C00)),
+                          style: robotoMedium.copyWith(fontSize: 13, height: 1.4, color: t.badgeWarnText),
                         ),
                       ),
                     ]),
@@ -159,47 +163,61 @@ class _AddMyCategoryScreenState extends State<AddMyCategoryScreen> with TickerPr
                 ],
 
                 const SizedBox(height: Dimensions.paddingSizeDefault),
-                Text('category_info'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                Text('category_info'.tr, style: robotoBold.copyWith(fontSize: 18, color: t.text)),
                 const SizedBox(height: Dimensions.paddingSizeExtraSmall),
                 Text(
                   'setup_category_information_here'.tr,
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
+                  style: robotoRegular.copyWith(fontSize: 13.5, color: t.textMuted),
                 ),
                 const SizedBox(height: Dimensions.paddingSizeDefault),
 
                 // Language tab section
                 Container(
                   decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                    border: Border.all(color: Theme.of(context).disabledColor, width: 0.2),
+                    color: t.card,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: t.cardBorder),
+                    boxShadow: t.cardShadow,
                   ),
                   padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
                   child: Column(children: [
                     SizedBox(
                       height: 40,
-                      child: TabBar(
-                        tabAlignment: TabAlignment.start,
-                        controller: _tabController,
-                        indicatorColor: Theme.of(context).primaryColor,
-                        indicatorWeight: 3,
-                        labelColor: Theme.of(context).primaryColor,
-                        unselectedLabelColor: Theme.of(context).hintColor,
-                        unselectedLabelStyle: robotoRegular.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeSmall),
-                        labelStyle: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault),
-                        labelPadding: const EdgeInsets.only(right: Dimensions.paddingSizeLarge),
-                        indicatorPadding: const EdgeInsets.only(right: Dimensions.paddingSizeLarge),
-                        isScrollable: true,
-                        indicatorSize: TabBarIndicatorSize.tab,
-                        dividerColor: Colors.transparent,
-                        tabs: _tabs,
-                        onTap: (_) => setState(() {}),
+                      child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _languageList!.length,
+                        itemBuilder: (context, i) {
+                          final bool selected = _tabController!.index == i;
+                          return Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: () {
+                                  _tabController!.index = i;
+                                  setState(() {});
+                                },
+                                borderRadius: BorderRadius.circular(20),
+                                child: Container(
+                                  alignment: Alignment.center,
+                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(20),
+                                    color: selected ? t.brand : t.card,
+                                    border: Border.all(color: selected ? t.brand : t.cardBorder),
+                                  ),
+                                  child: Text(
+                                    i == 0 ? 'default'.tr : (_languageList[i].value ?? ''), maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: (selected ? robotoBold : robotoMedium).copyWith(fontSize: 13.5, color: selected ? Colors.white : t.textSecondary),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-                      child: Divider(height: 0),
-                    ),
+                    const SizedBox(height: Dimensions.paddingSizeDefault),
                     CustomTextFieldWidget(
                       required: true,
                       hintText: _nameHint,
@@ -218,34 +236,35 @@ class _AddMyCategoryScreenState extends State<AddMyCategoryScreen> with TickerPr
                 // Priority dropdown
                 Container(
                   decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                    border: Border.all(color: Theme.of(context).disabledColor, width: 0.2),
+                    color: t.card,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: t.cardBorder),
+                    boxShadow: t.cardShadow,
                   ),
                   padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     RichText(text: TextSpan( children: [
-                      TextSpan( text: 'priority'.tr, style: robotoMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                      TextSpan( text: ' *'.tr, style: robotoMedium.copyWith(color: Colors.red)),
+                      TextSpan( text: 'priority'.tr, style: robotoBold.copyWith(fontSize: 15, color: t.text)),
+                      TextSpan( text: ' *'.tr, style: robotoMedium.copyWith(color: t.danger)),
                     ])),
                     const SizedBox(height: Dimensions.paddingSizeSmall),
                     DropdownButtonFormField<String>(
                       initialValue: controller.selectedPriority,
-                      hint: Text('select_priority'.tr, style: robotoRegular.copyWith(color: Theme.of(context).hintColor)),
+                      hint: Text('select_priority'.tr, style: robotoRegular.copyWith(color: Theme.of(context).disabledColor)),
                       decoration: InputDecoration(
                         contentPadding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: 14),
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          borderSide: BorderSide(color: Theme.of(context).disabledColor, width: 0.5),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: t.neutralTileBorder, width: 1),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          borderSide: BorderSide(color: Theme.of(context).disabledColor, width: 0.5),
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: t.neutralTileBorder, width: 1),
                         ),
                       ),
                       items: controller.priorityList.map((p) => DropdownMenuItem(
                         value: p,
-                        child: Text(p.tr, style: robotoRegular),
+                        child: Text(p.tr, style: robotoMedium.copyWith(color: t.text)),
                       )).toList(),
                       onChanged: controller.setSelectedPriority,
                     ),
@@ -256,34 +275,35 @@ class _AddMyCategoryScreenState extends State<AddMyCategoryScreen> with TickerPr
                 // Image picker
                 Container(
                   decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                    border: Border.all(color: Theme.of(context).disabledColor, width: 0.2),
+                    color: t.card,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: t.cardBorder),
+                    boxShadow: t.cardShadow,
                   ),
                   padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     RichText(text: TextSpan( children: [
-                      TextSpan( text: 'category_image'.tr, style: robotoMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                      TextSpan( text: ' *'.tr, style: robotoMedium.copyWith(color: Colors.red)),
+                      TextSpan( text: 'category_image'.tr, style: robotoBold.copyWith(fontSize: 15, color: t.text)),
+                      TextSpan( text: ' *'.tr, style: robotoMedium.copyWith(color: t.danger)),
                     ])),
                     const SizedBox(height: Dimensions.paddingSizeExtraSmall),
                     Text(
                       'jpg_jpeg_png_less_2mb_ratio_1_1'.tr,
-                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
+                      style: robotoRegular.copyWith(fontSize: 13, color: t.textMuted),
                     ),
                     const SizedBox(height: Dimensions.paddingSizeDefault),
                     Center(
                       child: InkWell(
                         onTap: controller.pickCategoryImage,
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                        borderRadius: BorderRadius.circular(14),
                         child: DottedBorder(
                           options: RoundedRectDottedBorderOptions(
-                            color: Theme.of(context).primaryColor,
-                            strokeWidth: 1,
+                            color: t.brand.withValues(alpha: 0.55),
+                            strokeWidth: 1.2,
                             strokeCap: StrokeCap.butt,
                             dashPattern: const [5, 5],
                             padding: const EdgeInsets.all(0),
-                            radius: const Radius.circular(Dimensions.radiusDefault),
+                            radius: const Radius.circular(14),
                           ),
                           child: SizedBox(
                             width: 110,
@@ -304,14 +324,14 @@ class _AddMyCategoryScreenState extends State<AddMyCategoryScreen> with TickerPr
           Container(
             padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
             decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 1, blurRadius: 5)],
+              color: t.card,
+              border: Border(top: BorderSide(color: t.cardBorder)),
             ),
-            child: CustomButtonWidget(
+            child: SafeArea(top: false, child: CustomButtonWidget(
               buttonText: _update ? 'update'.tr : 'add'.tr,
               isLoading: controller.isSubmitLoading,
               onPressed: controller.isSubmitLoading ? null : () => _submit(controller),
-            ),
+            )),
           ),
 
           ]),

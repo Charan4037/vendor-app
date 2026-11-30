@@ -4,9 +4,9 @@ import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_text_field_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/store/controllers/store_controller.dart';
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
 class UpdateStockBottomSheet extends StatefulWidget {
@@ -51,159 +51,166 @@ class _UpdateStockBottomSheetState extends State<UpdateStockBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: context.width,
-      constraints: BoxConstraints(maxHeight: context.height * 0.8, minHeight: 0.3),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(Dimensions.radiusExtraLarge), topRight: Radius.circular(Dimensions.radiusExtraLarge),
-        ),
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+    final ProfileTokens t = ProfileTokens.of(context);
 
-        const SizedBox(height: Dimensions.paddingSizeLarge),
-        Container(
-          height: 5, width: 50,
-          decoration: BoxDecoration(
-            color: Theme.of(context).hintColor.withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 150),
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Container(
+        width: context.width,
+        constraints: BoxConstraints(maxHeight: context.height * 0.8, minHeight: 0.3),
+        decoration: BoxDecoration(
+          color: t.card,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+
+          const SizedBox(height: 10),
+          Container(
+            height: 4, width: 40,
+            decoration: BoxDecoration(color: t.cardBorder, borderRadius: BorderRadius.circular(4)),
           ),
-        ),
-        const SizedBox(height: Dimensions.paddingSizeLarge),
+          const SizedBox(height: 16),
 
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const SizedBox(height: Dimensions.paddingSizeDefault),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-            Text(widget.item.name ?? '', style: robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge)),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
+              Text(widget.item.name ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 19, height: 1.25, color: t.text)),
+              const SizedBox(height: 16),
 
-            Text('total_quantity'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
+              Text('total_quantity'.tr, style: robotoBold.copyWith(fontSize: 15, color: t.textSecondary)),
+              const SizedBox(height: 10),
 
-            CustomTextFieldWidget(
-              hintText: 'enter_stock'.tr,
-              controller: mainStockController,
-              inputType: TextInputType.number,
-              isNumber: true,
-              isEnabled: variationStockControllers.isEmpty,
-            ),
-          ]),
-        ),
-        SizedBox(height: variationStockControllers.isNotEmpty ? Dimensions.paddingSizeDefault : Dimensions.paddingSizeExtraLarge),
-
-        variationStockControllers.isNotEmpty ? Flexible(
-          child: SingleChildScrollView(
-            child: Container(
-              width: context.width,
-              padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-              margin: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-              decoration: BoxDecoration(
-                color: Theme.of(context).hintColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              CustomTextFieldWidget(
+                hintText: 'enter_stock'.tr,
+                controller: mainStockController,
+                inputType: TextInputType.number,
+                isNumber: true,
+                isEnabled: variationStockControllers.isEmpty,
               ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ]),
+          ),
+          SizedBox(height: variationStockControllers.isNotEmpty ? 14 : 20),
 
-                Row(children: [
-                  Expanded(flex: 3, child: Text('variation'.tr, style: robotoMedium)),
+          variationStockControllers.isNotEmpty ? Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: Container(
+                width: context.width,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: t.page,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: t.cardBorder),
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                  Expanded(flex: 3, child: Text('price'.tr, style: robotoMedium)),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
+                  Text('variation'.tr, style: robotoBold.copyWith(fontSize: 15, color: t.textSecondary)),
+                  const SizedBox(height: 12),
 
-                  Expanded(flex: 3, child: Text('stock'.tr, style: robotoMedium)),
-                ]),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
+                  ListView.builder(
+                    itemCount: variationStockControllers.length,
+                    physics: const NeverScrollableScrollPhysics(),
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    itemBuilder: (context, index) {
+                      return Container(
+                        margin: EdgeInsets.only(bottom: index == variationStockControllers.length - 1 ? 0 : 10),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: t.cardBorder)),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                ListView.builder(
-                  itemCount: variationStockControllers.length,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (context, index) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 0),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(widget.item.variations![index].type!, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 14.5, color: t.text)),
+                          const SizedBox(height: 10),
 
-                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          Expanded(flex: 3, child: Text(widget.item.variations![index].type!, style: robotoRegular)),
+                          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                          Expanded(
-                            flex: 3,
-                            child: CustomTextFieldWidget(
-                              hintText: 'enter_price'.tr,
-                              controller: priceControllers[index],
-                              inputType: TextInputType.number,
-                              isAmount: true,
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text('price'.tr, style: robotoMedium.copyWith(fontSize: 12.5, color: t.textMuted)),
+                                const SizedBox(height: 6),
+                                CustomTextFieldWidget(
+                                  hintText: 'enter_price'.tr,
+                                  controller: priceControllers[index],
+                                  inputType: TextInputType.number,
+                                  isAmount: true,
+                                ),
+                              ]),
                             ),
-                          ),
-                          const SizedBox(width: Dimensions.paddingSizeSmall),
+                            const SizedBox(width: 10),
 
-                          Expanded(
-                            flex: 3,
-                            child: CustomTextFieldWidget(
-                              hintText: 'enter_stock'.tr,
-                              controller: variationStockControllers[index],
-                              inputType: TextInputType.number,
-                              isNumber: true,
-                              onChanged: (String text) => _setTotalStock(),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text('stock'.tr, style: robotoMedium.copyWith(fontSize: 12.5, color: t.textMuted)),
+                                const SizedBox(height: 6),
+                                CustomTextFieldWidget(
+                                  hintText: 'enter_stock'.tr,
+                                  controller: variationStockControllers[index],
+                                  inputType: TextInputType.number,
+                                  isNumber: true,
+                                  onChanged: (String text) => _setTotalStock(),
+                                ),
+                              ]),
                             ),
-                          ),
-                          // const Divider(),
+
+                          ]),
+
                         ]),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
+                      );
+                    },
+                  ),
 
-                      ]),
-                    );
+                ]),
+              ),
+            ),
+          ) : const SizedBox(),
+
+          Container(
+            padding: EdgeInsets.fromLTRB(20, 14, 20, 14 + MediaQuery.of(context).padding.bottom),
+            decoration: BoxDecoration(
+              color: t.card,
+              border: Border(top: BorderSide(color: t.cardBorder)),
+            ),
+            child: Row(children: [
+
+              Expanded(
+                child: CustomButtonWidget(
+                  buttonText: 'cancel'.tr,
+                  color: t.neutralTileBg,
+                  textColor: t.text,
+                  isBorder: true,
+                  borderColor: t.neutralTileBorder,
+                  fontSize: 15,
+                  onPressed: () {
+                    Get.back();
                   },
                 ),
-
-              ]),
-            ),
-          ),
-        ) : const SizedBox(),
-
-        Container(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 5)],
-          ),
-          child: Row(children: [
-
-            Expanded(
-              child: CustomButtonWidget(
-                buttonText: 'cancel'.tr,
-                color: Theme.of(context).disabledColor.withValues(alpha: 0.4),
-                textColor: Theme.of(context).textTheme.bodyLarge!.color,
-                onPressed: () {
-                  Get.back();
-                },
               ),
-            ),
-            const SizedBox(width: Dimensions.paddingSizeDefault),
+              const SizedBox(width: 12),
 
-            Expanded(
-              child: GetBuilder<StoreController>(
-                builder: (storeController) {
-                  return !storeController.isLoading ? CustomButtonWidget(
-                    color: Theme.of(context).primaryColor,
-                    buttonText: 'update'.tr,
-                    onPressed: () {
-                      if(mainStockController.text == '0' || variationStockControllers.any((element) => element.text == '0')){
-                        showCustomSnackBar('stock_cannot_be_zero'.tr);
-                      }else{
-                        _updateStock(storeController);
-                      }
-                    },
-                  ) : const Center(child: CircularProgressIndicator());
-                }
+              Expanded(
+                child: GetBuilder<StoreController>(
+                  builder: (storeController) {
+                    return !storeController.isLoading ? CustomButtonWidget(
+                      buttonText: 'update'.tr,
+                      fontSize: 15,
+                      onPressed: () {
+                        if(mainStockController.text == '0' || variationStockControllers.any((element) => element.text == '0')){
+                          showCustomSnackBar('stock_cannot_be_zero'.tr);
+                        }else{
+                          _updateStock(storeController);
+                        }
+                      },
+                    ) : Center(child: CircularProgressIndicator(color: t.brand));
+                  }
+                ),
               ),
-            ),
-          ]),
-        ),
+            ]),
+          ),
 
-      ]),
+        ]),
+      ),
     );
   }
 

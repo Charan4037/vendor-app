@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shimmer_animation/shimmer_animation.dart';
 import 'package:sixam_mart_store/features/chat/controllers/chat_controller.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 
 class MessageBubbleShimmerWidget extends StatelessWidget {
@@ -10,6 +11,7 @@ const MessageBubbleShimmerWidget({super.key, required this.isMe});
 
 @override
 Widget build(BuildContext context) {
+  final ProfileTokens t = ProfileTokens.of(context);
   return Padding(
     padding: isMe ?  const EdgeInsets.fromLTRB(50, 5, 10, 5) : const EdgeInsets.fromLTRB(10, 5, 50, 5),
     child: Row(
@@ -29,7 +31,7 @@ Widget build(BuildContext context) {
                   bottomRight: isMe ? const Radius.circular(0) : const Radius.circular(Dimensions.radiusDefault),
                   topRight: const Radius.circular(Dimensions.radiusDefault),
                 ),
-                color: isMe ? Theme.of(context).hintColor : Theme.of(context).disabledColor,
+                color: isMe ? t.tileBg : t.neutralTileBg,
               ),
             ),
           ),

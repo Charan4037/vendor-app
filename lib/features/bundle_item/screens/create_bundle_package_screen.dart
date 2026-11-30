@@ -15,6 +15,7 @@ import 'package:sixam_mart_store/features/bogo_offer/widgets/setup_screen_widget
 import 'package:sixam_mart_store/features/bundle_item/controllers/bundle_item_controller.dart';
 import 'package:sixam_mart_store/features/bundle_item/domain/models/bundle_item_model.dart';
 import 'package:sixam_mart_store/features/bundle_item/domain/repositories/bundle_item_repository.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
@@ -218,16 +219,17 @@ class _CreateBundlePackageScreenState extends State<CreateBundlePackageScreen> w
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(title: _isEdit ? 'edit_bundle_package'.tr : 'create_bundle_package'.tr),
 
       body: GetBuilder<BundleItemController>(builder: (bundleItemController) {
         return Column(children: [
 
           Expanded(child: SingleChildScrollView(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
               _SectionCard(
@@ -240,21 +242,23 @@ class _CreateBundlePackageScreenState extends State<CreateBundlePackageScreen> w
                       SizedBox(height: 40, child: TabBar(
                         tabAlignment: TabAlignment.start,
                         controller: _tabController,
-                        indicatorColor: theme.primaryColor,
-                        indicatorWeight: 3,
-                        labelColor: theme.primaryColor,
-                        unselectedLabelColor: theme.disabledColor,
-                        unselectedLabelStyle: robotoRegular.copyWith(color: theme.disabledColor, fontSize: Dimensions.fontSizeSmall),
-                        labelStyle: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: theme.primaryColor),
-                        labelPadding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+                        indicator: BoxDecoration(
+                          color: t.tileBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: t.tileBorder),
+                        ),
+                        indicatorPadding: const EdgeInsets.symmetric(vertical: 3),
+                        labelColor: t.brandDark,
+                        unselectedLabelColor: t.textMuted,
+                        unselectedLabelStyle: robotoMedium.copyWith(color: t.textMuted, fontSize: Dimensions.fontSizeSmall),
+                        labelStyle: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: t.brandDark),
+                        labelPadding: const EdgeInsets.symmetric(horizontal: 14),
                         isScrollable: true,
                         indicatorSize: TabBarIndicatorSize.tab,
                         dividerColor: Colors.transparent,
+                        splashBorderRadius: BorderRadius.circular(20),
                         tabs: _tabs,
                         onTap: (_) => setState(() {}),
                       )),
-                      Divider(height: 1, color: theme.disabledColor.withValues(alpha: 0.2)),
-                      const SizedBox(height: Dimensions.paddingSizeDefault),
+                      const SizedBox(height: 14),
 
                       CustomTextFieldWidget(
                         required: true,
@@ -337,8 +341,8 @@ class _CreateBundlePackageScreenState extends State<CreateBundlePackageScreen> w
           )),
 
           Container(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-            color: theme.cardColor,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: t.card, border: Border(top: BorderSide(color: t.cardBorder))),
             child: SafeArea(top: false, child: CustomButtonWidget(
               buttonText: _isEdit ? 'update'.tr : 'add'.tr,
               isLoading: bundleItemController.isSubmitLoading,
@@ -360,26 +364,27 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        boxShadow: [BoxShadow(color: Colors.grey[Get.isDarkMode ? 800 : 200]!, blurRadius: 8, offset: const Offset(0, 3))],
+        color: t.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: t.cardBorder),
+        boxShadow: t.cardShadow,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
         if(title != null) ...[
-          Text(title!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
-          const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+          Text(title!, style: robotoBold.copyWith(fontSize: 17, color: t.text)),
+          const SizedBox(height: 4),
         ],
 
         if(subTitle != null) ...[
-          Text(subTitle!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor)),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
+          Text(subTitle!, style: robotoRegular.copyWith(fontSize: 13.5, height: 1.35, color: t.textMuted)),
+          const SizedBox(height: 14),
         ],
 
         child,
@@ -391,14 +396,20 @@ class _PortionCard extends StatelessWidget {
   final Widget child;
   const _PortionCard({required this.child});
 
+  /// The soft grey panel the fields sit on, opaque so the notched labels can match it.
+  static Color _portionColor(ProfileTokens t) => Color.alphaBlend(t.neutralTileBg, t.card);
+
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Theme.of(context).disabledColor.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        color: _portionColor(t),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: t.divider),
       ),
       child: child,
     );
@@ -412,20 +423,20 @@ class _PriceField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return _NotchedLabel(
       label: label,
       tooltip: tooltip,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-          border: Border.all(color: theme.disabledColor.withValues(alpha: 0.3)),
+          color: t.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: t.neutralTileBorder),
         ),
-        child: Text(value, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
+        child: Text(value, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: t.text)),
       ),
     );
   }
@@ -446,24 +457,25 @@ class _NotchedLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return Stack(clipBehavior: Clip.none, children: [
 
       Padding(padding: const EdgeInsets.only(top: _labelHalfHeight), child: child),
 
       Positioned(left: Dimensions.paddingSizeSmall, top: 0, child: Container(
-        color: Color.alphaBlend(theme.disabledColor.withValues(alpha: 0.06), theme.cardColor),
+        color: _PortionCard._portionColor(t),
         padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
 
           Text.rich(TextSpan(children: [
-            TextSpan(text: label, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor)),
+            TextSpan(text: label, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: t.textMuted)),
             if(required)
               TextSpan(text: ' *', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.colorScheme.error)),
           ])),
           const SizedBox(width: Dimensions.paddingSizeExtraSmall),
 
-          CustomToolTip(message: tooltip, child: Icon(Icons.info, size: 16, color: theme.hintColor)),
+          CustomToolTip(message: tooltip, child: Icon(Icons.info_outline_rounded, size: 16, color: t.textMuted)),
         ]),
       )),
 
@@ -480,29 +492,31 @@ class _DateTimeField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-          border: Border.all(color: theme.disabledColor.withValues(alpha: 0.3)),
+          color: t.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: t.neutralTileBorder),
         ),
         child: Row(children: [
 
           Expanded(child: value == null ? RichText(text: TextSpan(
             text: label,
-            style: robotoRegular.copyWith(color: theme.hintColor),
+            style: robotoRegular.copyWith(color: t.textMuted),
             children: [TextSpan(text: ' *', style: robotoRegular.copyWith(color: theme.colorScheme.error))],
           )) : Text(
             DateConverterHelper.dateTimeToDateTime(value!),
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault),
+            style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: t.text),
           )),
+          const SizedBox(width: 8),
 
-          Icon(Icons.calendar_month, size: 20, color: theme.hintColor),
+          Icon(Icons.calendar_month_rounded, size: 21, color: t.brandDark),
         ]),
       ),
     );
@@ -516,26 +530,27 @@ class _ThumbnailField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        border: Border.all(color: theme.disabledColor.withValues(alpha: 0.3)),
+        color: t.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: t.neutralTileBorder),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
         RichText(text: TextSpan(
           text: 'thumbnail'.tr,
-          style: robotoMedium.copyWith(color: theme.textTheme.bodyLarge?.color),
+          style: robotoBold.copyWith(color: t.text),
           children: [TextSpan(text: ' *', style: robotoMedium.copyWith(color: theme.colorScheme.error))],
         )),
 
         Text(
           'thumbnail_image_format'.trParams({'size': bundleItemController.maxFileSizeText}),
-          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
+          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: t.textMuted),
         ),
         const SizedBox(height: Dimensions.paddingSizeDefault),
 
@@ -550,7 +565,7 @@ class _ThumbnailPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
     final String savedThumbnail = bundleItemController.savedThumbnail ?? '';
 
     return Stack(children: [
@@ -564,13 +579,13 @@ class _ThumbnailPicker extends StatelessWidget {
         ) : Container(
           height: 150, width: 150,
           decoration: BoxDecoration(
-            color: Get.isDarkMode ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFFAFAFA),
+            color: t.tileBg,
             borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(CupertinoIcons.photo_camera_solid, color: theme.disabledColor.withValues(alpha: 0.5), size: 30),
+            Icon(CupertinoIcons.photo_camera_solid, color: t.brandDark, size: 30),
             const SizedBox(height: Dimensions.paddingSizeDefault),
-            Text('click_to_add'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.primaryColor)),
+            Text('click_to_add'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: t.brandDark)),
           ]),
         ),
       ),
@@ -582,7 +597,7 @@ class _ThumbnailPicker extends StatelessWidget {
             radius: const Radius.circular(Dimensions.radiusDefault),
             dashPattern: const [8, 4],
             strokeWidth: 1,
-            color: theme.primaryColor.withValues(alpha: 0.5),
+            color: t.brand.withValues(alpha: 0.5),
           ),
           child: const SizedBox(height: 150, width: 150),
         ),

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:sixam_mart_store/helper/notification_helper.dart';
+import 'package:sixam_mart_store/main.dart' as app_main;
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
@@ -84,6 +86,9 @@ class DashboardScreenState extends State<DashboardScreen> {
     }
 
     outOfStockBottomSheet();
+
+    /// If this phone still has the alert sound switched off, say so once and offer the shortcut to turn it on.
+    Future.delayed(const Duration(seconds: 3), () => NotificationHelper.askToTurnOnAlertSound(app_main.flutterLocalNotificationsPlugin));
 
   }
 

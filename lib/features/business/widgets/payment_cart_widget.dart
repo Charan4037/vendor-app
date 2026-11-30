@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/features/auth/widgets/flow_widgets.dart';
 import 'package:sixam_mart_store/features/business/controllers/business_controller.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
+/// The "continue with free trial" choice on the business-plan payment page: a card with a radio mark that turns green when chosen.
 class PaymentCartWidget extends StatelessWidget {
   final String title;
   final int index;
@@ -12,35 +14,17 @@ class PaymentCartWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return GetBuilder<BusinessController>(builder: (businessController) {
-      return Stack( clipBehavior: Clip.none, children: [
+      final bool selected = businessController.paymentIndex == index;
 
-        InkWell(
-          onTap: onTap as void Function()?,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-              border: businessController.paymentIndex == index ? Border.all(color: Theme.of(context).primaryColor, width: 1) : null,
-              boxShadow: businessController.paymentIndex != index ? [BoxShadow(color: Colors.grey[300]!, blurRadius: 10)] : null,
-              color: businessController.paymentIndex == index ? Theme.of(context).primaryColor.withValues(alpha: 0.05) : Theme.of(context).cardColor,
-            ),
-            alignment: Alignment.centerLeft,
-            width: context.width,
-            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-            child: Text(title, style: robotoBold.copyWith(color: businessController.paymentIndex == index ? Theme.of(context).primaryColor : Theme.of(context).textTheme.bodyLarge!.color)),
-          ),
-        ),
-
-        businessController.paymentIndex == index ? Positioned(
-          top: -8, right: -8,
-          child: Container(
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(color: Theme.of(context).primaryColor, shape: BoxShape.circle),
-            child: Icon(Icons.check, size: 18, color: Theme.of(context).cardColor),
-          ),
-        ) : const SizedBox(),
-
-      ]);
+      return FlowChoiceTile(
+        selected: selected,
+        onTap: onTap as void Function(),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+        child: Text(title, style: robotoBold.copyWith(fontSize: 15, height: 1.3, color: selected ? t.brandDark : t.text)),
+      );
     });
   }
 }

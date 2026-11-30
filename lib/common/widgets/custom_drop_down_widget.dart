@@ -40,13 +40,15 @@ class _CustomDropDownWidgetState extends State<CustomDropDownWidget> {
       ) : const SizedBox(),
       SizedBox(height: widget.title != null ? Dimensions.paddingSizeExtraSmall : 0),
       Container(
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-          boxShadow: Get.isDarkMode ? null : [BoxShadow(color: Colors.grey[200]!, spreadRadius: 2, blurRadius: 5, offset: const Offset(0, 5))],
+          color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Get.isDarkMode ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFCBD3CE)),
         ),
         child: DropdownButton<int>(
           value: _value,
+          borderRadius: BorderRadius.circular(14),
+          icon: Icon(Icons.keyboard_arrow_down_rounded, color: Theme.of(context).hintColor),
           items: indexList.map((int value) {
             return DropdownMenuItem<int>(
               value: value,

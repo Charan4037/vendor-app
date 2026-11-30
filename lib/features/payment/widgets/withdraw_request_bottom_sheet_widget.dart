@@ -1,3 +1,4 @@
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/payment/controllers/payment_controller.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
@@ -29,32 +30,54 @@ class _WithdrawRequestBottomSheetWidgetState extends State<WithdrawRequestBottom
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+      padding: EdgeInsets.fromLTRB(20, 10, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusLarge)),
+        color: t.card,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: GetBuilder<PaymentController>(builder: (paymentController) {
         return SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
 
-            Text('withdraw'.tr, style: robotoMedium),
-            const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-
-            Image.asset(Images.bank, height: 30, width: 30),
-            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-            DropdownButton(
-              value: paymentController.methodIndex,
-              items: paymentController.methodList,
-              onChanged: (int? index){
-                paymentController.setMethodIndex(index);
-                paymentController.setMethod();
-              },
+            Container(
+              height: 4, width: 40, margin: const EdgeInsets.symmetric(vertical: 6),
+              decoration: BoxDecoration(color: t.neutralTileBorder, borderRadius: BorderRadius.circular(4)),
             ),
-            const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+            const SizedBox(height: 10),
+
+            Text('withdraw'.tr, textAlign: TextAlign.center, style: robotoBold.copyWith(fontSize: 19, color: t.text)),
+            const SizedBox(height: 16),
+
+            Container(
+              height: 52, width: 52, alignment: Alignment.center,
+              decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: t.tileBorder, width: 1.5)),
+              child: Image.asset(Images.bank, height: 28, width: 28, color: t.brandDark),
+            ),
+            const SizedBox(height: 14),
+
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: t.neutralTileBorder)),
+              child: DropdownButton(
+                value: paymentController.methodIndex,
+                items: paymentController.methodList,
+                isExpanded: true,
+                underline: const SizedBox(),
+                dropdownColor: t.card,
+                borderRadius: BorderRadius.circular(14),
+                icon: Icon(Icons.keyboard_arrow_down_rounded, color: t.textMuted),
+                style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: t.text),
+                onChanged: (int? index){
+                  paymentController.setMethodIndex(index);
+                  paymentController.setMethod();
+                },
+              ),
+            ),
+            const SizedBox(height: 20),
 
             ListView.builder(
               physics: const BouncingScrollPhysics(),
@@ -96,7 +119,7 @@ class _WithdrawRequestBottomSheetWidgetState extends State<WithdrawRequestBottom
                         }
 
                       },
-                      icon: const Icon(Icons.date_range_sharp),
+                      icon: Icon(Icons.date_range_rounded, color: t.brandDark),
                     ) : const SizedBox(),
 
                   ]),
@@ -148,7 +171,7 @@ class _WithdrawRequestBottomSheetWidgetState extends State<WithdrawRequestBottom
                     paymentController.requestWithdraw(data);
                   }
                 },
-              ) : const Center(child: CircularProgressIndicator());
+              ) : const SizedBox(height: 52, child: Center(child: CircularProgressIndicator()));
             }),
 
           ]),

@@ -1,4 +1,3 @@
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -16,18 +15,20 @@ class CustomAppBarWidget extends StatelessWidget implements PreferredSizeWidget 
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      title: titleWidget ?? Text(title!, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, fontWeight: FontWeight.w600, color: Theme.of(context).textTheme.bodyLarge!.color)),
+      title: titleWidget ?? Text(title!, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 18, height: 1.2, color: Theme.of(context).textTheme.bodyLarge!.color)),
       centerTitle: true,
       leading: isBackButtonExist ? IconButton(
-        icon: const Icon(Icons.arrow_back_ios),
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
         color: Theme.of(context).textTheme.bodyLarge!.color,
         onPressed: onTap as void Function()? ?? () => Get.back(),
       ) : const SizedBox(),
       backgroundColor: Theme.of(context).cardColor,
-      surfaceTintColor: Theme.of(context).cardColor,
-      shadowColor: Theme.of(context).disabledColor.withValues(alpha: 0.5),
-      elevation: elevation,
-      scrolledUnderElevation: elevation,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.black.withValues(alpha: Get.isDarkMode ? 0.0 : 0.10),
+      shape: Border(bottom: BorderSide(color: Get.isDarkMode ? Colors.white.withValues(alpha: 0.1) : const Color(0xFFE3E9E5))),
+      elevation: elevation > 1 ? 1 : elevation,
+      scrolledUnderElevation: elevation > 1 ? 1 : elevation,
       actions: menuWidget != null ? [menuWidget!] : null,
       bottom: bottom,
     );

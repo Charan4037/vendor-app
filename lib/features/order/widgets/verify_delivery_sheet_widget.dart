@@ -27,6 +27,35 @@ class _VerifyDeliverySheetWidgetState extends State<VerifyDeliverySheetWidget> {
     Get.find<OrderController>().setOtp('');
   }
 
+  /// "Verify": delivers the order with the OTP the customer gave.
+  ///
+  /// This sheet is a bottom sheet, and OrderController.updateOrderStatus only closes DIALOGS - so nothing closed it when the order was
+  /// delivered, and the seller was left looking at the OTP screen. It is closed here, once the server has said yes:
+  ///  - cash on delivery: this sheet closes and answers true, and the order screen then opens the "collect the money" step;
+  ///  - paid online: the seller goes back to the home screen.
+  /// A wrong OTP (the server says no) leaves the sheet open, with the reason shown, so the OTP can be typed again.
+  Future<void> _verify() async {
+    final OrderController controller = Get.find<OrderController>();
+    final bool delivered = await controller.updateOrderStatus(widget.orderID, 'delivered');
+    if(!delivered) {
+      return;
+    }
+    Get.find<ProfileController>().getProfile();
+    controller.getCurrentOrders();
+    if(!mounted) {
+      return;
+    }
+    if(widget.cod) {
+      /// Navigator, not Get.back(): the "order delivered" message is on screen at this moment, and Get.back() would only dismiss that
+      /// message and leave this sheet open.
+      if(ModalRoute.of(context)?.isCurrent ?? false) {
+        Navigator.of(context).pop(true);
+      }
+    } else {
+      Get.offAllNamed(RouteHelper.getInitialRoute());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -93,38 +122,23 @@ class _VerifyDeliverySheetWidgetState extends State<VerifyDeliverySheetWidget> {
               buttonText: widget.verify! ? 'verify'.tr : 'ok'.tr,
               radius: Dimensions.radiusDefault,
               margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeLarge),
-              onPressed: (widget.verify! && orderController.otp.length != 4) ? null : () {
-                if(widget.cod){
-                  Get.find<OrderController>().updateOrderStatus(widget.orderID, 'delivered').then((success) {
-                    if(success) {
-                      Get.find<ProfileController>().getProfile();
-                      Get.find<OrderController>().getCurrentOrders();
-                    }
-                  });
-                } else {
-                  Get.find<OrderController>().updateOrderStatus(widget.orderID, 'delivered').then((success) {
-                    if(success) {
-                      Get.find<ProfileController>().getProfile();
-                      Get.find<OrderController>().getCurrentOrders();
-                      Get.offAllNamed(RouteHelper.getInitialRoute());
-                    }
-                  });
-                }
-
-              },
+              onPressed: (widget.verify! && orderController.otp.length != 4) ? null : _verify,
             ) : const Center(child: CircularProgressIndicator()),
 
             widget.verify! ? Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text(
+              Expanded(child: Text(
                 'did_not_receive_user_notification'.tr,
                 style: robotoRegular.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeSmall),
-              ),
+              )),
 
-              orderController.hideNotificationButton ? const SizedBox() : InkWell(
-                onTap: () => orderController.sendDeliveredNotification(widget.orderID),
-                child: Text(
-                  'resend_it'.tr,
-                  style: robotoMedium.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeSmall),
+              orderController.hideNotificationButton ? const SizedBox() : Padding(
+                padding: const EdgeInsets.only(left: Dimensions.paddingSizeSmall),
+                child: InkWell(
+                  onTap: () => orderController.sendDeliveredNotification(widget.orderID),
+                  child: Text(
+                    'resend_it'.tr,
+                    style: robotoMedium.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeSmall),
+                  ),
                 ),
               )
             ]) : const SizedBox(),

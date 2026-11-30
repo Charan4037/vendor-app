@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
-import 'package:sixam_mart_store/common/widgets/custom_asset_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
-import 'package:sixam_mart_store/common/widgets/discount_tag_widget.dart';
 import 'package:sixam_mart_store/common/widgets/not_available_widget.dart';
-import 'package:sixam_mart_store/common/widgets/rating_bar_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/features/store/controllers/store_controller.dart';
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
+import 'package:sixam_mart_store/features/store/widgets/store_empty_state_widget.dart';
 import 'package:sixam_mart_store/features/store/widgets/update_stock_bottom_sheet.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/helper/price_converter_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
@@ -52,7 +50,10 @@ class _LowStockScreenState extends State<LowStockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(title: 'low_stock_products'.tr),
       body: RefreshIndicator(
         onRefresh: () => Get.find<StoreController>().getLimitedStockItemList('1', willUpdate: false),
@@ -62,28 +63,22 @@ class _LowStockScreenState extends State<LowStockScreen> {
               child: storeController.stockItemList != null ? storeController.stockItemList!.isNotEmpty ? ListView.builder(
                 controller: scrollController,
                 itemCount: storeController.stockItemList!.length,
-                shrinkWrap: true,
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                 itemBuilder: (context, index) {
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: itemCard(storeController.stockItemList![index]),
                 );
-              }) : Center(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  CustomAssetImageWidget(
-                    Images.pendingItemIcon,
-                    height: 100, width: 100,
-                    color: Theme.of(context).disabledColor,
-                  ),
-                  Text('no_item_found'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-                ]),
-              ): const Center(child: CircularProgressIndicator()),
+              }) : ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [StoreEmptyStateWidget(icon: Icons.inventory_2_outlined, text: 'no_item_found'.tr, topSpace: 90)],
+              ) : const Center(child: CircularProgressIndicator()),
             ),
 
             storeController.isLoading ? Center(child: Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor)),
+              padding: const EdgeInsets.all(12),
+              child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(t.brand)),
             )) : const SizedBox(),
           ]);
         }),
@@ -91,122 +86,113 @@ class _LowStockScreenState extends State<LowStockScreen> {
     );
   }
 
+  void _openStockSheet(Item item) {
+    Get.bottomSheet(
+      UpdateStockBottomSheet(item: item, onSuccess: (bool isSuccess){}),
+      backgroundColor: Colors.transparent, isScrollControlled: true,
+    );
+  }
+
   Widget itemCard(Item item) {
-    double? discount;
-    String? discountType;
-    bool isAvailable;
-    discount = (item.storeDiscount == 0) ? item.discount : item.storeDiscount;
-    discountType = (item.storeDiscount == 0) ? item.discountType : 'percent';
-    isAvailable = DateConverterHelper.isAvailable(item.availableTimeStarts, item.availableTimeEnds);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        color: Theme.of(context).cardColor,
-        boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 1, blurRadius: 5)],
-      ),
+    final ProfileTokens t = ProfileTokens.of(context);
+    final double discount = ((item.storeDiscount == 0) ? item.discount : item.storeDiscount) ?? 0;
+    final String? discountType = (item.storeDiscount == 0) ? item.discountType : 'percent';
+    final bool isAvailable = DateConverterHelper.isAvailable(item.availableTimeStarts, item.availableTimeEnds);
+    final bool hasRating = item.avgRating != null && item.avgRating != 0.0;
+
+    return Material(
+      color: t.card, borderRadius: BorderRadius.circular(18),
       child: InkWell(
-        onTap: (){
-          Get.bottomSheet(
-            UpdateStockBottomSheet(item: item, onSuccess: (bool isSuccess){}),
-            backgroundColor: Colors.transparent, isScrollControlled: true,
-          );
-        },
-        child: Row(children: [
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _openStockSheet(item),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow),
+          child: Row(children: [
 
-          item.imageFullUrl != null ? Stack(children: [
-            Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                child: CustomImageWidget(
-                  image: '${item.imageFullUrl}',
-                  height: 100, width: 100, fit: BoxFit.cover,
+            SizedBox(
+              height: 84, width: 84,
+              child: Stack(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: CustomImageWidget(
+                    image: item.imageFullUrl != null ? '${item.imageFullUrl}' : Images.image,
+                    height: 84, width: 84, fit: BoxFit.cover,
+                  ),
+                ),
+                if(discount > 0)
+                  Positioned(
+                    top: 6, left: 0,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      decoration: const BoxDecoration(color: Color(0xFF1F9D55), borderRadius: BorderRadius.horizontal(right: Radius.circular(8))),
+                      child: Text(
+                        '${discount % 1 == 0 ? discount.toInt() : discount}${discountType == 'percent' ? '%' : Get.find<SplashController>().configModel!.currencySymbol} ${'off'.tr}',
+                        style: robotoBold.copyWith(color: Colors.white, fontSize: 10),
+                      ),
+                    ),
+                  ),
+                if(!isAvailable) const NotAvailableWidget(isStore: false, fontSize: 10),
+              ]),
+            ),
+            const SizedBox(width: 12),
+
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+
+                Text(item.name ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 15.5, height: 1.25, color: t.text)),
+
+                if(hasRating) ...[
+                  const SizedBox(height: 3),
+                  Row(children: [
+                    Image.asset(Images.starIcon, width: 12),
+                    const SizedBox(width: 4),
+                    Text(item.avgRating!.toStringAsFixed(1), style: robotoMedium.copyWith(fontSize: 12, color: t.textSecondary)),
+                    Text(' (${item.ratingCount})', style: robotoRegular.copyWith(fontSize: 12, color: t.textMuted)),
+                  ]),
+                ],
+                const SizedBox(height: 6),
+
+                FittedBox(
+                  fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart,
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text(
+                      PriceConverterHelper.convertPrice(item.price, discount: discount, discountType: discountType),
+                      style: robotoBold.copyWith(fontSize: 16, color: t.brand),
+                    ),
+                    if(discount > 0) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        PriceConverterHelper.convertPrice(item.price),
+                        style: robotoRegular.copyWith(fontSize: 12, color: t.textMuted, decoration: TextDecoration.lineThrough),
+                      ),
+                    ],
+                  ]),
+                ),
+
+              ]),
+            ),
+            const SizedBox(width: 8),
+
+            Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(color: t.badgeWarnBg, borderRadius: BorderRadius.circular(20)),
+                child: Text('${'stock'.tr}: ${item.stock}', maxLines: 1, style: robotoBold.copyWith(fontSize: 12, color: t.badgeWarnText)),
+              ),
+              const SizedBox(height: 8),
+              InkWell(
+                onTap: () => _openStockSheet(item),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  height: 36, width: 36,
+                  decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.tileBorder)),
+                  child: Icon(Icons.add_rounded, size: 22, color: t.brandDark),
                 ),
               ),
-            ),
-            DiscountTagWidget(
-              discount: discount, discountType: discountType,
-              freeDelivery: false,
-            ),
-            isAvailable ? const SizedBox() : const NotAvailableWidget(isStore: false),
-          ]) : const SizedBox(),
-          const SizedBox(width: Dimensions.paddingSizeSmall),
-
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-
-              Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Text(
-                  item.name ?? '', textAlign: TextAlign.start,
-                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(width: item.imageFullUrl == null ? Dimensions.paddingSizeExtraSmall : 0),
-
-                item.imageFullUrl == null ? Text(
-                  '(${discount! > 0 ? '$discount${discountType == 'percent' ? '%' : Get.find<SplashController>().configModel!.currencySymbol} ${'off'.tr}' : 'free_delivery'.tr})',
-                  style: robotoMedium.copyWith(color: Colors.green, fontSize: Dimensions.fontSizeExtraSmall),
-                ) : const SizedBox(),
-              ]),
-              SizedBox(height: item.imageFullUrl != null ? Dimensions.paddingSizeExtraSmall : 0),
-
-              Row(children: [
-                RatingBarWidget(
-                  rating: item.avgRating, size: 12,
-                  ratingCount: item.ratingCount,
-                ),
-
-                item.imageFullUrl == null && !isAvailable ? Padding(
-                  padding: const EdgeInsets.only(left: 5.0),
-                  child: Text(
-                    '(${'not_available_now'.tr})', textAlign: TextAlign.center,
-                    style: robotoRegular.copyWith(color: Colors.red, fontSize: Dimensions.fontSizeExtraSmall),
-                  ),
-                ) : const SizedBox(),
-              ]),
-              const SizedBox(height: 2),
-
-              Row(children: [
-
-                Text(
-                  PriceConverterHelper.convertPrice(item.price, discount: discount, discountType: discountType),
-                  style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall),
-                ),
-                SizedBox(width: discount! > 0 ? Dimensions.paddingSizeExtraSmall : 0),
-
-                discount > 0 ? Text(
-                  PriceConverterHelper.convertPrice(item.price),
-                  style: robotoBold.copyWith(
-                    fontSize: Dimensions.fontSizeExtraSmall,
-                    color: Theme.of(context).disabledColor,
-                    decoration: TextDecoration.lineThrough,
-                  ),
-                ) : const SizedBox(),
-
-              ]),
-
             ]),
-          ),
-
-
-
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Text('${'stock'.tr}: ${item.stock}', style: robotoMedium.copyWith(color: Theme.of(context).primaryColor),),
-
-              IconButton(
-                onPressed: () {
-                  Get.bottomSheet(
-                    UpdateStockBottomSheet(item: item, onSuccess: (bool isSuccess){}),
-                    backgroundColor: Colors.transparent, isScrollControlled: true,
-                  );
-                },
-                icon: const Icon(Icons.add_circle, color: Colors.indigo),
-              ),
-            ]),
-          ),
-        ]),
+          ]),
+        ),
       ),
     );
   }

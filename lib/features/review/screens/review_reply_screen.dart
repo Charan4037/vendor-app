@@ -5,6 +5,7 @@ import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_text_field_widget.dart';
 import 'package:sixam_mart_store/common/widgets/rating_bar_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/features/store/controllers/store_controller.dart';
 import 'package:sixam_mart_store/features/store/domain/models/review_model.dart';
@@ -39,13 +40,16 @@ class _ReviewReplyScreenState extends State<ReviewReplyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(
-        titleWidget: Column(children: [
+        titleWidget: Column(mainAxisSize: MainAxisSize.min, children: [
 
-          Text(!widget.storeReviewReplyStatus! ? 'review'.tr : widget.storeReviewReplyStatus! && widget.isGiveReply ? 'review_reply'.tr : 'update_reply'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, fontWeight: FontWeight.w600, color: Theme.of(context).textTheme.bodyLarge!.color)),
+          Text(!widget.storeReviewReplyStatus! ? 'review'.tr : widget.storeReviewReplyStatus! && widget.isGiveReply ? 'review_reply'.tr : 'update_reply'.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 17, height: 1.15, color: t.text)),
 
-          Text('# ${widget.review.reviewId}', style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeDefault)),
+          Text('# ${widget.review.reviewId}', maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoRegular.copyWith(color: t.textMuted, fontSize: 12.5, height: 1.2)),
 
         ]),
       ),
@@ -55,44 +59,55 @@ class _ReviewReplyScreenState extends State<ReviewReplyScreen> {
           Expanded(
             child: SingleChildScrollView(
               child: Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: t.card, borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow,
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
                   Row(children: [
 
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                      borderRadius: BorderRadius.circular(14),
                       child: CustomImageWidget(
                         image: '${widget.review.itemImageFullUrl}',
                         height: 60, width: 60, fit: BoxFit.cover,
                       ),
                     ),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
+                    const SizedBox(width: 12),
 
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                        Text(widget.review.itemName ?? '', style: robotoBold, overflow: TextOverflow.ellipsis, maxLines: 1),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                        Text(widget.review.itemName ?? '', style: robotoBold.copyWith(fontSize: 15.5, color: t.text), overflow: TextOverflow.ellipsis, maxLines: 2),
+                        const SizedBox(height: 6),
 
                         RatingBarWidget(rating: widget.review.rating?.toDouble(), ratingCount: null, size: 20),
                       ]),
                     ),
 
                   ]),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
+                  const SizedBox(height: 14),
+                  Divider(height: 0, color: t.divider),
+                  const SizedBox(height: 14),
 
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(
                       widget.review.comment ?? '',
-                      style: robotoRegular,
+                      style: robotoRegular.copyWith(fontSize: 14.5, height: 1.45, color: t.text),
                       maxLines: _isExpanded ? null : 3,
                       overflow: _isExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
                     ),
 
                     LayoutBuilder(
                       builder: (context, constraints) {
-                        final textSpan = TextSpan(text: widget.review.comment ?? '', style: robotoRegular);
+                        final textSpan = TextSpan(text: widget.review.comment ?? '', style: robotoRegular.copyWith(fontSize: 14.5, height: 1.45));
                         final textPainter = TextPainter(
                           text: textSpan,
                           maxLines: 3,
@@ -107,35 +122,35 @@ class _ReviewReplyScreenState extends State<ReviewReplyScreen> {
                             padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall),
                             child: Text(
                               _isExpanded ? 'view_less'.tr : 'view_more'.tr,
-                              style: robotoMedium.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeSmall),
+                              style: robotoBold.copyWith(color: t.brandDark, fontSize: Dimensions.fontSizeSmall),
                             ),
                           ),
                         );
                       },
                     ),
                   ]),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
 
-                  Text(widget.review.comment ?? '', style: robotoRegular),
+                    ]),
+                  ),
 
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
+                  const SizedBox(height: 18),
 
                   widget.storeReviewReplyStatus! ? widget.isGiveReply ? CustomTextFieldWidget(
                     controller: _replyController,
                     hintText: 'write_your_reply_here'.tr,
                     showLabelText: false,
-                    borderColor: Theme.of(context).hintColor,
+                    borderColor: t.neutralTileBorder,
                     maxLines: 4,
                   ) : Container(
                     width: context.width,
-                    height: 120,
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                    constraints: const BoxConstraints(minHeight: 80),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha: 0.2)),
+                      color: t.tileBg,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: t.tileBorder),
                     ),
-                    child: Text(widget.review.reply ?? '', style: robotoRegular, maxLines: 5, overflow: TextOverflow.ellipsis),
+                    child: Text(widget.review.reply ?? '', style: robotoRegular.copyWith(fontSize: 14.5, height: 1.45, color: t.text), maxLines: 8, overflow: TextOverflow.ellipsis),
                   ) : const SizedBox(),
 
                 ]),
@@ -144,11 +159,8 @@ class _ReviewReplyScreenState extends State<ReviewReplyScreen> {
           ),
 
           widget.storeReviewReplyStatus! ? Container(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.2), spreadRadius: 1, blurRadius: 10, offset: const Offset(0, 1))],
-            ),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: t.card, border: Border(top: BorderSide(color: t.cardBorder))),
             child: !storeController.isLoading ? CustomButtonWidget(
               onPressed: () {
                 if(widget.isGiveReply) {
@@ -158,8 +170,7 @@ class _ReviewReplyScreenState extends State<ReviewReplyScreen> {
                 }
               },
               buttonText: widget.isGiveReply ? 'send_reply'.tr : 'update_review'.tr,
-              radius: Dimensions.radiusDefault,
-            ) : const Center(child: CircularProgressIndicator()),
+            ) : const SizedBox(height: 52, child: Center(child: CircularProgressIndicator())),
           ) : const SizedBox(),
 
         ]);

@@ -7,12 +7,11 @@ import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:screenshot/screenshot.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
-import 'package:sixam_mart_store/features/language/controllers/language_controller.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/order/controllers/order_controller.dart';
 import 'package:sixam_mart_store/features/order/widgets/invoice_dialog_widget.dart';
 import 'package:sixam_mart_store/features/order/domain/models/order_details_model.dart';
 import 'package:sixam_mart_store/features/order/domain/models/order_model.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:image/image.dart' as img;
 
@@ -111,49 +110,53 @@ class _InVoicePrintScreenState extends State<InVoicePrintScreen> {
     return bytes;
   }
 
+  /// 58 mm / 80 mm paper: two small pills, the chosen one in green.
+  Widget _paperSizePicker(ProfileTokens t) {
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(999), border: Border.all(color: t.neutralTileBorder)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: _paperSizeList.map((int size) {
+        final bool selected = size == _selectedSize;
+        return InkWell(
+          onTap: () => setState(() => _selectedSize = size),
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(color: selected ? t.brand : Colors.transparent, borderRadius: BorderRadius.circular(999)),
+            child: Text('${size}mm', style: robotoBold.copyWith(fontSize: 12.5, color: selected ? Colors.white : t.textSecondary)),
+          ),
+        );
+      }).toList()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Column(
       children: [
 
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeDefault),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.start, children: [
-                Text('paired_bluetooth'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall / 3),
-                SizedBox(
-                  width: 20, height: 20,
-                  child: _isLoading ?  CircularProgressIndicator(
-                    color: Theme.of(context).primaryColor,
-                  ) : InkWell(
-                    onTap: () => getBluetooth(),
-                    child: Icon(Icons.refresh, color: Theme.of(context).primaryColor, size: 20),
-                  ),
-                ),
-              ]),
-              Spacer(),
-              SizedBox(width: 60, child: DropdownButton<int>(
-                hint: Text('select'.tr),
-                value: _selectedSize,
-                items: _paperSizeList.map((int? value) {
-                  return DropdownMenuItem<int>(
-                    value: value,
-                    child: Text('$value''mm', style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall))
-                  );
-                }).toList(),
-                onChanged: (int? value) {
-                  setState(() {
-                    _selectedSize = value!;
-                  });
-                },
-                isExpanded: true, underline: const SizedBox(),
-              )),
-
-            ],
-          ),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+          child: Row(children: [
+            Expanded(child: Text('paired_bluetooth'.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 16, color: t.text))),
+            const SizedBox(width: 6),
+            InkWell(
+              onTap: _isLoading ? null : () => getBluetooth(),
+              customBorder: const CircleBorder(),
+              child: Container(
+                height: 34, width: 34,
+                decoration: BoxDecoration(color: t.tileBg, shape: BoxShape.circle, border: Border.all(color: t.tileBorder)),
+                child: _isLoading ? Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: CircularProgressIndicator(strokeWidth: 2.4, color: t.brand),
+                ) : Icon(Icons.refresh_rounded, color: t.brandDark, size: 19),
+              ),
+            ),
+            const SizedBox(width: 10),
+            _paperSizePicker(t),
+          ]),
         ),
 
         Expanded(
@@ -162,50 +165,69 @@ class _InVoicePrintScreenState extends State<InVoicePrintScreen> {
               availableBluetoothDevices != null && (availableBluetoothDevices?.length ?? 0) > 0 ? ListView.builder(
                 itemCount: availableBluetoothDevices?.length,
                 shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 physics: const NeverScrollableScrollPhysics(),
                 itemBuilder: (context, index) {
                   return GetBuilder<OrderController>(
                       builder: (orderController) {
                         bool isConnected = connected &&  availableBluetoothDevices![index].macAdress == orderController.getBluetoothMacAddress();
+                        final bool isChosen = availableBluetoothDevices?[index].macAdress == orderController.getBluetoothMacAddress();
+                        final BorderRadius radius = BorderRadius.circular(16);
 
-                        return Stack(children: [
-
-                          ListTile(
-                            selected: isConnected,
-                            onTap: () {
-                              if(availableBluetoothDevices?[index].macAdress.isNotEmpty ?? false) {
-                                if(!connected) {
-                                  orderController.setBluetoothMacAddress(availableBluetoothDevices?[index].macAdress);
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          decoration: BoxDecoration(
+                            color: isChosen ? t.tileBg : t.card, borderRadius: radius,
+                            border: Border.all(color: isChosen ? t.brand : t.cardBorder, width: isChosen ? 1.4 : 1),
+                          ),
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: InkWell(
+                              borderRadius: radius,
+                              onTap: () {
+                                if(availableBluetoothDevices?[index].macAdress.isNotEmpty ?? false) {
+                                  if(!connected) {
+                                    orderController.setBluetoothMacAddress(availableBluetoothDevices?[index].macAdress);
+                                  }
+                                  setConnect(availableBluetoothDevices?[index].macAdress ?? '');
                                 }
-                                setConnect(availableBluetoothDevices?[index].macAdress ?? '');
-                              }
-                            },
-                            title: Text(availableBluetoothDevices?[index].name ?? '', style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
-                            subtitle: Text(
-                              isConnected ? 'connected'.tr : "click_to_connect".tr,
-                              style: robotoRegular.copyWith(color: isConnected ? null : Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeSmall),
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                child: Row(children: [
+                                  Container(
+                                    height: 36, width: 36,
+                                    decoration: BoxDecoration(
+                                      color: isChosen ? t.card : t.neutralTileBg, borderRadius: BorderRadius.circular(11),
+                                      border: Border.all(color: isChosen ? t.tileBorder : t.neutralTileBorder),
+                                    ),
+                                    child: Icon(Icons.print_rounded, size: 19, color: isChosen ? t.brandDark : t.neutralIcon),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(availableBluetoothDevices?[index].name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 14, color: t.text)),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      isConnected ? 'connected'.tr : "click_to_connect".tr, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                      style: robotoMedium.copyWith(color: isConnected || isChosen ? t.brandDark : t.textMuted, fontSize: 12.5),
+                                    ),
+                                  ])),
+                                  if(isChosen) ...[
+                                    const SizedBox(width: 8),
+                                    Icon(Icons.check_circle_rounded, color: t.brand, size: 22),
+                                  ],
+                                ]),
+                              ),
                             ),
                           ),
-
-                          if(availableBluetoothDevices?[index].macAdress == orderController.getBluetoothMacAddress())
-                            Positioned.fill(
-                              child: Align(alignment: Get.find<LocalizationController>().isLtr ? Alignment.centerRight : Alignment.centerLeft, child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: Dimensions.paddingSizeExtraSmall,
-                                  horizontal: Dimensions.paddingSizeLarge,
-                                ),
-                                child: Icon(Icons.check_circle_outline_outlined, color: Theme.of(context).primaryColor,),
-                              )),
-                            ),
-                        ],
                         );
                       }
                   );
                 }) : Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
                   _warningMessage?? '',
-                  style: robotoRegular.copyWith(color: Colors.redAccent),
+                  style: robotoRegular.copyWith(color: t.danger),
                 ),
               ),
 
@@ -218,23 +240,26 @@ class _InVoicePrintScreenState extends State<InVoicePrintScreen> {
           ),
         ),
 
-        CustomButtonWidget(
-          buttonText: 'print_invoice'.tr, height: 40,
-          margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeExtraSmall),
-          onPressed: () {
-            screenshotController.capture(delay: const Duration(milliseconds: 10)).then((Uint8List? capturedImage) {
-              //Capture Done
-              if (kDebugMode) {
-                print('Captured Image:  $capturedImage');
-              }
-              _printReceipt(capturedImage!);
+        Container(
+          decoration: BoxDecoration(border: Border(top: BorderSide(color: t.divider))),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          child: CustomButtonWidget(
+            buttonText: 'print_invoice'.tr,
+            onPressed: () {
+              screenshotController.capture(delay: const Duration(milliseconds: 10)).then((Uint8List? capturedImage) {
+                //Capture Done
+                if (kDebugMode) {
+                  print('Captured Image:  $capturedImage');
+                }
+                _printReceipt(capturedImage!);
 
-            }).catchError((onError) {
-              if (kDebugMode) {
-                print(onError);
-              }
-            });
-          },
+              }).catchError((onError) {
+                if (kDebugMode) {
+                  print(onError);
+                }
+              });
+            },
+          ),
         ),
 
       ],

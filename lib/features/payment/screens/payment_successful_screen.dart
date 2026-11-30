@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
@@ -31,30 +32,44 @@ class _PaymentSuccessfulScreenState extends State<PaymentSuccessfulScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+    final Color tone = widget.success ? (t.dark ? const Color(0xFF5FD08D) : const Color(0xFF1F7A45)) : t.danger;
+
     return PopScope(
       canPop: true,
       onPopInvokedWithResult: (didPop, result) {
         Get.find<ProfileController>().trialWidgetShow(route: '');
       },
       child: Scaffold(
+        backgroundColor: t.page,
 
         appBar: const CustomAppBarWidget(title: '', isBackButtonExist: false),
 
-        body: SafeArea(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        body: SafeArea(child: Center(child: SingleChildScrollView(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
 
-          Image.asset(widget.success ? Images.checked : Images.warning, width: 100, height: 100, color: widget.success ? Colors.green : Colors.red),
+          Container(
+            height: 132, width: 132, alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: tone.withValues(alpha: 0.12), shape: BoxShape.circle,
+              border: Border.all(color: tone.withValues(alpha: 0.35), width: 1.5),
+            ),
+            child: Image.asset(widget.success ? Images.checked : Images.warning, width: 64, height: 64, color: tone),
+          ),
           const SizedBox(height: Dimensions.paddingSizeLarge),
 
-          Text(
-            widget.success ? 'your_payment_is_successfully_placed'.tr : 'your_payment_is_not_done'.tr,
-            style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text(
+              widget.success ? 'your_payment_is_successfully_placed'.tr : 'your_payment_is_not_done'.tr,
+              textAlign: TextAlign.center,
+              style: robotoBold.copyWith(fontSize: 19, height: 1.3, color: t.text),
+            ),
           ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
 
           const SizedBox(height: 30),
 
           Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: CustomButtonWidget(buttonText: 'okay'.tr, onPressed: () {
 
               Get.find<ProfileController>().trialWidgetShow(route: '');
@@ -67,7 +82,7 @@ class _PaymentSuccessfulScreenState extends State<PaymentSuccessfulScreen> {
             }),
           ),
 
-        ])),
+        ])))),
 
       ),
     );

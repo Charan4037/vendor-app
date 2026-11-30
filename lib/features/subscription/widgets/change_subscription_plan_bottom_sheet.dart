@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_bottom_sheet_widget.dart';
-import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart_store/features/business/domain/models/package_model.dart';
 import 'package:sixam_mart_store/features/business/widgets/package_card_widget.dart';
@@ -11,7 +10,8 @@ import 'package:sixam_mart_store/features/splash/controllers/splash_controller.d
 import 'package:sixam_mart_store/features/subscription/controllers/subscription_controller.dart';
 import 'package:sixam_mart_store/features/subscription/widgets/renew_subscription_plan_bottom_sheet.dart';
 import 'package:sixam_mart_store/features/subscription/widgets/subscription_dialog_widget.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/auth/widgets/flow_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
@@ -54,6 +54,8 @@ class _ChangeSubscriptionPlanBottomSheetState extends State<ChangeSubscriptionPl
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return GetBuilder<SubscriptionController>(builder: (subscriptionController) {
 
       bool businessIsCommission = subscriptionController.profileModel!.stores!.storeBusinessModel == 'commission';
@@ -74,40 +76,34 @@ class _ChangeSubscriptionPlanBottomSheetState extends State<ChangeSubscriptionPl
         }
       }
 
-      return  subscriptionController.packageList != null ? Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(Dimensions.radiusExtraLarge),
-            topRight: Radius.circular(Dimensions.radiusExtraLarge),
-          ),
-        ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+      return  subscriptionController.packageList != null ? FlowSheet(
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
 
-          Container(
-            margin: const EdgeInsets.only(top: Dimensions.paddingSizeLarge, bottom: Dimensions.paddingSizeDefault),
-            height: 5, width: 50,
-            decoration: BoxDecoration(
-              color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+          const SizedBox(height: 12),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              (businessIsNone || (businessIsUnsubscribed && (subscriptionController.profileModel?.subscription == null))) ? 'chose_a_business'.tr : 'change_subscription_plan'.tr,
+              textAlign: TextAlign.center,
+              style: robotoBold.copyWith(fontSize: 20, height: 1.25, color: t.text),
             ),
           ),
+          const SizedBox(height: 6),
 
-          Text(
-            (businessIsNone || (businessIsUnsubscribed && (subscriptionController.profileModel?.subscription == null))) ? 'chose_a_business'.tr : 'change_subscription_plan'.tr,
-            style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              (businessIsNone || (businessIsUnsubscribed && (subscriptionController.profileModel?.subscription == null))) ? 'chose_a_business_plan_to_get_better_experience'.tr : 'renew_or_shift_your_plan_to_get_better_experience'.tr,
+              textAlign: TextAlign.center,
+              style: robotoRegular.copyWith(fontSize: 14, height: 1.4, color: t.textMuted),
+            ),
           ),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-          Text(
-            (businessIsNone || (businessIsUnsubscribed && (subscriptionController.profileModel?.subscription == null))) ? 'chose_a_business_plan_to_get_better_experience'.tr : 'renew_or_shift_your_plan_to_get_better_experience'.tr,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge!.color?.withValues(alpha: 0.5)),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
+          const SizedBox(height: 12),
 
            SizedBox(
-             height: 470,
+             height: 500,
              child: subscriptionController.packageList!.isNotEmpty ? Swiper(
                itemCount: subscriptionController.packageList!.length,
                viewportFraction: 0.60,
@@ -131,12 +127,13 @@ class _ChangeSubscriptionPlanBottomSheetState extends State<ChangeSubscriptionPl
                    Positioned(
                      bottom: 0, left: 0, right: 0,
                      child: Padding(
-                       padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtremeLarge, vertical: Dimensions.paddingSizeLarge),
-                       child: !subscriptionController.isLoading ? CustomButtonWidget(
-                         color: subscriptionController.activeSubscriptionIndex == index ? Colors.deepOrangeAccent.withValues(alpha: 0.9) : Colors.cyan.shade700,
-                         buttonText: (subscriptionController.isActivePackage != null && subscriptionController.isActivePackage! && activePackageIndex != -1 && (!isCommission && !widget.businessIsCommission))
+                       padding: const EdgeInsets.fromLTRB(26, 0, 26, 26),
+                       child: !subscriptionController.isLoading ? FlowButton(
+                         /// on the chosen (green) card the button is white, on the others it is green
+                         color: subscriptionController.activeSubscriptionIndex == index ? Colors.white : null,
+                         textColor: subscriptionController.activeSubscriptionIndex == index ? t.brandDark : null,
+                         label: (subscriptionController.isActivePackage != null && subscriptionController.isActivePackage! && activePackageIndex != -1 && (!isCommission && !widget.businessIsCommission))
                              ? 'renew'.tr : (isCommission && widget.businessIsCommission) ? 'current_plan'.tr : (businessIsNone || (businessIsUnsubscribed && (subscriptionController.profileModel?.subscription == null))) ? 'purchase'.tr : 'shift_this_plan'.tr,
-                         radius: Dimensions.radiusDefault,
                          onPressed: (isCommission && widget.businessIsCommission) ? null : () {
 
                            if(((subscriptionController.isActivePackage! && activePackageIndex != -1) && (businessIsUnsubscribed || businessIsNone))
@@ -168,19 +165,28 @@ class _ChangeSubscriptionPlanBottomSheetState extends State<ChangeSubscriptionPl
                              );
                            }
                          },
-                       ) : const Center(child: SizedBox(height: 35, width: 35, child: CircularProgressIndicator(color: Colors.white))),
+                       ) : Center(child: SizedBox(height: 35, width: 35, child: CircularProgressIndicator(color: subscriptionController.activeSubscriptionIndex == index ? Colors.white : t.brand))),
                      ),
                    ),
 
                  ]);
                },
-              ) : Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text('no_package_available'.tr)])),
+              ) : Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Container(
+                  height: 84, width: 84,
+                  decoration: BoxDecoration(color: t.tileBg, shape: BoxShape.circle),
+                  child: Icon(Icons.inventory_2_outlined, size: 38, color: t.brandDark),
+                ),
+                const SizedBox(height: 16),
+                Text('no_package_available'.tr, style: robotoBold.copyWith(fontSize: 16, color: t.text)),
+              ])),
            ),
 
-          const SizedBox(height: 40),
+          const SizedBox(height: 24),
 
         ]),
-      ) : const Center(child: CircularProgressIndicator());
+        ),
+      ) : Center(child: CircularProgressIndicator(color: t.brand));
     });
   }
 }

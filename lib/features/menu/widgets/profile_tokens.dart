@@ -71,6 +71,10 @@ class ProfileTokens {
     );
   }
 
+  /// The track of a tab switch (sliding segments): a soft fill with no outline; the chosen chip is solid green.
+  Color get segmentTrack => dark ? Colors.white.withValues(alpha: 0.09) : const Color(0xFFE7ECE9);
+  List<BoxShadow> get segmentChipShadow => dark ? const [] : const [BoxShadow(color: Color(0x401F7A45), blurRadius: 8, offset: Offset(0, 3))];
+
   /// Card shadow: 0 1px 3px rgba(20,32,26,0.06)
   List<BoxShadow> get cardShadow => dark ? const [] : const [BoxShadow(color: Color(0x0F14201A), blurRadius: 3, offset: Offset(0, 1))];
 }

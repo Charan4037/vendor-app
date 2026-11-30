@@ -10,15 +10,14 @@ import 'package:sixam_mart_store/features/coupon/domain/models/coupon_body_model
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/util/app_constants.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
-import 'package:sixam_mart_store/common/widgets/text_field_widget.dart';
 
 import '../../../common/widgets/custom_text_field_widget.dart';
-import '../../ai/widgets/animated_border_container.dart';
 
 class AddCouponScreen extends StatefulWidget {
   final CouponBodyModel? coupon;
@@ -88,6 +87,7 @@ class _AddCouponScreenState extends State<AddCouponScreen> with TickerProviderSt
   }
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     late bool selfDelivery;
     if(Get.find<ProfileController>().profileModel != null && Get.find<ProfileController>().profileModel!.stores != null){
       selfDelivery = Get.find<ProfileController>().profileModel!.stores!.selfDeliverySystem == 1;
@@ -98,269 +98,167 @@ class _AddCouponScreenState extends State<AddCouponScreen> with TickerProviderSt
       Get.find<CouponController>().setCouponTypeIndex(0, false);
     }
     return Scaffold(
-      backgroundColor: Theme.of(context).cardColor,
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(title: widget.coupon != null ? 'update_coupon'.tr : 'add_coupon'.tr),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeSmall),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         child: GetBuilder<CouponController>(
           builder: (couponController) {
             return Column(children: [
 
-              AnimatedBorderContainer(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                isLoading: false,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('general_info'.tr, style: robotoMedium),
-                  Text('general_info_des'.tr, style: robotoRegular.copyWith(color: Theme.of(context).hintColor)),
-                  SizedBox(height: Dimensions.paddingSizeSmall),
+              OfferSectionCard(
+                title: 'general_info'.tr,
+                subtitle: 'general_info_des'.tr,
+                child: Column(children: [
 
-                  Container(
-                    padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).disabledColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(Dimensions.radiusSmall)
-                    ),
-                    child: Column(
-                      children: [
-                        SizedBox(
-                          height: 40,
-                          child: TabBar(
-                            tabAlignment: TabAlignment.start,
-                            controller: _tabController,
-                            indicatorColor: Theme.of(context).primaryColor,
-                            indicatorWeight: 3,
-                            labelColor: Theme.of(context).primaryColor,
-                            unselectedLabelColor: Theme.of(context).disabledColor,
-                            unselectedLabelStyle: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall),
-                            labelStyle: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).primaryColor),
-                            labelPadding: const EdgeInsets.only(right: Dimensions.radiusDefault),
-                            isScrollable: true,
-                            indicatorSize: TabBarIndicatorSize.tab,
-                            dividerColor: Colors.transparent,
-                            tabs: _tabs,
-                            onTap: (int ? value) {
-                              setState(() {});
-                            },
-                          ),
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: Dimensions.paddingSizeLarge),
-                          child: Divider(height: 0),
-                        ),
+                  OfferSlidingTabs(
+                    labels: _languageList!.map((language) => '${language.value}').toList(),
+                    selectedIndex: _tabController!.index,
+                    onChanged: (int value) {
+                      _tabController!.index = value;
+                      setState(() {});
+                    },
+                  ),
+                  const SizedBox(height: 16),
 
-                        CustomTextFieldWidget(
-                          hintText: 'coupon_name'.tr,
-                          labelText: 'coupon'.tr,
-                          controller: _titleController[_tabController!.index],
-                          capitalization: TextCapitalization.words,
-                          focusNode: _titleNode[_tabController!.index],
-                          showTitle: false,
-                          required: true,
-                        ),
-
-                      ],
-                    ),
+                  CustomTextFieldWidget(
+                    hintText: 'coupon_name'.tr,
+                    labelText: 'coupon'.tr,
+                    controller: _titleController[_tabController!.index],
+                    capitalization: TextCapitalization.words,
+                    focusNode: _titleNode[_tabController!.index],
+                    showTitle: false,
+                    required: true,
                   ),
 
                 ]),
               ),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
+              const SizedBox(height: 14),
 
-
-              // ListView.builder(
-              //   itemCount: _languageList!.length,
-              //   shrinkWrap: true,
-              //   physics: const NeverScrollableScrollPhysics(),
-              //   itemBuilder: (context, index) {
-              //     return Padding(
-              //       padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeLarge),
-              //       child: TextFieldWidget(
-              //         hintText: '${'title'.tr} (${_languageList[index].value!})',
-              //         controller: _titleController[index],
-              //         focusNode: _titleNode[index],
-              //         nextFocus: index != _languageList.length-1 ? _titleNode[index+1] : _codeNode,
-              //       ),
-              //     );
-              //   }
-              // ),
-
-
-            Container(
-              padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
-              decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                boxShadow: [BoxShadow( offset: Offset(0, 3) , color: Colors.grey[Get.isDarkMode ? 700 : 200]!, blurRadius: 8, spreadRadius: 0)],
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('coupon_details'.tr, style: robotoMedium),
-                Text('coupon_details_des'.tr, style: robotoRegular.copyWith(color: Theme.of(context).hintColor)),
-                SizedBox(height: Dimensions.paddingSizeSmall),
-                showCouponType ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(
-                    'coupon_type'.tr,
-                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor, borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                      boxShadow: Get.isDarkMode ? null : [BoxShadow(color: Colors.grey[200]!, spreadRadius: 2, blurRadius: 5, offset: const Offset(0, 5))],
-                    ),
-                    child: DropdownButton<String>(
-                      value: couponController.couponTypeIndex == 0 ? 'default' : 'free_delivery',
-                      items: <String>['default', 'free_delivery'].map((String value) {
-                        return DropdownMenuItem<String>(
-                          value: value,
-                          child: Text(value.tr),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        couponController.setCouponTypeIndex(value == 'default' ? 0 : 1, true);
-                      },
-                      isExpanded: true,
-                      underline: const SizedBox(),
-                    ),
-                  ),
-                ])  : const SizedBox(),
-                SizedBox(height: showCouponType ? Dimensions.paddingSizeDefault : 0),
-                CustomTextFieldWidget(
-                  hintText: 'code'.tr,
-                  labelText: 'code'.tr,
-                  showTitle: false,
-                  controller: _codeController,
-                  focusNode: _codeNode,
-                  nextFocus: _limitNode,
-                  required: true,
-                ),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-                TextFieldWidget(
-                  hintText: 'limit_for_same_user'.tr,
-                  showTitle: false,
-                  controller: _limitController,
-                  focusNode: _limitNode,
-                  nextFocus: _minNode,
-                  isAmount: true,
-                ),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-                TextFieldWidget(
-                  hintText: 'min_purchase'.tr,
-                  showTitle: false,
-                  controller: _minPurchaseController,
-                  isAmount: true,
-                  focusNode: _minNode,
-                  nextFocus: _discountNode,
-                ),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-                couponController.couponTypeIndex == 0 ? Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                    border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.7)),
-                  ),
-                  child: IntrinsicHeight(
-                    child: Row(children: [
-                      Expanded(
-                        child: TextFieldWidget(
-                          hintText: '${'discount'.tr} *',
-                          showTitle: false,
-                          controller: _discountController,
-                          isAmount: true,
-                          focusNode: _discountNode,
-                          nextFocus: _maxDiscountNode,
-                          showBorder: false,
-                          showLabelText: false,
-                          required: true,
-                        ),
-                      ),
-
-                      Container(
-                        width: 70,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).disabledColor.withValues(alpha: 0.1),
-                          borderRadius: const BorderRadius.only(
-                            topRight: Radius.circular(Dimensions.radiusDefault),
-                            bottomRight: Radius.circular(Dimensions.radiusDefault),
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: DropdownButton<String>(
-                          value: couponController.discountTypeIndex == 0 ? 'percent' : 'amount',
-                          items: <String>['percent', 'amount'].map((String value) {
-                            return DropdownMenuItem<String>(value: value, child: Text(value == 'percent' ? '%' : '\$'));
-                          }).toList(),
-                          onChanged: (value) {
-                            couponController.setDiscountTypeIndex(value == 'percent' ? 0 : 1, true);
-                          },
-                          underline: const SizedBox(),
-                          icon: Icon(Icons.arrow_drop_down, color: Theme.of(context).disabledColor),
-                          isExpanded: false,
-                        ),
-                      ),
-
-                    ]),
-                  )) : const SizedBox(),
-                // Row(children: [
-                //   Expanded(child: TextFieldWidget(
-                //     hintText: 'discount'.tr,
-                //     showTitle: false,
-                //     controller: _discountController,
-                //     isAmount: true,
-                //     focusNode: _discountNode,
-                //     nextFocus: _maxDiscountNode,
-                //   )),
-                //   const SizedBox(width: Dimensions.paddingSizeDefault),
-                //
-                //   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                //     Container(
-                //       padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                //       decoration: BoxDecoration(
-                //         color: Theme.of(context).disabledColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                //       ),
-                //       child: DropdownButton<String>(
-                //         value: couponController.discountTypeIndex == 0 ? 'percent' : 'amount',
-                //         items: <String>['percent', 'amount'].map((String value) {
-                //           return DropdownMenuItem<String>(
-                //             value: value,
-                //             child: Text(value.tr),
-                //           );
-                //         }).toList(),
-                //         onChanged: (value) {
-                //           couponController.setDiscountTypeIndex(value == 'percent' ? 0 : 1, true);
-                //         },
-                //         isExpanded: true,
-                //         underline: const SizedBox(),
-                //       ),
-                //     ),
-                //   ])),
-                // ]) : const SizedBox(),
-
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-                couponController.couponTypeIndex == 0 && couponController.discountTypeIndex == 0 ?TextFieldWidget(
-                  hintText: 'max_discount'.tr,
-                  showTitle: false,
-                  controller: _maxDiscountController,
-                  isAmount: true,
-                  focusNode: _maxDiscountNode,
-                  inputAction: TextInputAction.done,
-                ) : const SizedBox(),
-              ]) ,
-            ),
-
-              const SizedBox(height: Dimensions.paddingSizeLarge),
-
-              Container(
-                padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                  boxShadow: [BoxShadow( offset: Offset(0, 3) , color: Colors.grey[Get.isDarkMode ? 700 : 200]!, blurRadius: 8, spreadRadius: 0)],
-                ),
+              OfferSectionCard(
+                title: 'coupon_details'.tr,
+                subtitle: 'coupon_details_des'.tr,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('validity_period'.tr, style: robotoMedium),
-                  Text('coupon_active_des'.tr, style: robotoRegular.copyWith(color: Theme.of(context).hintColor)),
-                  SizedBox(height: Dimensions.paddingSizeSmall),
+
+                  showCouponType ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(
+                      'coupon_type'.tr,
+                      style: robotoMedium.copyWith(fontSize: 13, color: t.textMuted),
+                    ),
+                    const SizedBox(height: 6),
+
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: t.neutralTileBorder)),
+                      child: DropdownButton<String>(
+                        value: couponController.couponTypeIndex == 0 ? 'default' : 'free_delivery',
+                        items: <String>['default', 'free_delivery'].map((String value) {
+                          return DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value.tr, style: robotoRegular.copyWith(fontSize: 16, color: t.text)),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          couponController.setCouponTypeIndex(value == 'default' ? 0 : 1, true);
+                        },
+                        isExpanded: true,
+                        underline: const SizedBox(),
+                        borderRadius: BorderRadius.circular(14),
+                        icon: Icon(Icons.keyboard_arrow_down_rounded, color: t.textMuted),
+                      ),
+                    ),
+                  ])  : const SizedBox(),
+                  SizedBox(height: showCouponType ? 14 : 0),
+
+                  CustomTextFieldWidget(
+                    hintText: 'code'.tr,
+                    labelText: 'code'.tr,
+                    showTitle: false,
+                    controller: _codeController,
+                    focusNode: _codeNode,
+                    nextFocus: _limitNode,
+                    required: true,
+                  ),
+                  const SizedBox(height: 14),
+
+                  CustomTextFieldWidget(
+                    hintText: 'limit_for_same_user'.tr,
+                    labelText: 'limit_for_same_user'.tr,
+                    showTitle: false,
+                    controller: _limitController,
+                    focusNode: _limitNode,
+                    nextFocus: _minNode,
+                    isAmount: true,
+                  ),
+                  const SizedBox(height: 14),
+
+                  CustomTextFieldWidget(
+                    hintText: 'min_purchase'.tr,
+                    labelText: 'min_purchase'.tr,
+                    showTitle: false,
+                    controller: _minPurchaseController,
+                    isAmount: true,
+                    focusNode: _minNode,
+                    nextFocus: _discountNode,
+                  ),
+                  const SizedBox(height: 14),
+
+                  couponController.couponTypeIndex == 0 ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(
+                      child: CustomTextFieldWidget(
+                        hintText: 'discount'.tr,
+                        labelText: 'discount'.tr,
+                        showTitle: false,
+                        controller: _discountController,
+                        isAmount: true,
+                        focusNode: _discountNode,
+                        nextFocus: _maxDiscountNode,
+                        required: true,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+
+                    Container(
+                      width: 88, height: 52,
+                      padding: const EdgeInsets.only(left: 14, right: 4),
+                      decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: t.neutralTileBorder)),
+                      alignment: Alignment.center,
+                      child: DropdownButton<String>(
+                        value: couponController.discountTypeIndex == 0 ? 'percent' : 'amount',
+                        items: <String>['percent', 'amount'].map((String value) {
+                          return DropdownMenuItem<String>(value: value, child: Text(value == 'percent' ? '%' : '\$', style: robotoBold.copyWith(fontSize: 16, color: t.text)));
+                        }).toList(),
+                        onChanged: (value) {
+                          couponController.setDiscountTypeIndex(value == 'percent' ? 0 : 1, true);
+                        },
+                        underline: const SizedBox(),
+                        borderRadius: BorderRadius.circular(14),
+                        icon: Icon(Icons.keyboard_arrow_down_rounded, color: t.textMuted),
+                        isExpanded: true,
+                      ),
+                    ),
+                  ]) : const SizedBox(),
+
+                  couponController.couponTypeIndex == 0 && couponController.discountTypeIndex == 0 ? Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: CustomTextFieldWidget(
+                      hintText: 'max_discount'.tr,
+                      labelText: 'max_discount'.tr,
+                      showTitle: false,
+                      controller: _maxDiscountController,
+                      isAmount: true,
+                      focusNode: _maxDiscountNode,
+                      inputAction: TextInputAction.done,
+                    ),
+                  ) : const SizedBox(),
+                ]) ,
+              ),
+              const SizedBox(height: 14),
+
+              OfferSectionCard(
+                title: 'validity_period'.tr,
+                subtitle: 'coupon_active_des'.tr,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
                   GestureDetector(
                     onTap: () async{
@@ -384,10 +282,10 @@ class _AddCouponScreenState extends State<AddCouponScreen> with TickerProviderSt
                       required: true,
                       showTitle: false,
                       isEnabled: false,
-                      suffixChild: Icon( Icons.calendar_month),
+                      suffixChild: Icon(Icons.calendar_month_rounded, color: t.brand),
                     ),
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
+                  const SizedBox(height: 14),
 
                   GestureDetector(
                     onTap: () async{
@@ -411,16 +309,12 @@ class _AddCouponScreenState extends State<AddCouponScreen> with TickerProviderSt
                       showTitle: false,
                       isEnabled: false,
                       required: true,
-                      suffixChild: Icon( Icons.calendar_month),
+                      suffixChild: Icon(Icons.calendar_month_rounded, color: t.brand),
                     ),
                   ),
                 ]),
               ),
-              const SizedBox(height: Dimensions.paddingSizeLarge),
-
-
-              SizedBox(height: couponController.couponTypeIndex == 0 ? Dimensions.paddingSizeLarge : 0),
-
+              const SizedBox(height: 20),
 
               SafeArea(
                 child: !couponController.isLoading ? CustomButtonWidget(
@@ -428,7 +322,7 @@ class _AddCouponScreenState extends State<AddCouponScreen> with TickerProviderSt
                   onPressed: (){
                     // Check if default language title (index 0) is filled
                     bool defaultTitleEmpty = _titleController[0].text.trim().isEmpty;
-                    
+
                     String code = _codeController.text.trim();
                     String startDate = _startDateController.text.trim();
                     String expireDate = _expireDateController.text.trim();
@@ -447,7 +341,7 @@ class _AddCouponScreenState extends State<AddCouponScreen> with TickerProviderSt
                       showCustomSnackBar('limit_for_same_user_cant_be_more_then_100'.tr);
                     }else {
                       List<Translation> translation = [];
-                      for(int index=0; index<_languageList!.length; index++) {
+                      for(int index=0; index<_languageList.length; index++) {
                         translation.add(Translation(
                           locale: _languageList[index].key, key: 'title',
                           value: _titleController[index].text.trim().isNotEmpty ? _titleController[index].text.trim()
@@ -457,14 +351,14 @@ class _AddCouponScreenState extends State<AddCouponScreen> with TickerProviderSt
                       if(widget.coupon == null){
                         couponController.addCoupon(title: jsonEncode(translation), code: code, startDate: startDate, expireDate: expireDate,
                           couponType: couponController.couponTypeIndex == 0 ? 'default' : 'free_delivery', discount: discount,
-                          discountType: couponController.discountTypeIndex == 0 ? 'percent' : 'amount', 
+                          discountType: couponController.discountTypeIndex == 0 ? 'percent' : 'amount',
                           limit: _limitController.text.trim().isEmpty ? null : _limitController.text.trim(),
                           maxDiscount: _maxDiscountController.text.trim(), minPurches: _minPurchaseController.text.trim(),
                         );
                       }else{
                         couponController.updateCoupon(couponId: widget.coupon!.id.toString(), title: jsonEncode(translation), code: code, startDate: startDate, expireDate: expireDate,
                           couponType: couponController.couponTypeIndex == 0 ? 'default' : 'free_delivery', discount: discount,
-                          discountType: couponController.discountTypeIndex == 0 ? 'percent' : 'amount', 
+                          discountType: couponController.discountTypeIndex == 0 ? 'percent' : 'amount',
                           limit: _limitController.text.trim().isEmpty ? null : _limitController.text.trim(),
                           maxDiscount: _maxDiscountController.text.trim(), minPurches: _minPurchaseController.text.trim(),
                         );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/features/disbursement/controllers/disbursement_controller.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
@@ -28,29 +29,41 @@ class _AddWithDrawMethodScreenState extends State<AddWithDrawMethodScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return  GetBuilder<DisbursementController>(
         builder: (disbursementController) {
 
           return Scaffold(
+            backgroundColor: t.page,
             appBar: CustomAppBarWidget(title: 'add_withdraw_method'.tr),
 
             body: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                  padding: const EdgeInsets.all(16),
                   child: SingleChildScrollView(
                     physics: const BouncingScrollPhysics(),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                      Text("payment_method".tr, style: robotoBold),
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: t.card, borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow,
+                        ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+                      Text("payment_method".tr, style: robotoBold.copyWith(fontSize: 15, color: t.text)),
+                      const SizedBox(height: 10),
 
                       Container(
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          color: Theme.of(context).cardColor,
-                          border: Border.all(color: Theme.of(context).primaryColor, width: 0.3),
+                          borderRadius: BorderRadius.circular(14),
+                          color: t.card,
+                          border: Border.all(color: t.neutralTileBorder),
                         ),
                         child: CustomDropdown<int>(
                           onChange: (int? value, int index) {
@@ -80,9 +93,19 @@ class _AddWithDrawMethodScreenState extends State<AddWithDrawMethodScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: Dimensions.paddingSizeExtraLarge),
 
-                      ListView.builder(
+                        ]),
+                      ),
+                      const SizedBox(height: 14),
+
+                      if(disbursementController.methodFields.isNotEmpty) Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: t.card, borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow,
+                        ),
+                        child: ListView.builder(
                         physics: const BouncingScrollPhysics(),
                         itemCount: disbursementController.methodFields.length,
                         shrinkWrap: true,
@@ -124,7 +147,7 @@ class _AddWithDrawMethodScreenState extends State<AddWithDrawMethodScreen> {
                                       }
 
                                     },
-                                    icon: const Icon(Icons.date_range_sharp),
+                                    icon: Icon(Icons.date_range_rounded, color: t.brandDark),
                                   ),
                                 ) : const SizedBox(),
                               ],
@@ -133,6 +156,7 @@ class _AddWithDrawMethodScreenState extends State<AddWithDrawMethodScreen> {
 
                           ]);
                           }),
+                      ),
 
                     ]),
                   ),
@@ -141,12 +165,12 @@ class _AddWithDrawMethodScreenState extends State<AddWithDrawMethodScreen> {
 
               Container(
                 decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  boxShadow: Get.isDarkMode ? null : [BoxShadow(color: Colors.grey[300]!, spreadRadius: 1, blurRadius: 5)],
+                  color: t.card,
+                  border: Border(top: BorderSide(color: t.cardBorder)),
                 ),
                 child: SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraLarge, vertical: Dimensions.paddingSizeSmall),
+                    padding: const EdgeInsets.all(16),
                     child: !disbursementController.isLoading ? CustomButtonWidget(
                       buttonText: 'add_method'.tr,
                       onPressed: () {
@@ -170,7 +194,7 @@ class _AddWithDrawMethodScreenState extends State<AddWithDrawMethodScreen> {
                           disbursementController.addWithdrawMethod(data);
                         }
                       },
-                    ) : const Center(child: CircularProgressIndicator()),
+                    ) : const SizedBox(height: 52, child: Center(child: CircularProgressIndicator())),
                   ),
                 ),
               ),

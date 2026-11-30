@@ -5,7 +5,7 @@ import 'package:get/get.dart';
 void showCustomBottomSheet({required Widget child, double? height}) {
   showModalBottomSheet(
     isScrollControlled: true, useRootNavigator: true, context: Get.context!,
-    backgroundColor: Colors.white,
+    backgroundColor: Theme.of(Get.context!).cardColor,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.only(
         topLeft: Radius.circular(Dimensions.radiusExtraLarge),

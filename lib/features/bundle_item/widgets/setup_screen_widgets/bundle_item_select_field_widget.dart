@@ -103,6 +103,7 @@ class _BundleItemSelectFieldState extends State<_BundleItemSelectField> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
     final List<BundleSelectedItem> selectedItems = widget.bundleItemController.selectedItems;
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -143,23 +144,23 @@ class _BundleItemSelectFieldState extends State<_BundleItemSelectField> {
           child: Container(
             key: _fieldKey,
             decoration: BoxDecoration(
-              color: theme.cardColor,
-              border: Border.all(color: theme.disabledColor.withValues(alpha: 0.3)),
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              color: t.card,
+              border: Border.all(color: t.neutralTileBorder),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: InkWell(
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              borderRadius: BorderRadius.circular(14),
               onTap: _toggleOverlay,
               child: Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 child: Row(children: [
                   Expanded(child: RichText(text: TextSpan(
                     text: 'select_bundle_item'.tr,
-                    style: robotoRegular.copyWith(color: theme.hintColor),
+                    style: robotoRegular.copyWith(color: t.textMuted),
                     children: [TextSpan(text: ' *', style: robotoRegular.copyWith(color: theme.colorScheme.error))],
                   ))),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
-                  Icon(Icons.arrow_drop_down, color: theme.hintColor),
+                  const SizedBox(width: 8),
+                  Icon(Icons.keyboard_arrow_down_rounded, color: t.textMuted),
                 ]),
               ),
             ),
@@ -172,7 +173,7 @@ class _BundleItemSelectFieldState extends State<_BundleItemSelectField> {
       /// is the one object in this group the vendor acts on to add another.
       ...List.generate(selectedItems.length, (index) => Column(children: [
 
-       index != 0 ? Divider(height: Dimensions.paddingSizeLarge, color: theme.disabledColor.withValues(alpha: 0.2), thickness: 1,) : SizedBox(height: Dimensions.paddingSizeLarge,),
+        index != 0 ? Divider(height: 28, color: t.divider, thickness: 1) : const SizedBox(height: 16),
 
         _SelectedBundleItemCard(
           selectedItem: selectedItems[index],

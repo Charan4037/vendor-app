@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/rating_bar_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
@@ -18,12 +19,15 @@ class ReviewSummaryWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-      margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).disabledColor.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        color: t.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: t.cardBorder),
+        boxShadow: t.cardShadow,
       ),
       child: Row(children: [
 
@@ -31,23 +35,24 @@ class ReviewSummaryWidget extends StatelessWidget {
         Expanded(
           flex: 4,
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
             decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              color: t.tileBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: t.tileBorder),
             ),
             child: Column(children: [
-              Text(avgRating.toStringAsFixed(1), style: robotoBold.copyWith(fontSize: 40)),
-              RatingBarWidget(rating: avgRating, ratingCount: null, size: 20),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(avgRating.toStringAsFixed(1), style: robotoBold.copyWith(fontSize: 38, height: 1.1, color: t.text))),
+              FittedBox(fit: BoxFit.scaleDown, child: RatingBarWidget(rating: avgRating, ratingCount: null, size: 18)),
+              const SizedBox(height: 4),
               Text(
-                '$totalReviews ${'reviews'.tr}',
-                style: robotoRegular.copyWith(color: Theme.of(context).disabledColor),
+                '$totalReviews ${'reviews'.tr}', maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
+                style: robotoMedium.copyWith(fontSize: 12.5, color: t.textMuted),
               ),
             ]),
           ),
         ),
-        SizedBox(width: Dimensions.paddingSizeDefault),
+        const SizedBox(width: 14),
 
 
         // Progress Bars
@@ -71,6 +76,7 @@ class ReviewSummaryWidget extends StatelessWidget {
   }
 
   Widget _buildProgressBar(BuildContext context, String title, int star, int count, int total) {
+    final ProfileTokens t = ProfileTokens.of(context);
     double percentage = total == 0 ? 0 : (count / total);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -79,7 +85,7 @@ class ReviewSummaryWidget extends StatelessWidget {
           flex: 4,
           child: Text(
             title,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor),
+            style: robotoMedium.copyWith(fontSize: 12.5, color: t.textSecondary),
             maxLines: 1, overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -88,10 +94,10 @@ class ReviewSummaryWidget extends StatelessWidget {
           flex: 5,
           child: LinearProgressIndicator(
             value: percentage,
-            backgroundColor: Theme.of(context).disabledColor.withOpacity(0.2),
-            color: Colors.green,
-            minHeight: 4,
-            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+            backgroundColor: t.neutralTileBg,
+            color: t.brand,
+            minHeight: 6,
+            borderRadius: BorderRadius.circular(6),
           ),
         ),
         const SizedBox(width: Dimensions.paddingSizeExtraSmall),
@@ -99,7 +105,7 @@ class ReviewSummaryWidget extends StatelessWidget {
           flex: 2,
           child: Text(
             '${(percentage * 100).toInt()}%',
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).disabledColor),
+            style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: t.textMuted),
             textAlign: TextAlign.end,
           ),
         ),

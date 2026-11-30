@@ -1,121 +1,62 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer_animation/shimmer_animation.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 
+/// Placeholder cards shown while the reviews load: the same white rounded card as a real review, with grey bars.
 class CustomerReviewScreenShimmer extends StatelessWidget {
   const CustomerReviewScreenShimmer({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
+    Widget bar(double height, double? width, {double radius = 8}) => ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: Shimmer(child: Container(
+        height: height, width: width,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), color: t.neutralTileBg),
+      )),
+    );
+
     return ListView.builder(
-      itemCount: 8,
+      itemCount: 6,
       physics: const NeverScrollableScrollPhysics(),
       shrinkWrap: true,
+      padding: EdgeInsets.zero,
       itemBuilder: (context, index) {
         return Padding(
-          padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
+          padding: const EdgeInsets.only(bottom: 12),
           child: Container(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Theme.of(context).shadowColor,
-              borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              border: Border.all(color: Theme.of(context).shadowColor),
+              color: t.card, borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow,
             ),
-            child: Column(children: [
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-              Container(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                decoration: const BoxDecoration(
-                  borderRadius: BorderRadius.only(topLeft: Radius.circular(Dimensions.radiusSmall), topRight: Radius.circular(Dimensions.radiusSmall)),
-                ),
-                child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              Row(children: [
+                bar(58, 58, radius: 14),
+                const SizedBox(width: 12),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  bar(14, 140),
+                  const SizedBox(height: 10),
+                  bar(12, 90),
+                ])),
+              ]),
+              const SizedBox(height: 14),
 
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                    child: Shimmer(
-                      child: Container(height: 15, width: 120, decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.radiusSmall), color: Theme.of(context).shadowColor)),
-                    ),
-                  ),
+              Divider(height: 0, thickness: 1, color: t.divider),
+              const SizedBox(height: 14),
 
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                    child: Shimmer(
-                      child: Container(height: 12, width: 150, decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.radiusSmall), color: Theme.of(context).shadowColor)),
-                    ),
-                  ),
-
-                ]),
-              ),
-
-              Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                child: Row(children: [
-
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      child: Shimmer(
-                        child: Container(height: 60, width: 60, decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.radiusDefault), color: Theme.of(context).shadowColor)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: Dimensions.paddingSizeDefault),
-
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      child: Shimmer(
-                        child: Container(height: 15, width: 80, decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.radiusDefault), color: Theme.of(context).shadowColor)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: Dimensions.paddingSizeDefault),
-
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                    child: Shimmer(
-                      child: Container(height: 40, width: 95, decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.radiusDefault), color: Theme.of(context).shadowColor)),
-                    ),
-                  ),
-
-                ]),
-              ),
-
-              Divider(height: 0, thickness: 1, color: Theme.of(context).disabledColor.withValues(alpha: 0.2)),
-
-              Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                    child: Shimmer(
-                      child: Container(height: 10, width: 60, decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.radiusDefault), color: Theme.of(context).shadowColor)),
-                    ),
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      child: Shimmer(
-                        child: Container(height: 15, width: 100, decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.radiusDefault), color: Theme.of(context).shadowColor)),
-                      ),
-                    ),
-
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      child: Shimmer(
-                        child: Container(height: 10, width: 120, decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.radiusDefault), color: Theme.of(context).shadowColor)),
-                      ),
-                    ),
-
-                  ]),
-
-                ]),
-              ),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  bar(10, 60),
+                  const SizedBox(height: 8),
+                  bar(14, 110),
+                ])),
+                const SizedBox(width: 12),
+                bar(42, 100, radius: 12),
+              ]),
 
             ]),
           ),

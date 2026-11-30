@@ -7,6 +7,7 @@ import 'package:sixam_mart_store/common/widgets/custom_popup_menu_button.dart';
 import 'package:sixam_mart_store/features/bundle_item/controllers/bundle_item_controller.dart';
 import 'package:sixam_mart_store/features/bundle_item/domain/models/bundle_item_model.dart';
 import 'package:sixam_mart_store/features/bundle_item/widgets/custom_switch_button.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/helper/price_converter_helper.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
@@ -74,8 +75,10 @@ class _BundleItemDetailsScreenState extends State<BundleItemDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(
         title: '${'bundle_item'.tr} #${widget.bundleId}',
         menuWidget: CustomPopupMenuButton(
@@ -86,7 +89,7 @@ class _BundleItemDetailsScreenState extends State<BundleItemDetailsScreen> {
           onSelected: (value) => value == 0 ? _openEdit() : _confirmDelete(),
           child: Padding(
             padding: const EdgeInsets.only(right: Dimensions.paddingSizeDefault),
-            child: Icon(Icons.more_vert, color: theme.hintColor),
+            child: Icon(Icons.more_vert_rounded, color: t.neutralIcon),
           ),
         ),
       ),
@@ -101,11 +104,18 @@ class _BundleItemDetailsScreenState extends State<BundleItemDetailsScreen> {
         final List<BundleItem> items = bundle.items ?? const <BundleItem>[];
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
             _Card(child: Row(children: [
-              Expanded(child: Text('bundle_activity_status'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault))),
+              Container(
+                height: 40, width: 40,
+                decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(13), border: Border.all(color: t.tileBorder)),
+                child: Icon(Icons.power_settings_new_rounded, size: 21, color: t.brandDark),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Text('bundle_activity_status'.tr, style: robotoBold.copyWith(fontSize: 15, color: t.text))),
+              const SizedBox(width: 8),
               CustomSwitchButton(
                 /// The switch flips itself on tap, so a rejected or ignored toggle
                 /// needs a fresh instance to fall back to the server's status.
@@ -115,55 +125,56 @@ class _BundleItemDetailsScreenState extends State<BundleItemDetailsScreen> {
                 onChanged: (value) => _toggleStatus(bundleItemController, bundle.id!, value),
               ),
             ])),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
+            const SizedBox(height: 14),
 
             _Card(child: Column(children: [
 
               Row(children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                  child: CustomImageWidget(image: bundle.imageFullUrl ?? '', height: 60, width: 60, fit: BoxFit.cover),
+                  borderRadius: BorderRadius.circular(14),
+                  child: CustomImageWidget(image: bundle.imageFullUrl ?? '', height: 64, width: 64, fit: BoxFit.cover),
                 ),
-                const SizedBox(width: Dimensions.paddingSizeSmall),
+                const SizedBox(width: 12),
 
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
                     bundle.name ?? '', maxLines: 2, overflow: TextOverflow.ellipsis,
-                    style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),
+                    style: robotoBold.copyWith(fontSize: 16.5, height: 1.2, color: t.text),
                   ),
-                  const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                  const SizedBox(height: 4),
                   Text(
                     '${'after_discount'.tr} : ${PriceConverterHelper.convertPrice(bundle.price)}',
-                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
+                    maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: robotoMedium.copyWith(fontSize: 13.5, color: t.brandDark),
                   ),
                   if((bundle.visibilityStatus ?? '').isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall),
+                      padding: const EdgeInsets.only(top: 6),
                       child: _VisibilityBadge(status: bundle.visibilityStatus!),
                     ),
                 ])),
               ]),
-              const Padding(padding: EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault), child: Divider(height: 0)),
+              Padding(padding: const EdgeInsets.symmetric(vertical: 14), child: Divider(height: 0, color: t.divider)),
 
               _InfoRow(title: 'base_price'.tr, value: PriceConverterHelper.convertPrice(bundle.basePrice ?? 0)),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
+              const SizedBox(height: 10),
 
               _InfoRow(title: 'discount'.tr, value: '${_trimZeros(bundle.discountPercentage ?? 0)}%'),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
+              const SizedBox(height: 10),
 
               _InfoRow(title: 'validity'.tr, value: bundle.validity),
 
               if(bundle.isCreatedByAdmin) ...[
-                const SizedBox(height: Dimensions.paddingSizeSmall),
+                const SizedBox(height: 10),
                 _InfoRow(title: 'created_by'.tr, value: 'admin'.tr),
               ],
             ])),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
+            const SizedBox(height: 14),
 
             if(items.isNotEmpty) _Card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-              Text('items'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
+              Text('items'.tr, style: robotoBold.copyWith(fontSize: 16, color: t.text)),
+              const SizedBox(height: 12),
 
               ...List.generate(items.length, (index) => Column(children: [
                 _BundleItemRow(item: items[index]),
@@ -171,7 +182,7 @@ class _BundleItemDetailsScreenState extends State<BundleItemDetailsScreen> {
                 /// Between rows only — a trailing rule would read as the start
                 /// of another item that is not there.
                 if(index != items.length - 1)
-                  Divider(height: Dimensions.paddingSizeLarge, color: theme.disabledColor.withValues(alpha: 0.2), thickness: 1,),
+                  Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Divider(height: 0, color: t.divider, thickness: 1)),
               ])),
             ])),
 
@@ -192,39 +203,41 @@ class _VisibilityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
     final Color color = switch(status) {
-      'running' => Colors.green,
-      'scheduled' => Colors.blue,
-      'ended' => theme.hintColor,
-      _ => theme.colorScheme.error,
+      'running' => t.dark ? const Color(0xFF5FD08D) : const Color(0xFF1F7A45),
+      'scheduled' => t.dark ? const Color(0xFF9DB1FF) : const Color(0xFF3556C9),
+      'ended' => t.textMuted,
+      _ => t.danger,
     };
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+        color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Text(status.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: color)),
+      child: Text(status.tr, style: robotoBold.copyWith(fontSize: 11.5, color: color)),
     );
   }
 }
 
 class _Card extends StatelessWidget {
   final Widget child;
-  final EdgeInsets? padding;
-  const _Card({required this.child, this.padding});
+  const _Card({required this.child});
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Container(
       width: double.infinity,
-      padding: padding ?? EdgeInsets.all(Dimensions.paddingSizeDefault),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        boxShadow: [BoxShadow(color: Colors.grey[Get.isDarkMode ? 800 : 200]!, blurRadius: 8, offset: const Offset(0, 3))],
+        color: t.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: t.cardBorder),
+        boxShadow: t.cardShadow,
       ),
       child: child,
     );
@@ -238,12 +251,14 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor)),
-      const SizedBox(width: Dimensions.paddingSizeSmall),
+      Text(title, style: robotoRegular.copyWith(fontSize: 13.5, color: t.textMuted)),
+      const SizedBox(width: 12),
       Expanded(child: Text(
         value, textAlign: TextAlign.end,
-        style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
+        style: robotoBold.copyWith(fontSize: 13.5, color: t.text),
       )),
     ]);
   }
@@ -255,7 +270,7 @@ class _BundleItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
     final int quantity = item.quantity ?? 1;
     final String variationSummary = item.variationSummary ?? '';
     final String addOnSummary = item.addOnSummary ?? '';
@@ -263,44 +278,43 @@ class _BundleItemRow extends StatelessWidget {
     return Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
 
       ClipRRect(
-        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-        child: CustomImageWidget(image: item.imageFullUrl ?? '', height: 40, width: 40, fit: BoxFit.cover),
+        borderRadius: BorderRadius.circular(12),
+        child: CustomImageWidget(image: item.imageFullUrl ?? '', height: 46, width: 46, fit: BoxFit.cover),
       ),
-      const SizedBox(width: Dimensions.paddingSizeSmall),
+      const SizedBox(width: 12),
 
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
         Text(
           item.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
+          style: robotoBold.copyWith(fontSize: 14, color: t.text),
         ),
 
         if(variationSummary.isNotEmpty)
           Text(
             '${'variation'.tr} : $variationSummary', maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: theme.hintColor),
+            style: robotoRegular.copyWith(fontSize: 12, color: t.textMuted),
           ),
 
         if(addOnSummary.isNotEmpty)
           Text(
             '${'add_on'.tr} : $addOnSummary', maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: theme.hintColor),
+            style: robotoRegular.copyWith(fontSize: 12, color: t.textMuted),
           ),
 
         Text(
           PriceConverterHelper.convertPrice((item.unitPrice ?? 0) * quantity),
-          style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall),
+          style: robotoBold.copyWith(fontSize: 13.5, color: t.brandDark),
         ),
       ])),
-      const SizedBox(width: Dimensions.paddingSizeSmall),
+      const SizedBox(width: 10),
 
       Container(
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeExtraSmall),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: theme.disabledColor.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+          color: t.tileBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: t.tileBorder),
         ),
-        child: Text('$quantity', style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
+        child: Text('x$quantity', style: robotoBold.copyWith(fontSize: 12.5, color: t.brandDark)),
       ),
     ]);
   }

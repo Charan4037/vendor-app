@@ -1,80 +1,53 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
+import 'package:sixam_mart_store/common/widgets/custom_asset_image_widget.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/images.dart';
-import 'package:sixam_mart_store/util/styles.dart';
 
 class AddAdvertisementDialog extends StatelessWidget {
   const AddAdvertisementDialog({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Theme.of(context).cardColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
-      insetPadding: const EdgeInsets.all(30),
-      clipBehavior: Clip.antiAliasWithSaveLayer,
-      child: Padding(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-        child: SizedBox(
-          width: 500,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+    final ProfileTokens t = ProfileTokens.of(context);
 
-            Align(
-              alignment: Alignment.topRight,
-              child: InkWell(
-                onTap: (){
-                  Get.back();
-                },
-                child: const Icon(Icons.close, size: 18))
+    return AppDialogShell(
+      maxWidth: 500,
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+
+          Align(
+            alignment: Alignment.topRight,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: (){
+                Get.back();
+              },
+              child: Padding(padding: const EdgeInsets.all(2), child: Icon(Icons.close_rounded, size: 22, color: t.textMuted)),
             ),
+          ),
 
-            Image.asset(Images.adsImage, height: 100, width: 100),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
+          OfferBubble(positive: true, size: 96, imageWidget: CustomAssetImageWidget(Images.adsImage, height: 56, width: 56)),
+          const SizedBox(height: 18),
 
+          AppDialogTexts(
+            title: 'want_to_get_highlighted'.tr,
+            description: 'create_ads_to_get_highlighted_on_the_app_and_web_browser'.tr,
+          ),
+          const SizedBox(height: 22),
 
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-              child: Text(
-                'want_to_get_highlighted'.tr, textAlign: TextAlign.center,
-                style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge),
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+          AppDialogButton(
+            label: 'create_ads'.tr,
+            onTap: (){
+              Get.back();
+              // Get.find<AdvertisementController>().resetAllValues();
+              // Get.to(()=>const CreateAdvertisementScreen(isEditScreen: false));
+            },
+          ),
 
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-              child: Text(
-                'create_ads_to_get_highlighted_on_the_app_and_web_browser'.tr, textAlign: TextAlign.center,
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
-
-
-            Row(children: [
-
-              Expanded(child: Container()),
-
-              Expanded(flex: 2,
-                child: CustomButtonWidget(
-                  buttonText: 'create_ads'.tr,
-                  onPressed: (){
-                    Get.back();
-                    // Get.find<AdvertisementController>().resetAllValues();
-                    // Get.to(()=>const CreateAdvertisementScreen(isEditScreen: false));
-                  },
-                ),
-              ),
-
-              Expanded(child: Container()),
-
-            ]),
-
-          ]),
-        ),
+        ]),
       ),
     );
   }

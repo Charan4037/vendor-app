@@ -8,7 +8,7 @@ class _SelectedItemCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
     final Item item = result.item;
 
     final List<BogoVariationSummaryLine> sizeLines = result.variationSummaries
@@ -19,16 +19,16 @@ class _SelectedItemCardWidget extends StatelessWidget {
 
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       ClipRRect(
-        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-        child: CustomImageWidget(image: item.imageFullUrl ?? '', height: 54, width: 54, fit: BoxFit.cover),
+        borderRadius: BorderRadius.circular(12),
+        child: CustomImageWidget(image: item.imageFullUrl ?? '', height: 56, width: 56, fit: BoxFit.cover),
       ),
-      const SizedBox(width: Dimensions.paddingSizeSmall),
+      const SizedBox(width: 12),
 
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(
             item.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
+            style: robotoBold.copyWith(fontSize: 14.5, color: t.text),
           ),
 
           if(sizeLine != null)
@@ -36,7 +36,7 @@ class _SelectedItemCardWidget extends StatelessWidget {
               padding: const EdgeInsets.only(top: 2),
               child: Text(
                 '${sizeLine.groupName} : ${sizeLine.selectedLabels}', maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: theme.hintColor),
+                style: robotoRegular.copyWith(fontSize: 12.5, color: t.textMuted),
               ),
             ),
 
@@ -48,44 +48,48 @@ class _SelectedItemCardWidget extends StatelessWidget {
                   for(int i = 0; i < otherLines.length; i++) ...[
                     TextSpan(
                       text: '${otherLines[i].groupName}: ',
-                      style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: theme.hintColor),
+                      style: robotoMedium.copyWith(fontSize: 12.5, color: t.textMuted),
                     ),
                     TextSpan(
                       text: otherLines[i].selectedLabels,
-                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: theme.hintColor),
+                      style: robotoRegular.copyWith(fontSize: 12.5, color: t.textMuted),
                     ),
                     if(i != otherLines.length - 1) const TextSpan(text: '   '),
                   ],
                 ]),
                 trimLines: sizeLine != null ? 1 : 2,
                 trimMode: TrimMode.Line,
-                colorClickableText: Colors.blueAccent,
+                colorClickableText: t.brand,
                 trimCollapsedText: 'see_more'.tr,
                 trimExpandedText: ' ${'see_less'.tr}',
-                moreStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Colors.blueAccent),
-                lessStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Colors.blueAccent),
+                moreStyle: robotoBold.copyWith(fontSize: 12.5, color: t.brand),
+                lessStyle: robotoBold.copyWith(fontSize: 12.5, color: t.brand),
               ),
             ),
         ]),
       ),
-      const SizedBox(width: Dimensions.paddingSizeSmall),
-    
+      const SizedBox(width: 10),
+
       Column(children: [
         if(onRemove != null) ...[
           InkWell(
+            borderRadius: BorderRadius.circular(20),
             onTap: onRemove,
-            child: Icon(Icons.close, size: 16, color: theme.hintColor),
+            child: Container(
+              height: 26, width: 26, alignment: Alignment.center,
+              decoration: BoxDecoration(color: t.neutralTileBg, shape: BoxShape.circle, border: Border.all(color: t.neutralTileBorder)),
+              child: Icon(Icons.close_rounded, size: 15, color: t.neutralIcon),
+            ),
           ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
+          const SizedBox(height: 8),
         ],
 
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeExtraSmall),
-          decoration: BoxDecoration(
-            color: theme.cardColor,
-            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-          ),
-          child: Text('${result.quantity}', style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
+          constraints: const BoxConstraints(minWidth: 34),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.tileBorder)),
+          child: Text('${result.quantity}', style: robotoBold.copyWith(fontSize: 14, color: t.brandDark)),
         ),
       ]),
     ]);

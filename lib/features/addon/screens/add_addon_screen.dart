@@ -4,6 +4,7 @@ import 'package:sixam_mart_store/common/widgets/custom_card.dart';
 import 'package:sixam_mart_store/common/widgets/custom_drop_down_button.dart.dart';
 import 'package:sixam_mart_store/common/widgets/custom_text_field_widget.dart';
 import 'package:sixam_mart_store/features/addon/controllers/addon_controller.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/common/models/config_model.dart';
 import 'package:sixam_mart_store/features/store/controllers/store_controller.dart';
@@ -95,7 +96,9 @@ class _AddAddonScreenState extends State<AddAddonScreen> with TickerProviderStat
   Widget build(BuildContext context) {
     return GetBuilder<AddonController>(builder: (addonController) {
       return GetBuilder<StoreController>(builder: (storeController) {
+        final ProfileTokens t = ProfileTokens.of(context);
         return Scaffold(
+          backgroundColor: t.page,
           appBar: CustomAppBarWidget(title: widget.addon != null ? 'update_addon'.tr : 'add_addons'.tr),
           body: Column(children: [
 
@@ -105,57 +108,70 @@ class _AddAddonScreenState extends State<AddAddonScreen> with TickerProviderStat
                 child: Column(children: [
 
                   CustomCard(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                    padding: const EdgeInsets.all(14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
 
-                        Text('general_info'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
-                        Text('configure_the_basic_details_of_your_addon'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
+                        Text('general_info'.tr, style: robotoBold.copyWith(fontSize: 17, color: t.text)),
+                        const SizedBox(height: 2),
+                        Text('configure_the_basic_details_of_your_addon'.tr, style: robotoRegular.copyWith(fontSize: 13, color: t.textMuted)),
 
                         const SizedBox(height: Dimensions.paddingSizeSmall),
 
                         Container(
                           decoration: BoxDecoration(
-                            color: Theme.of(context).disabledColor.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+                            color: t.page,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: t.cardBorder),
                           ),
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                          padding: const EdgeInsets.all(12),
                           child: Column(children: [
 
                             SizedBox(
                               height: 40,
-                              child: TabBar(
-                                tabAlignment: TabAlignment.start,
-                                controller: _tabController,
-                                indicatorColor: Theme.of(context).textTheme.bodyLarge?.color,
-                                indicatorWeight: 3,
-                                labelColor: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.6),
-                                unselectedLabelColor: Theme.of(context).disabledColor,
-                                unselectedLabelStyle: robotoRegular.copyWith(color: Theme.of(context).disabledColor),
-                                labelStyle: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault),
-                                labelPadding: const EdgeInsets.only(right: Dimensions.paddingSizeLarge),
-                                indicatorPadding: const EdgeInsets.only(right: Dimensions.paddingSizeLarge),
-                                isScrollable: true,
-                                indicatorSize: TabBarIndicatorSize.tab,
-                                dividerColor: Colors.transparent,
-                                tabs: _tabs,
-                                onTap: (int ? value) {
-                                  setState(() {});
+                              child: ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: _languageList!.length,
+                                itemBuilder: (context, i) {
+                                  final bool selected = _tabController!.index == i;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: InkWell(
+                                        onTap: () {
+                                          _tabController!.index = i;
+                                          setState(() {});
+                                        },
+                                        borderRadius: BorderRadius.circular(20),
+                                        child: Container(
+                                          alignment: Alignment.center,
+                                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(20),
+                                            color: selected ? t.brand : t.card,
+                                            border: Border.all(color: selected ? t.brand : t.cardBorder),
+                                          ),
+                                          child: Text(
+                                            _languageList[i].value ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                            style: (selected ? robotoBold : robotoMedium).copyWith(fontSize: 13.5, color: selected ? Colors.white : t.textSecondary),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
                                 },
                               ),
                             ),
-                            const Padding(
-                              padding: EdgeInsets.only(bottom: Dimensions.paddingSizeLarge),
-                              child: Divider(height: 0),
-                            ),
+                            const SizedBox(height: Dimensions.paddingSizeDefault),
 
                             CustomTextFieldWidget(
-                              hintText: '${'name'.tr} (${_languageList?[_tabController!.index].value}) *',
+                              hintText: '${'name'.tr} (${_languageList[_tabController!.index].value}) *',
                               labelText: 'name'.tr,
                               controller: _nameControllers[_tabController!.index],
                               focusNode: _nameNodes[_tabController!.index],
-                              nextFocus: _tabController!.index != _languageList!.length-1 ? _priceNode : _priceNode,
+                              nextFocus: _tabController!.index != _languageList.length-1 ? _priceNode : _priceNode,
                               inputType: TextInputType.name,
                               capitalization: TextCapitalization.words,
                               showTitle: false,
@@ -183,11 +199,12 @@ class _AddAddonScreenState extends State<AddAddonScreen> with TickerProviderStat
                   const SizedBox(height: Dimensions.paddingSizeDefault),
 
                   CustomCard(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                    padding: const EdgeInsets.all(14),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                      Text('addon_details'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
-                      Text('specify_the_addons_price_and_assign_it_to_a_category'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
+                      Text('addon_details'.tr, style: robotoBold.copyWith(fontSize: 17, color: t.text)),
+                      const SizedBox(height: 2),
+                      Text('specify_the_addons_price_and_assign_it_to_a_category'.tr, style: robotoRegular.copyWith(fontSize: 13, color: t.textMuted)),
 
                       const SizedBox(height: Dimensions.paddingSizeLarge),
 
@@ -214,10 +231,10 @@ class _AddAddonScreenState extends State<AddAddonScreen> with TickerProviderStat
                               value: e.name,
                               child: Row(
                                 children: [
-                                  Text('${e.name!} (${e.taxRate}%)', style: robotoRegular),
+                                  Text('${e.name!} (${e.taxRate}%)', style: robotoMedium.copyWith(color: t.text)),
                                   const Spacer(),
                                   if (isInVatTaxList)
-                                    const Icon(Icons.check, color: Colors.green),
+                                    Icon(Icons.check_rounded, color: t.brand),
                                 ],
                               ),
                             );
@@ -241,32 +258,26 @@ class _AddAddonScreenState extends State<AddAddonScreen> with TickerProviderStat
                             final taxRate = storeController.selectedTaxRateList[index];
                             return Padding(
                               padding: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
-                              child: Stack(clipBehavior: Clip.none, children: [
-                                FilterChip(
-                                  label: Text('$vatTaxName ($taxRate%)'),
-                                  selected: false,
-                                  onSelected: (bool value) {},
-                                ),
-
-                                Positioned(
-                                  right: -5,
-                                  top: 0,
-                                  child: InkWell(
+                              child: Container(
+                                padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                                margin: const EdgeInsets.only(bottom: 6),
+                                decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: t.tileBorder)),
+                                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                  Flexible(child: Text('$vatTaxName ($taxRate%)', maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 12.5, color: t.brandDark))),
+                                  const SizedBox(width: 6),
+                                  InkWell(
                                     onTap: () {
                                       storeController.removeVatTax(vatTaxName, vatTaxId, taxRate);
                                     },
+                                    borderRadius: BorderRadius.circular(20),
                                     child: Container(
-                                      padding: const EdgeInsets.all(1),
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(context).cardColor,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: Colors.red, width: 1),
-                                      ),
-                                      child: const Icon(Icons.close, size: 15, color: Colors.red),
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: BoxDecoration(color: t.card, shape: BoxShape.circle, border: Border.all(color: t.dangerBorder)),
+                                      child: Icon(Icons.close_rounded, size: 14, color: t.danger),
                                     ),
                                   ),
-                                ),
-                              ]),
+                                ]),
+                              ),
                             );
                           }),
                         ),
@@ -282,10 +293,10 @@ class _AddAddonScreenState extends State<AddAddonScreen> with TickerProviderStat
             Container(
               padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
               decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 5)],
+                color: t.card,
+                border: Border(top: BorderSide(color: t.cardBorder)),
               ),
-              child: CustomButtonWidget(
+              child: SafeArea(top: false, child: CustomButtonWidget(
                 isLoading: addonController.isLoading,
                 onPressed: () {
 
@@ -326,7 +337,7 @@ class _AddAddonScreenState extends State<AddAddonScreen> with TickerProviderStat
                   }
                 },
                 buttonText: widget.addon != null ? 'update'.tr : 'submit'.tr,
-              ),
+              )),
             ),
 
           ]),

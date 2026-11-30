@@ -194,7 +194,7 @@ class WalletSegmented extends StatelessWidget {
 
     return Container(
       height: 50, padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: t.neutralTileBorder)),
+      decoration: BoxDecoration(color: t.segmentTrack, borderRadius: BorderRadius.circular(16)),
       child: Stack(children: [
 
         /// the chip that slides under the chosen label
@@ -205,8 +205,8 @@ class WalletSegmented extends StatelessWidget {
             widthFactor: 1 / n, heightFactor: 1,
             child: Container(
               decoration: BoxDecoration(
-                color: t.card, borderRadius: BorderRadius.circular(12),
-                boxShadow: t.dark ? null : const [BoxShadow(color: Color(0x1A14201A), blurRadius: 6, offset: Offset(0, 2))],
+                color: t.brand, borderRadius: BorderRadius.circular(12),
+                boxShadow: t.segmentChipShadow,
               ),
             ),
           ),
@@ -221,7 +221,7 @@ class WalletSegmented extends StatelessWidget {
                 onTap: () => onChanged(i),
                 child: Center(child: AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 220),
-                  style: (i == selected ? robotoBold : robotoMedium).copyWith(fontSize: 13.5, color: i == selected ? t.brand : t.textMuted),
+                  style: (i == selected ? robotoBold : robotoMedium).copyWith(fontSize: 13.5, color: i == selected ? Colors.white : t.textSecondary),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Text(labels[i], maxLines: 1, overflow: TextOverflow.ellipsis),

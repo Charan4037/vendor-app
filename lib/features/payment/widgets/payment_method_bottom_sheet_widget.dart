@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/payment/controllers/payment_controller.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
@@ -19,49 +20,48 @@ class PaymentMethodBottomSheetWidget extends StatefulWidget {
 class _PaymentMethodBottomSheetWidgetState extends State<PaymentMethodBottomSheetWidget> {
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Container(
-      padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall, left: Dimensions.paddingSizeDefault, right: Dimensions.paddingSizeDefault),
+      padding: const EdgeInsets.only(top: 10, left: 20, right: 20),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: t.card,
         borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(Dimensions.radiusExtraLarge),
-          topRight: Radius.circular(Dimensions.radiusExtraLarge),
+          topLeft: Radius.circular(24),
+          topRight: Radius.circular(24),
         ),
       ),
       child: GetBuilder<PaymentController>(builder: (paymentController) {
         return Column(mainAxisSize: MainAxisSize.min, children: [
 
           Container(
-            height: 5, width: 50,
+            height: 4, width: 40,
             decoration: BoxDecoration(
-              color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+              color: t.neutralTileBorder,
+              borderRadius: BorderRadius.circular(4),
             ),
           ),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
+          const SizedBox(height: 16),
 
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-            Align(alignment: Alignment.center, child: Text('payment_method'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge))),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
+            Align(alignment: Alignment.center, child: Text('payment_method'.tr, textAlign: TextAlign.center, style: robotoBold.copyWith(fontSize: 19, color: t.text))),
+            const SizedBox(height: 14),
 
-            Row(children: [
-
-              Text('pay_via_online'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault)),
-
-              Flexible(
-                child: Text(
-                  '(${'faster_and_secure_way_to_pay_bill'.tr})',
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: 'pay_via_online'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: t.text)),
+                TextSpan(
+                  text: '  (${'faster_and_secure_way_to_pay_bill'.tr})',
+                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: t.textMuted),
                 ),
-              ),
-
-            ]),
+              ]),
+              maxLines: 3, overflow: TextOverflow.ellipsis,
+            ),
 
           ]),
 
-          const SizedBox(height: Dimensions.paddingSizeDefault),
+          const SizedBox(height: 14),
 
           Flexible(
             child: SingleChildScrollView(
@@ -77,30 +77,32 @@ class _PaymentMethodBottomSheetWidgetState extends State<PaymentMethodBottomShee
                       paymentController.setPaymentIndex(1);
                       paymentController.changeDigitalPaymentName(Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWay!);
                     },
+                    borderRadius: BorderRadius.circular(16),
                     child: Container(
-                      margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
+                      margin: const EdgeInsets.only(bottom: 10),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.4)),
+                        color: isSelected ? t.tileBg : t.card,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: isSelected ? t.brand : t.neutralTileBorder, width: isSelected ? 1.5 : 1),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeLarge),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                       child: Row(children: [
                         Container(
-                          height: 20, width: 20,
+                          height: 22, width: 22,
                           decoration: BoxDecoration(
-                              shape: BoxShape.circle, color: isSelected ? Colors.green : Theme.of(context).cardColor,
-                              border: Border.all(color: Theme.of(context).disabledColor)
+                              shape: BoxShape.circle, color: isSelected ? t.brand : Colors.transparent,
+                              border: Border.all(color: isSelected ? t.brand : t.neutralTileBorder, width: 1.5)
                           ),
-                          child: Icon(Icons.check, color: Theme.of(context).cardColor, size: 16),
+                          child: isSelected ? const Icon(Icons.check_rounded, color: Colors.white, size: 15) : null,
                         ),
-                        const SizedBox(width: Dimensions.paddingSizeDefault),
+                        const SizedBox(width: 12),
 
-                        Text(
+                        Expanded(child: Text(
                           Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayTitle!,
-                          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),
-                        ),
-                        const Spacer(),
+                          maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: t.text),
+                        )),
+                        const SizedBox(width: 10),
 
                         CustomImageWidget(
                           height: 20, fit: BoxFit.contain,
@@ -117,9 +119,8 @@ class _PaymentMethodBottomSheetWidgetState extends State<PaymentMethodBottomShee
 
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
+              padding: const EdgeInsets.symmetric(vertical: 16),
               child: CustomButtonWidget(
-                radius: Dimensions.radiusDefault,
                 buttonText: 'select'.tr,
                 onPressed: () {
                   if(widget.isWalletPayment) {

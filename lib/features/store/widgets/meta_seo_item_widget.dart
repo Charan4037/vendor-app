@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/custom_tool_tip_widget.dart';
 import '../../../util/dimensions.dart';
 import '../../../util/styles.dart';
+import '../../menu/widgets/profile_tokens.dart';
 
 class MetaSeoItem extends StatelessWidget {
   final String title;
@@ -28,7 +29,7 @@ class MetaSeoItem extends StatelessWidget {
           ),
           const SizedBox(width: Dimensions.paddingSizeSmall),
 
-          Flexible(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge?.color))),
+          Flexible(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: ProfileTokens.of(context).text))),
           SizedBox(width: message != null ? Dimensions.paddingSizeSmall : 0),
 
           message != null ? CustomToolTip(

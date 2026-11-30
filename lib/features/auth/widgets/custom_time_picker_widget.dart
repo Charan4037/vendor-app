@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/features/address/controllers/address_controller.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
@@ -29,97 +29,78 @@ class CustomTimePickerWidget extends StatelessWidget {
     bool isService = addressController.moduleList != null && addressController.selectedModuleIndex != -1 &&
         addressController.moduleList![addressController.selectedModuleIndex!].moduleType == 'service';
 
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge)),
-      insetPadding: const EdgeInsets.all(30),
-      clipBehavior: Clip.antiAliasWithSaveLayer,
-      child: Container(
-        width: 500,
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+    final AppDialogColors c = AppDialogColors.of(context);
+    Widget columnLabel(String text) => Expanded(child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, textAlign: TextAlign.center, style: robotoMedium.copyWith(fontSize: 13.5, color: c.muted)),
+    ));
+
+    return AppDialogShell(
+      child: SingleChildScrollView(
         child: GetBuilder<AuthController>(builder: (authController) {
 
           return Column(mainAxisSize: MainAxisSize.min, children: [
 
             Text(
               isService ? 'estimated_service_time'.tr : (isRental ? 'estimated_pickup_time_time'.tr : 'estimated_delivery_time'.tr),
-              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
+              textAlign: TextAlign.center,
+              style: robotoBold.copyWith(fontSize: 19, height: 1.25, color: c.text),
             ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
+            const SizedBox(height: 8),
 
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-              child: Text(
-                (isService ? 'this_service_will_be_shown_in_the_user_app_website' : 'this_item_will_be_shown_in_the_user_app_website').tr,
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge,color: Theme.of(context).disabledColor),
-                textAlign: TextAlign.center,
-              ),
+            Text(
+              (isService ? 'this_service_will_be_shown_in_the_user_app_website' : 'this_item_will_be_shown_in_the_user_app_website').tr,
+              style: robotoRegular.copyWith(fontSize: 14, height: 1.4, color: c.muted),
+              textAlign: TextAlign.center,
             ),
-            const SizedBox(height: Dimensions.paddingSizeLarge),
+            const SizedBox(height: 20),
 
-            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-
-              SizedBox(
-                width: 70,
-                child: Text(
-                  'minimum'.tr,
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge,color: Theme.of(context).disabledColor),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              const SizedBox(),
-
-              SizedBox(
-                width: 75,
-                child: Text(
-                  'maximum'.tr,
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge,color: Theme.of(context).disabledColor),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-
-              SizedBox(
-                width: 70,
-                child: Text(
-                  'unit'.tr,
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge,color: Theme.of(context).disabledColor),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-
+            Row(children: [
+              columnLabel('minimum'.tr),
+              const SizedBox(width: 14),
+              columnLabel('maximum'.tr),
+              const SizedBox(width: 10),
+              columnLabel('unit'.tr),
             ]),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
+            const SizedBox(height: 8),
 
-            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            Row(children: [
 
-              MinMaxTimePickerWidget(
+              Expanded(child: MinMaxTimePickerWidget(
                 times: time, onChanged: (int index)=> authController.minTimeChange(time[index]),
                 initialPosition: 10,
-              ),
+              )),
 
-              const Text(':', style: robotoBold),
+              SizedBox(width: 14, child: Center(child: Text(':', style: robotoBold.copyWith(color: c.text)))),
 
-              MinMaxTimePickerWidget(
+              Expanded(child: MinMaxTimePickerWidget(
                 times: time, onChanged: (int index)=> authController.maxTimeChange(time[index]),
                 initialPosition: 10,
-              ),
+              )),
+              const SizedBox(width: 10),
 
-              MinMaxTimePickerWidget(
+              Expanded(child: MinMaxTimePickerWidget(
                 times: unit, onChanged: (int index) => authController.timeUnitChange(unit[index]),
                 initialPosition: 1,
-              ),
+              )),
 
             ]),
 
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeLarge),
-              child: Text(
-                '${authController.storeMinTime} - ${authController.storeMaxTime} ${authController.storeTimeUnit}',
-                style: robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge),
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.line)),
+                child: Text(
+                  '${authController.storeMinTime} - ${authController.storeMaxTime} ${authController.storeTimeUnit}',
+                  textAlign: TextAlign.center,
+                  style: robotoBold.copyWith(fontSize: 18, color: c.green),
+                ),
               ),
             ),
 
             CustomButtonWidget(
-              width: 200,
               buttonText: 'save'.tr,
               onPressed: (){
                 int? min;

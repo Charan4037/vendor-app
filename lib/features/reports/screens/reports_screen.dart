@@ -1,53 +1,54 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/reports/widgets/report_card_widget.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/images.dart';
 
 class ReportsScreen extends StatelessWidget {
   const ReportsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(title: 'reports'.tr),
 
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-        child: GetBuilder<ProfileController>(builder: (profileController) {
-          return Column(children: [
+      body: GetBuilder<ProfileController>(builder: (profileController) {
+        final bool canSeeEarnings = profileController.modulePermission!.expenseReport!;
+        final bool canSeeTax = profileController.modulePermission!.vatReport!;
 
-            profileController.modulePermission!.expenseReport! ? ReportCardWidget(
-              title: 'earning_report'.tr,
-              subtitle: 'revenue_overview'.tr,
-              image: Images.expense,
-              onTap: () {
-                Get.toNamed(RouteHelper.getEarningRoute());
-              },
-            ) : const SizedBox(),
-            SizedBox(height: profileController.modulePermission!.expenseReport! ? Dimensions.paddingSizeDefault : 0),
+        final List<Widget> cards = [
+          if(canSeeEarnings) ReportCardWidget(
+            title: 'earning_report'.tr, subtitle: 'revenue_overview'.tr,
+            icon: Icons.trending_up_rounded, tone: ReportTone.green,
+            onTap: () => Get.toNamed(RouteHelper.getEarningRoute()),
+          ),
+          if(canSeeEarnings) ReportCardWidget(
+            title: 'expense_report'.tr, subtitle: 'view_and_track_your_business_expenses_in_detail'.tr,
+            icon: Icons.receipt_long_rounded, tone: ReportTone.amber,
+            onTap: () => Get.toNamed(RouteHelper.getExpenseRoute()),
+          ),
+          if(canSeeTax) ReportCardWidget(
+            title: 'tax_report'.tr, subtitle: 'view_detailed_tax_calculations_and_payment_records'.tr,
+            icon: Icons.percent_rounded, tone: ReportTone.blue,
+            onTap: () => Get.toNamed(RouteHelper.getTaxReportRoute()),
+          ),
+        ];
 
-            profileController.modulePermission!.expenseReport! ? ReportCardWidget(
-              title: 'expense_report'.tr,
-              subtitle: 'view_and_track_your_business_expenses_in_detail'.tr,
-              image: Images.expense,
-              onTap: () => Get.toNamed(RouteHelper.getExpenseRoute()),
-            ) : const SizedBox(),
-            SizedBox(height: profileController.modulePermission!.expenseReport! ? Dimensions.paddingSizeDefault : 0),
-
-            profileController.modulePermission!.vatReport! ? ReportCardWidget(
-              title: 'tax_report'.tr,
-              subtitle: 'view_detailed_tax_calculations_and_payment_records'.tr,
-              image: Images.taxReportIcon,
-              onTap: () => Get.toNamed(RouteHelper.getTaxReportRoute()),
-            ) : const SizedBox(),
-
-          ]);
-        }),
-      ),
+        return Center(child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView.separated(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+            itemCount: cards.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 14),
+            itemBuilder: (context, index) => cards[index],
+          ),
+        ));
+      }),
     );
   }
 }

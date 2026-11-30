@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sixam_mart_store/features/chat/domain/models/conversation_model.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/chat/domain/models/message_model.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
@@ -48,7 +49,7 @@ class MessageBubbleWidget extends StatelessWidget {
   }
 
   BorderRadius getBorderRadius(bool isReply) {
-    const double radius = Dimensions.radiusDefault;
+    const double radius = 18;
     
     if (isReply) {
       if (isFirstInGroup && isLastInGroup) {
@@ -117,13 +118,14 @@ class MessageBubbleWidget extends StatelessWidget {
   }
 
   Widget _getFileIcon(String fileType, BuildContext context, {double size = 40}) {
+    final Color color = ProfileTokens.of(context).brandDark;
     switch (fileType) {
       case 'pdf':
-        return Icon(Icons.picture_as_pdf, size: size, color: Theme.of(context).hintColor);
+        return Icon(Icons.picture_as_pdf_rounded, size: size, color: color);
       case 'video':
-        return Icon(Icons.videocam, size: size, color: Theme.of(context).hintColor);
+        return Icon(Icons.videocam_rounded, size: size, color: color);
       case 'file':
-        return Icon(Icons.insert_drive_file, size: size, color: Theme.of(context).hintColor);
+        return Icon(Icons.insert_drive_file_rounded, size: size, color: color);
       default:
         return const SizedBox.shrink();
     }
@@ -138,6 +140,7 @@ class MessageBubbleWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     bool isReply = message.senderId == user!.id;
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return (isReply) ? Column(
       children: [
@@ -155,16 +158,16 @@ class MessageBubbleWidget extends StatelessWidget {
               // Show avatar only for last message in group
               if (showAvatar)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(20.0),
+                  borderRadius: BorderRadius.circular(18.0),
                   child: CustomImageWidget(
                     fit: BoxFit.cover,
-                    width: 40,
-                    height: 40,
+                    width: 36,
+                    height: 36,
                     image: '${user!.imageFullUrl}',
                   ),
                 )
               else
-                const SizedBox(width: 40),
+                const SizedBox(width: 36),
               const SizedBox(width: 10),
               Flexible(
                 child: Column(
@@ -174,11 +177,13 @@ class MessageBubbleWidget extends StatelessWidget {
                     if (message.message != null)
                       Container(
                         decoration: BoxDecoration(
-                          color: Theme.of(context).secondaryHeaderColor.withValues(alpha: 0.2),
+                          color: t.card,
                           borderRadius: getBorderRadius(true),
+                          border: Border.all(color: t.cardBorder),
+                          boxShadow: t.cardShadow,
                         ),
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                        child: Text(message.message ?? ''),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        child: Text(message.message ?? '', style: robotoRegular.copyWith(fontSize: 14.5, height: 1.4, color: t.text)),
                       ),
                     if (message.message != null && message.filesFullUrl != null)
                       const SizedBox(height: 8.0),
@@ -226,7 +231,7 @@ class MessageBubbleWidget extends StatelessWidget {
                                           : Container(
                                               height: 100,
                                               width: 100,
-                                              color: Theme.of(context).secondaryHeaderColor.withValues(alpha: 0.2),
+                                              color: t.neutralTileBg,
                                               child: Column(
                                                 mainAxisAlignment: MainAxisAlignment.center,
                                                 children: [
@@ -262,8 +267,8 @@ class MessageBubbleWidget extends StatelessWidget {
               child: Text(
                 DateConverterHelper.localDateToIsoStringAMPM(DateTime.parse(message.createdAt!)),
                 style: robotoRegular.copyWith(
-                  color: Theme.of(context).hintColor,
-                  fontSize: Dimensions.fontSizeSmall,
+                  color: t.textMuted,
+                  fontSize: 12,
                 ),
               ),
           ),
@@ -291,11 +296,12 @@ class MessageBubbleWidget extends StatelessWidget {
                     if (message.message != null && message.message!.isNotEmpty)
                       Container(
                         decoration: BoxDecoration(
-                          color: Theme.of(context).primaryColor.withValues(alpha: 0.5),
+                          color: t.tileBg,
                           borderRadius: getBorderRadius(false),
+                          border: Border.all(color: t.tileBorder),
                         ),
-                        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                        child: Text(message.message ?? ''),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        child: Text(message.message ?? '', style: robotoRegular.copyWith(fontSize: 14.5, height: 1.4, color: t.text)),
                       ),
                     if (message.filesFullUrl != null)
                       Directionality(
@@ -349,7 +355,7 @@ class MessageBubbleWidget extends StatelessWidget {
                                             : Container(
                                                 height: 100,
                                                 width: 100,
-                                                color: Theme.of(context).cardColor,
+                                                color: t.neutralTileBg,
                                                 child: Column(
                                                   mainAxisAlignment: MainAxisAlignment.center,
                                                   children: [
@@ -359,7 +365,7 @@ class MessageBubbleWidget extends StatelessWidget {
                                                       fileType.toUpperCase(),
                                                       style: robotoRegular.copyWith(
                                                         fontSize: 10,
-                                                        color: Theme.of(context).hintColor,
+                                                        color: t.textMuted,
                                                       ),
                                                     ),
                                                   ],
@@ -379,16 +385,16 @@ class MessageBubbleWidget extends StatelessWidget {
               // Show avatar only for last message in group
               if (showAvatar)
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(20.0),
+                  borderRadius: BorderRadius.circular(18.0),
                   child: CustomImageWidget(
                     fit: BoxFit.cover,
-                    width: 40,
-                    height: 40,
+                    width: 36,
+                    height: 36,
                     image: '${sender!.imageFullUrl}',
                   ),
                 )
               else
-                const SizedBox(width: 40),
+                const SizedBox(width: 36),
             ],
           ),
         ),
@@ -404,15 +410,15 @@ class MessageBubbleWidget extends StatelessWidget {
                     message.isSeen == 1 ? Icons.done_all : Icons.check,
                     size: 12,
                     color: message.isSeen == 1
-                        ? Theme.of(context).primaryColor
-                        : Theme.of(context).disabledColor,
+                        ? t.brand
+                        : t.textMuted,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     DateConverterHelper.localDateToIsoStringAMPM(DateTime.parse(message.createdAt!)),
                     style: robotoRegular.copyWith(
-                      color: Theme.of(context).hintColor,
-                      fontSize: Dimensions.fontSizeSmall,
+                      color: t.textMuted,
+                      fontSize: 12,
                     ),
                   ),
                 ],

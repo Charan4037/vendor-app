@@ -45,7 +45,10 @@ class AuthRepository implements AuthRepositoryInterface {
       FirebaseMessaging.instance.subscribeToTopic(sharedPreferences.getString(AppConstants.zoneTopic)!);
       FirebaseMessaging.instance.subscribeToTopic(AppConstants.maintenanceModeTopic);
     }
-    return await apiClient.postData(AppConstants.tokenUri, {"_method": "put", "token": getUserToken(), "fcm_token": deviceToken}, handleError: false);
+    final Response response = await apiClient.postData(AppConstants.tokenUri, {"_method": "put", "token": getUserToken(), "fcm_token": deviceToken}, handleError: false);
+    /// The answer is not shown to the seller (the call is silent), so a refusal by the server would go unnoticed. Say it in the log.
+    debugPrint('FCM token registration: status ${response.statusCode} ${response.statusText ?? ''}');
+    return response;
   }
 
   Future<String?> _saveDeviceToken() async {

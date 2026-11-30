@@ -7,7 +7,7 @@ class _CategoryListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
 
     if (storeController.categoryNameList != null) {
       return ListView.builder(
@@ -15,34 +15,29 @@ class _CategoryListWidget extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         itemCount: storeController.categoryNameList!.length,
         itemBuilder: (context, index) {
-          return InkWell(
-            onTap: () => storeController.setCategory(index: index, foodType: 'all'),
-            splashColor: Colors.transparent,
-            highlightColor: Colors.transparent,
-            child: Row(children: [
-              Container(
-                margin: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Dimensions.paddingSizeDefault,
-                  vertical: Dimensions.paddingSizeExtraSmall,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge),
-                  color: index == storeController.categoryIndex
-                      ? theme.primaryColor
-                      : theme.hintColor.withValues(alpha: 0.1),
-                ),
-                child: Text(index == 0 ? 'all'.tr : storeController.categoryNameList![index],
-                  style: robotoRegular.copyWith(
-                    fontSize: Dimensions.fontSizeSmall,
-                    color: index == storeController.categoryIndex
-                        ? theme.cardColor
-                        : theme.textTheme.bodyLarge?.color,
-                    fontWeight: index == storeController.categoryIndex ? FontWeight.w700 : FontWeight.w400,
+          final bool selected = index == storeController.categoryIndex;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => storeController.setCategory(index: index, foodType: 'all'),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    color: selected ? t.brand : t.card,
+                    border: Border.all(color: selected ? t.brand : t.cardBorder),
+                  ),
+                  child: Text(index == 0 ? 'all'.tr : storeController.categoryNameList![index],
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: (selected ? robotoBold : robotoMedium).copyWith(fontSize: 13.5, color: selected ? Colors.white : t.textSecondary),
                   ),
                 ),
               ),
-            ]),
+            ),
           );
         },
       );
@@ -52,15 +47,12 @@ class _CategoryListWidget extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       itemCount: 5,
       itemBuilder: (_, _) => Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Dimensions.paddingSizeSmall,
-          vertical: Dimensions.paddingSizeExtraSmall,
-        ),
-        margin: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
+        width: 70,
+        margin: const EdgeInsets.only(right: 8),
         decoration: BoxDecoration(
-          borderRadius:
-          BorderRadius.circular(Dimensions.radiusSmall + 2),
-          color: theme.hintColor.withValues(alpha: 0.2),
+          borderRadius: BorderRadius.circular(20),
+          color: t.neutralTileBg,
+          border: Border.all(color: t.neutralTileBorder),
         ),
       ),
     );

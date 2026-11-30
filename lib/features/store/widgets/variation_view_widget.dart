@@ -1,10 +1,11 @@
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
+import 'package:sixam_mart_store/features/store/widgets/detail_section_widgets.dart';
+import 'package:sixam_mart_store/features/store/widgets/information_text_widget.dart';
 import 'package:sixam_mart_store/helper/price_converter_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+/// The simple variations of an item as one card: type on the left, price (and stock) on the right.
 class VariationView extends StatelessWidget {
   final Item item;
   final bool? stock;
@@ -12,46 +13,15 @@ class VariationView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(children: [
-      (item.variations != null && item.variations!.isNotEmpty) ? Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-          color: Theme.of(context).cardColor,
-          boxShadow: [BoxShadow(color: Theme.of(context).disabledColor.withValues(alpha: 0.3), blurRadius: 10)],
-        ),
-        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-          Text('variations'.tr, style: robotoMedium),
-          const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-          ListView.builder(
-            itemCount: item.variations!.length,
-            physics: const NeverScrollableScrollPhysics(),
-            shrinkWrap: true,
-            padding: EdgeInsets.zero,
-            itemBuilder: (context, index) {
-              return Row(children: [
-
-                Text('${item.variations![index].type!}:', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                Text(
-                  PriceConverterHelper.convertPrice(item.variations![index].price),
-                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
-                ),
-                SizedBox(width: stock! ? Dimensions.paddingSizeExtraSmall : 0),
-                stock! ? Text(
-                  '(${item.variations![index].stock})',
-                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
-                ) : const SizedBox(),
-
-              ]);
-            },
+    return (item.variations != null && item.variations!.isNotEmpty) ? DetailSectionCard(
+      title: 'variations'.tr,
+      children: [
+        for(int index = 0; index < item.variations!.length; index++)
+          InformationTextWidget(
+            title: item.variations![index].type!,
+            value: '${PriceConverterHelper.convertPrice(item.variations![index].price)}${stock! ? ' (${item.variations![index].stock})' : ''}',
           ),
-        ]),
-      ) : const SizedBox(),
-
-      SizedBox(height: (item.variations != null && item.variations!.isNotEmpty) ? Dimensions.paddingSizeLarge : 0),
-    ]);
+      ],
+    ) : const SizedBox();
   }
 }

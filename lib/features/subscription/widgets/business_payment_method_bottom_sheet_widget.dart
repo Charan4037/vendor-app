@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
+import 'package:sixam_mart_store/features/auth/widgets/flow_widgets.dart';
 import 'package:sixam_mart_store/features/business/controllers/business_controller.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
 class BusinessPaymentMethodBottomSheetWidget extends StatefulWidget {
@@ -18,112 +18,82 @@ class _PaymentMethodBottomSheetState extends State<BusinessPaymentMethodBottomSh
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
 
-    return SizedBox(
-      width: 550,
-      child: GetBuilder<BusinessController>(builder: (businessController) {
-        return Container(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusLarge)),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge, vertical: Dimensions.paddingSizeLarge),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 550, maxHeight: MediaQuery.of(context).size.height * 0.9),
+        child: GetBuilder<BusinessController>(builder: (businessController) {
+          return FlowSheet(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
 
-            Align(
-              alignment: Alignment.center,
-              child: Container(
-                height: 4, width: 35,
-                margin: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
-                decoration: BoxDecoration(color: Theme.of(context).disabledColor, borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
 
-            const SizedBox(height: Dimensions.paddingSizeLarge),
+                      Align(alignment: Alignment.center, child: Text('payment_method'.tr, textAlign: TextAlign.center, style: robotoBold.copyWith(fontSize: 20, color: t.text))),
+                      const SizedBox(height: 18),
 
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-
-                    Align(alignment: Alignment.center, child: Text('payment_method'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge))),
-                    const SizedBox(height: Dimensions.paddingSizeLarge),
-
-                    Row(children: [
-                      Text('pay_via_online'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault)),
+                      Text('pay_via_online'.tr, style: robotoBold.copyWith(fontSize: 16, color: t.text)),
+                      const SizedBox(height: 2),
                       Text(
                         'faster_and_secure_way_to_pay_bill'.tr,
-                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
+                        style: robotoRegular.copyWith(fontSize: 13.5, height: 1.35, color: t.textMuted),
                       ),
-                    ]),
-                    const SizedBox(height: Dimensions.paddingSizeLarge),
+                      const SizedBox(height: 12),
 
-                    ListView.builder(
-                        itemCount: Get.find<SplashController>().configModel!.activePaymentMethodList!.length,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: EdgeInsets.zero,
-                        itemBuilder: (context, index){
-                          bool isSelected = businessController.paymentIndex == 1 && Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWay! == businessController.digitalPaymentName;
+                      ListView.builder(
+                          itemCount: Get.find<SplashController>().configModel!.activePaymentMethodList!.length,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          padding: EdgeInsets.zero,
+                          itemBuilder: (context, index){
+                            bool isSelected = businessController.paymentIndex == 1 && Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWay! == businessController.digitalPaymentName;
 
-                          return InkWell(
-                            onTap: (){
-                              businessController.setPaymentIndex(1);
-                              businessController.changeDigitalPaymentName(Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWay!);
-                            },
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: isSelected ? Theme.of(context).primaryColor.withValues(alpha: 0.05) : Colors.transparent,
-                                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                border: Border.all(color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).disabledColor, width: 0.3),
-                              ),
-                              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeLarge),
-                              margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-                              child: Row(children: [
-                                Container(
-                                  height: 20, width: 20,
-                                  decoration: BoxDecoration(
-                                      shape: BoxShape.circle, color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).cardColor,
-                                      border: Border.all(color: Theme.of(context).disabledColor)
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: FlowChoiceTile(
+                                selected: isSelected,
+                                onTap: (){
+                                  businessController.setPaymentIndex(1);
+                                  businessController.changeDigitalPaymentName(Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWay!);
+                                },
+                                child: Row(children: [
+                                  CustomImageWidget(
+                                    height: 24, width: 40, fit: BoxFit.contain,
+                                    image: '${Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayImageFullUrl}',
                                   ),
-                                  child: Icon(Icons.check, color: Theme.of(context).cardColor, size: 16),
-                                ),
-                                const SizedBox(width: Dimensions.paddingSizeDefault),
+                                  const SizedBox(width: 10),
 
-                                CustomImageWidget(
-                                  height: 20, fit: BoxFit.contain,
-                                  image: '${Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayImageFullUrl}',
-                                ),
-                                const SizedBox(width: Dimensions.paddingSizeSmall),
+                                  Expanded(child: Text(
+                                    Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayTitle ?? '',
+                                    maxLines: 2, overflow: TextOverflow.ellipsis,
+                                    style: robotoMedium.copyWith(fontSize: 15, height: 1.25, color: isSelected ? t.brandDark : t.text),
+                                  )),
+                                ]),
+                              ),
+                            );
+                          }),
 
-                                Text(
-                                  Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayTitle ?? '',
-                                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),
-                                ),
-                              ]),
-                            ),
-                          );
-                        }),
-
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
 
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                child: CustomButtonWidget(
-                  buttonText: 'select'.tr,
+              FlowActionBar(
+                child: FlowButton(
+                  label: 'select'.tr,
                   onPressed: () => Get.back(),
                 ),
               ),
-            ),
-          ]),
-        );
-      }),
+            ]),
+          );
+        }),
+      ),
     );
   }
 }

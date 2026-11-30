@@ -19,7 +19,7 @@ class OrdersTabSwitch extends StatelessWidget {
 
     return Container(
       height: 52, padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(18), border: Border.all(color: t.neutralTileBorder)),
+      decoration: BoxDecoration(color: t.segmentTrack, borderRadius: BorderRadius.circular(18)),
       child: Stack(children: [
 
         /// the chip under the chosen label
@@ -30,8 +30,8 @@ class OrdersTabSwitch extends StatelessWidget {
             widthFactor: 1 / n, heightFactor: 1,
             child: Container(
               decoration: BoxDecoration(
-                color: t.card, borderRadius: BorderRadius.circular(14),
-                boxShadow: t.dark ? null : const [BoxShadow(color: Color(0x1A14201A), blurRadius: 6, offset: Offset(0, 2))],
+                color: t.brand, borderRadius: BorderRadius.circular(14),
+                boxShadow: t.segmentChipShadow,
               ),
             ),
           ),
@@ -63,7 +63,7 @@ class _TabLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ProfileTokens t = ProfileTokens.of(context);
-    final Color color = isSelected ? t.brand : t.textMuted;
+    final Color color = isSelected ? Colors.white : t.textSecondary;
 
     return Center(child: Row(mainAxisSize: MainAxisSize.min, children: [
       Flexible(child: AnimatedDefaultTextStyle(
@@ -84,8 +84,8 @@ class _TabLabel extends StatelessWidget {
           height: 22, constraints: const BoxConstraints(minWidth: 22),
           padding: const EdgeInsets.symmetric(horizontal: 6),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: isSelected ? t.brand : t.textMuted.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(11)),
-          child: Text('$running', style: robotoBold.copyWith(fontSize: 12, height: 1.1, color: isSelected ? Colors.white : t.textMuted)),
+          decoration: BoxDecoration(color: isSelected ? Colors.white : t.textMuted.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(11)),
+          child: Text('$running', style: robotoBold.copyWith(fontSize: 12, height: 1.1, color: isSelected ? t.brandDark : t.textSecondary)),
         );
       }),
     ]));

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
+/// The password rules under a password field, as small pills: green with a tick once a rule is met, soft red with a cross until then.
 class PassViewWidget extends StatelessWidget {
   const PassViewWidget({super.key});
 
@@ -11,30 +12,36 @@ class PassViewWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<AuthController>(builder: (authController) {
       return Padding(
-        padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-        child: Wrap(children: [
+        padding: const EdgeInsets.only(top: 10),
+        child: Wrap(spacing: 6, runSpacing: 6, children: [
 
-          view('8_or_more_character'.tr, authController.lengthCheck),
+          view(context, '8_or_more_character'.tr, authController.lengthCheck),
 
-          view('1_number'.tr, authController.numberCheck),
+          view(context, '1_number'.tr, authController.numberCheck),
 
-          view('1_upper_case'.tr, authController.uppercaseCheck),
+          view(context, '1_upper_case'.tr, authController.uppercaseCheck),
 
-          view('1_lower_case'.tr, authController.lowercaseCheck),
+          view(context, '1_lower_case'.tr, authController.lowercaseCheck),
 
-          view('1_special_character'.tr, authController.spatialCheck),
+          view(context, '1_special_character'.tr, authController.spatialCheck),
 
         ]),
       );
     });
   }
 
-  Widget view(String title, bool done){
-    return Padding(
-      padding: const EdgeInsets.only(right: Dimensions.paddingSizeExtraSmall),
+  Widget view(BuildContext context, String title, bool done) {
+    final ProfileTokens t = ProfileTokens.of(context);
+    final Color fg = done ? t.brandDark : t.danger;
+    final Color bg = done ? t.tileBg : t.danger.withValues(alpha: t.dark ? 0.16 : 0.08);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(done ? Icons.check : Icons.clear, color: done ? Colors.green : Colors.red, size: 12),
-        Text(title, style: robotoRegular.copyWith(color: done ? Colors.green : Colors.red, fontSize: 12))
+        Icon(done ? Icons.check_rounded : Icons.close_rounded, color: fg, size: 14),
+        const SizedBox(width: 3),
+        Flexible(child: Text(title, style: robotoMedium.copyWith(color: fg, fontSize: 12))),
       ]),
     );
   }

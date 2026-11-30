@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
 
 class ImageDialogWidget extends StatelessWidget {
@@ -8,8 +8,11 @@ class ImageDialogWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(10.0))),
+    final AppDialogColors c = AppDialogColors.of(context);
+
+    return AppDialogShell(
+      maxWidth: 520,
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -18,23 +21,21 @@ class ImageDialogWidget extends StatelessWidget {
             Align(
               alignment: Alignment.centerRight,
               child: IconButton(
-                icon: const Icon(Icons.close),
+                icon: Icon(Icons.close_rounded, color: c.muted),
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),
 
             Container(
-              margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: Theme.of(context).primaryColor.withValues(alpha: 0.20)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: c.surface, border: Border.all(color: c.line)),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(16),
                 child: CustomImageWidget(
                   image: imageUrl,
                   fit: BoxFit.contain, height: MediaQuery.of(context).size.width - 130, width: MediaQuery.of(context).size.width,
                 ),
               ),
             ),
-            const SizedBox(height: Dimensions.paddingSizeLarge),
 
           ],
         ),

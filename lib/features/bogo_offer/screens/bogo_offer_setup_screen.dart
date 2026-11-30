@@ -7,6 +7,8 @@ import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/readmore_widget.dart';
 import 'package:sixam_mart_store/features/bogo_offer/controllers/bogo_offer_controller.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/bogo_offer/domain/models/bogo_offer_model.dart';
 import 'package:sixam_mart_store/features/bogo_offer/widgets/leave_bogo_offer_confirmation_bottom_sheet.dart';
 import 'package:sixam_mart_store/features/bogo_offer/widgets/offer_not_visible_bottom_sheet.dart';
@@ -303,7 +305,7 @@ class _BogoOfferSetupScreenState extends State<BogoOfferSetupScreen> {
         final String? status = _status;
 
         return Scaffold(
-          backgroundColor: Color.alphaBlend(theme.disabledColor.withValues(alpha: 0.1), theme.scaffoldBackgroundColor),
+          backgroundColor: ProfileTokens.of(context).page,
           appBar: status == null
               ? CustomAppBarWidget(title: 'bogo_offer'.tr, onTap: _onBack)
               : _StatusAppBarWidget(offerId: widget.offerId, status: status, onBackPressed: _onBack),
@@ -322,60 +324,61 @@ class _BogoOfferSetupScreenState extends State<BogoOfferSetupScreen> {
   }
 
   Widget _buildEditView(ThemeData theme, BogoOfferInfo? info) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 0, 2, 12),
+          child: Text('select_items_for_bogo_offer'.tr, style: robotoBold.copyWith(fontSize: 18, height: 1.25, color: t.text)),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-          Text('select_items_for_bogo_offer'.tr, style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
-          const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+        _ItemQuantitySection(
+          label: 'buy_item'.tr,
+          quantity: _buyQuantity,
+          hintSuffixKey: 'as_the_buy_quantity_for_this_bogo_offer',
+          selectItemKey: _buyItemKey,
+          allowRemoveSelection: true,
+          initialItems: (_isResubmitting || _isApprovingAdminRequest) ? (info?.buyItems ?? const []) : const [],
+          onChanged: _isApprovingAdminRequest ? () => setState(() {}) : null,
+        ),
+        const SizedBox(height: 14),
 
-          _ItemQuantitySection(
-            label: 'buy_item'.tr,
-            quantity: _buyQuantity,
-            hintSuffixKey: 'as_the_buy_quantity_for_this_bogo_offer',
-            selectItemKey: _buyItemKey,
-            allowRemoveSelection: true,
-            initialItems: (_isResubmitting || _isApprovingAdminRequest) ? (info?.buyItems ?? const []) : const [],
-            onChanged: _isApprovingAdminRequest ? () => setState(() {}) : null,
-          ),
-          const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+        _ItemQuantitySection(
+          label: 'get_item'.tr,
+          quantity: _getQuantity,
+          hintSuffixKey: 'as_the_buy_get_for_this_bogo_offer',
+          selectItemKey: _getItemKey,
+          allowRemoveSelection: true,
+          initialItems: (_isResubmitting || _isApprovingAdminRequest) ? (info?.getItems ?? const []) : const [],
+          onChanged: _isApprovingAdminRequest ? () => setState(() {}) : null,
+        ),
 
-          _ItemQuantitySection(
-            label: 'get_item'.tr,
-            quantity: _getQuantity,
-            hintSuffixKey: 'as_the_buy_get_for_this_bogo_offer',
-            selectItemKey: _getItemKey,
-            allowRemoveSelection: true,
-            initialItems: (_isResubmitting || _isApprovingAdminRequest) ? (info?.getItems ?? const []) : const [],
-            onChanged: _isApprovingAdminRequest ? () => setState(() {}) : null,
-          ),
-
-        ]),
-      ),
+      ]),
     );
   }
 
 
   Widget _buildActionBar(ThemeData theme, {Widget? left, required Widget right}) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        boxShadow: [BoxShadow(color: theme.shadowColor, spreadRadius: 0, blurRadius: 5)],
+      decoration: BoxDecoration(color: t.card, border: Border(top: BorderSide(color: t.cardBorder))),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            if(left != null) ...[
+              Expanded(child: left),
+              const SizedBox(width: 12),
+            ],
+            Expanded(child: right),
+          ]),
+        ),
       ),
-      child: Row(children: [
-        if(left != null) ...[
-          Expanded(child: left),
-          const SizedBox(width: Dimensions.paddingSizeSmall),
-        ],
-        Expanded(child: right),
-      ]),
     );
   }
 
@@ -462,8 +465,8 @@ class _BogoOfferSetupScreenState extends State<BogoOfferSetupScreen> {
       return _buildActionBar(theme,
         left: CustomButtonWidget(
           buttonText: 'reject'.tr,
-          color: theme.disabledColor.withValues(alpha: 0.2),
-          textColor: theme.textTheme.bodyLarge!.color,
+          color: ProfileTokens.of(context).neutralTileBg, textColor: ProfileTokens.of(context).text,
+          isBorder: true, borderColor: ProfileTokens.of(context).neutralTileBorder,
           // Both buttons share the controller's respond flag, so the approve-side
           // marker keeps this one from spinning along with it.
           isLoading: bogoOfferController.isRespondLoading && !_isApprovingRequest,
@@ -490,8 +493,8 @@ class _BogoOfferSetupScreenState extends State<BogoOfferSetupScreen> {
       return _buildActionBar(theme,
         left: CustomButtonWidget(
           buttonText: 'reset'.tr,
-          color: theme.disabledColor.withValues(alpha: 0.2),
-          textColor: theme.textTheme.bodyLarge!.color,
+          color: ProfileTokens.of(context).neutralTileBg, textColor: ProfileTokens.of(context).text,
+          isBorder: true, borderColor: ProfileTokens.of(context).neutralTileBorder,
           onPressed: _resetSelections,
         ),
         right: CustomButtonWidget(
@@ -508,8 +511,8 @@ class _BogoOfferSetupScreenState extends State<BogoOfferSetupScreen> {
       return _buildActionBar(theme,
         left: CustomButtonWidget(
           buttonText: 'reset'.tr,
-          color: theme.disabledColor.withValues(alpha: 0.2),
-          textColor: theme.textTheme.bodyLarge!.color,
+          color: ProfileTokens.of(context).neutralTileBg, textColor: ProfileTokens.of(context).text,
+          isBorder: true, borderColor: ProfileTokens.of(context).neutralTileBorder,
           onPressed: _resetSelections,
         ),
         right: CustomButtonWidget(

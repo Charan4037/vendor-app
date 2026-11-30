@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/features/store/domain/models/review_model.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
@@ -17,81 +17,135 @@ class ReviewCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+    final bool replyEnabled = Get.find<SplashController>().configModel!.storeReviewReply ?? false;
+
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-        boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.2), spreadRadius: 1, blurRadius: 10, offset: const Offset(0, 1))],
+        color: t.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: t.cardBorder),
+        boxShadow: t.cardShadow,
       ),
       child: Column(children: [
 
         Padding(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+          padding: const EdgeInsets.all(14),
           child: Row(children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              borderRadius: BorderRadius.circular(14),
               child: CustomImageWidget(
                 image: '${review.itemImageFullUrl}',
-                height: 60, width: 60, fit: BoxFit.cover,
+                height: 58, width: 58, fit: BoxFit.cover,
                 placeholder: Images.placeholder,
               ),
             ),
-            const SizedBox(width: Dimensions.paddingSizeDefault),
+            const SizedBox(width: 12),
 
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(review.itemName ?? '', style: robotoBold, overflow: TextOverflow.ellipsis, maxLines: 2),
-                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                RatingBarWidget(rating: (review.rating ?? 0).toDouble(), ratingCount: null, size: 15),
+                Text(review.itemName ?? '', style: robotoBold.copyWith(fontSize: 15, color: t.text), overflow: TextOverflow.ellipsis, maxLines: 2),
+                const SizedBox(height: 6),
+                RatingBarWidget(rating: (review.rating ?? 0).toDouble(), ratingCount: null, size: 16),
               ]),
             ),
-            const SizedBox(width: Dimensions.paddingSizeDefault),
 
-            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(review.reviewId != null ? "${'review_id'.tr} # ${review.reviewId}" : '', style: robotoBold),
-              Text(
-                DateConverterHelper.utcToDateTime(review.createdAt!),
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor)
-              ),
-            ]),
           ]),
         ),
 
-        Divider(height: 0, thickness: 1, color: Theme.of(context).disabledColor.withValues(alpha: 0.2)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Align(alignment: AlignmentDirectional.centerStart, child: Wrap(spacing: 8, runSpacing: 6, children: [
+            if(review.reviewId != null) _Pill(
+              text: "${'review_id'.tr} # ${review.reviewId}", background: t.tileBg, border: t.tileBorder, color: t.brandDark,
+            ),
+            _Pill(
+              text: DateConverterHelper.utcToDateTime(review.createdAt!), background: t.neutralTileBg, border: t.neutralTileBorder, color: t.textMuted,
+            ),
+          ])),
+        ),
 
         Padding(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Divider(height: 0, thickness: 1, color: t.divider),
+        ),
 
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('reviewer'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor)),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-              Text(review.customerName ?? '', style: robotoBold),
-            ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          child: Row(children: [
+
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('reviewer'.tr, style: robotoRegular.copyWith(fontSize: 12.5, color: t.textMuted)),
+              const SizedBox(height: 4),
+              Text(review.customerName ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 14.5, color: t.text)),
+            ])),
+            const SizedBox(width: 10),
 
             // Reply Button
-            Get.find<SplashController>().configModel!.storeReviewReply ?? false ? CustomButtonWidget(
-              onPressed: () => Get.toNamed(RouteHelper.getReviewReplyRoute(isGiveReply: review.reply != null ? false : true, review: review,  storeReviewReplyStatus: Get.find<SplashController>().configModel!.storeReviewReply!)),
-              width: 95, height: 40,
-              radius: 8,
-              fontWeight: FontWeight.w500,
-              fontSize: Dimensions.fontSizeDefault,
-              buttonText: review.reply != null ? 'view_reply'.tr : 'give_reply'.tr,
-              color: review.reply != null ? Theme.of(context).primaryColor.withValues(alpha: 0.1) : Theme.of(context).primaryColor,
-              isViewReply: review.reply != null,
-            ) : CustomButtonWidget(
-              onPressed: () => Get.toNamed(RouteHelper.getReviewReplyRoute(isGiveReply: review.reply != null ? false : true, review: review, storeReviewReplyStatus: Get.find<SplashController>().configModel!.storeReviewReply!)),
-              width: 95, height: 40,
-              radius: 8,
-              fontWeight: FontWeight.w500,
-              fontSize: Dimensions.fontSizeDefault,
-              buttonText: 'view'.tr,
-              color: Theme.of(context).primaryColor,
+            replyEnabled ? _ReplyButton(
+              onTap: () => Get.toNamed(RouteHelper.getReviewReplyRoute(isGiveReply: review.reply != null ? false : true, review: review,  storeReviewReplyStatus: Get.find<SplashController>().configModel!.storeReviewReply!)),
+              label: review.reply != null ? 'view_reply'.tr : 'give_reply'.tr,
+              soft: review.reply != null,
+            ) : _ReplyButton(
+              onTap: () => Get.toNamed(RouteHelper.getReviewReplyRoute(isGiveReply: review.reply != null ? false : true, review: review, storeReviewReplyStatus: Get.find<SplashController>().configModel!.storeReviewReply!)),
+              label: 'view'.tr,
+              soft: false,
             ),
           ]),
         ),
 
       ]),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  final String text;
+  final Color background;
+  final Color border;
+  final Color color;
+  const _Pill({required this.text, required this.background, required this.border, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(20), border: Border.all(color: border)),
+      child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 11.5, color: color)),
+    );
+  }
+}
+
+/// The small action on a review card: solid green to answer, soft green to look at an answer already given.
+class _ReplyButton extends StatelessWidget {
+  final VoidCallback onTap;
+  final String label;
+  final bool soft;
+  const _ReplyButton({required this.onTap, required this.label, required this.soft});
+
+  @override
+  Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+    final BorderRadius radius = BorderRadius.circular(12);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap, borderRadius: radius,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 42, minWidth: 96, maxWidth: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: soft ? t.tileBg : t.brand, borderRadius: radius,
+            border: soft ? Border.all(color: t.tileBorder) : null,
+          ),
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(
+            label, maxLines: 1,
+            style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: soft ? t.brandDark : Colors.white),
+          )),
+        ),
+      ),
     );
   }
 }

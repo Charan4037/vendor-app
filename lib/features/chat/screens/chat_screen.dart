@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart_store/features/chat/controllers/chat_controller.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/notification/domain/models/notification_body_model.dart';
 import 'package:sixam_mart_store/features/chat/domain/models/conversation_model.dart';
 import 'package:sixam_mart_store/helper/responsive_helper.dart';
@@ -46,6 +47,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return GetBuilder<ChatController>(builder: (chatController) {
       // String? baseUrl = '';
       // if(widget.notificationBody!.customerId != null || (widget.notificationBody!.conversationId != null && widget.notificationBody!.type == 'customer')) {
@@ -65,6 +68,7 @@ class _ChatScreenState extends State<ChatScreen> {
           }
         },
         child: Scaffold(
+          backgroundColor: t.page,
           appBar: AppBar(
             leading: IconButton(onPressed: () {
               if(widget.fromNotification){
@@ -73,28 +77,33 @@ class _ChatScreenState extends State<ChatScreen> {
                 Get.back();
               }
             },
-            icon: const Icon(Icons.arrow_back_ios_rounded)),
+            icon: Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: t.text)),
+            titleSpacing: 0,
             title: Row(
               children: [
                 ClipOval(child: chatController.messageModel?.conversation!.receiver!.imageFullUrl != null ? CustomImageWidget(
                   image: chatController.messageModel!.conversation!.receiver!.imageFullUrl ?? '',
                   fit: BoxFit.cover, height: 40, width: 40,
                 ) : const SizedBox()),
-                SizedBox(width: 6),
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const SizedBox(width: 10),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(
                     chatController.messageModel != null ? '${chatController.messageModel?.conversation!.receiver!.fName ?? ''}'
                     ' ${chatController.messageModel!.conversation!.receiver!.lName ?? ''}' : 'receiver_name'.tr,
-                      style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: robotoBold.copyWith(fontSize: 16.5, height: 1.2, color: t.text),
                   ),
                   chatController.messageModel?.conversation!.receiver!.phone != null ?  Text(
                     ' ${chatController.messageModel!.conversation!.receiver!.phone}',
-                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
-                  ) : SizedBox.shrink(),
-                ]),
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: robotoRegular.copyWith(fontSize: 12.5, color: t.textMuted),
+                  ) : const SizedBox.shrink(),
+                ])),
               ],
             ),
-            backgroundColor: Theme.of(context).cardColor,
+            backgroundColor: t.card,
+            surfaceTintColor: Colors.transparent,
+            shape: Border(bottom: BorderSide(color: t.cardBorder)),
             scrolledUnderElevation: 0,
             elevation: 0,
           ),
@@ -146,7 +155,8 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
 
                   (chatController.messageModel != null && (chatController.messageModel!.status! || chatController.messageModel!.messages!.isEmpty)) ?  Container(
-                    color: Theme.of(context).cardColor,
+                    decoration: BoxDecoration(color: t.card, border: Border(top: BorderSide(color: t.cardBorder))),
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                     child: Column(children: [
 
                       GetBuilder<ChatController>(builder: (chatController) {
@@ -161,9 +171,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                 child: Stack(children: [
 
                                   Container(width: 100, height: 100,
-                                    decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(20))),
+                                    decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: const BorderRadius.all(Radius.circular(16)), border: Border.all(color: t.cardBorder)),
                                     child: ClipRRect(
-                                      borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeDefault)),
+                                      borderRadius: const BorderRadius.all(Radius.circular(16)),
                                       child: ResponsiveHelper.isWeb() ? Image.network(
                                         chatController.chatImage![index].path, width: 100, height: 100, fit: BoxFit.cover,
                                       ) : Image.file(
@@ -172,17 +182,17 @@ class _ChatScreenState extends State<ChatScreen> {
                                     ),
                                   ),
 
-                                  Positioned(top:0, right:0,
+                                  Positioned(top:4, right:4,
                                     child: InkWell(
                                       onTap : () => chatController.removeImage(index),
                                       child: Container(
-                                        decoration: const BoxDecoration(
-                                            color: Colors.white,
-                                            borderRadius: BorderRadius.all(Radius.circular(Dimensions.paddingSizeDefault))
+                                        decoration: BoxDecoration(
+                                          color: t.card.withValues(alpha: 0.92),
+                                          borderRadius: const BorderRadius.all(Radius.circular(10)),
                                         ),
-                                        child: const Padding(
-                                          padding: EdgeInsets.all(4.0),
-                                          child: Icon(Icons.clear, color: Colors.red, size: 15),
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(5.0),
+                                          child: Icon(Icons.close_rounded, color: t.danger, size: 16),
                                         ),
                                       ),
                                     ),
@@ -194,35 +204,44 @@ class _ChatScreenState extends State<ChatScreen> {
                         ) : const SizedBox();
                       }),
 
-                      Row(children: [
+                      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                         InkWell(
+                          borderRadius: BorderRadius.circular(14),
                           onTap: () async {
                             Get.find<ChatController>().pickImage(false);
                           },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                            child: Image.asset(Images.image, width: 25, height: 25, color: Theme.of(context).hintColor),
+                          child: Container(
+                            height: 44, width: 44, alignment: Alignment.center,
+                            decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: t.tileBorder)),
+                            child: Image.asset(Images.image, width: 22, height: 22, color: t.brandDark),
                           ),
                         ),
-
-                        SizedBox(
-                          height: 25,
-                          child: VerticalDivider(width: 0, thickness: 1, color: Theme.of(context).hintColor),
-                        ),
-                        const SizedBox(width: Dimensions.paddingSizeDefault),
+                        const SizedBox(width: 8),
 
                         Expanded(
-                          child: TextField(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            decoration: BoxDecoration(
+                              color: t.neutralTileBg, borderRadius: BorderRadius.circular(22),
+                              border: Border.all(color: t.neutralTileBorder),
+                            ),
+                            child: TextField(
                             inputFormatters: [LengthLimitingTextInputFormatter(Dimensions.messageInputLength)],
                             controller: _inputMessageController,
                             textCapitalization: TextCapitalization.sentences,
-                            style: robotoRegular,
+                            style: robotoRegular.copyWith(color: t.text),
                             keyboardType: TextInputType.multiline,
-                            maxLines: null,
+                            minLines: 1,
+                            maxLines: 4,
                             decoration: InputDecoration(
                               border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                              isDense: true,
                               hintText: 'type_a_message'.tr,
-                              hintStyle: robotoRegular.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeLarge),
+                              hintStyle: robotoRegular.copyWith(color: t.textMuted, fontSize: Dimensions.fontSizeDefault),
                             ),
                             onSubmitted: (String newText) {
                               if(newText.trim().isNotEmpty && !Get.find<ChatController>().isSendButtonActive) {
@@ -238,11 +257,13 @@ class _ChatScreenState extends State<ChatScreen> {
                                 Get.find<ChatController>().toggleSendButtonActivity();
                               }
                             },
-                          ),
+                          )),
                         ),
+                        const SizedBox(width: 8),
 
                         GetBuilder<ChatController>(builder: (chatController) {
                             return !chatController.isLoading ? InkWell(
+                              borderRadius: BorderRadius.circular(22),
                               onTap: () async {
                                 if(chatController.isSendButtonActive) {
                                   if(chatController.chatImage!.length > 3){
@@ -264,19 +285,21 @@ class _ChatScreenState extends State<ChatScreen> {
                                   showCustomSnackBar('write_somethings'.tr);
                                 }
                               },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+                              child: Container(
+                                height: 44, width: 44, alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: chatController.isSendButtonActive ? t.brand : t.neutralTileBg,
+                                  border: chatController.isSendButtonActive ? null : Border.all(color: t.neutralTileBorder),
+                                ),
                                 child: Image.asset(
-                                  Images.send, width: 25, height: 25,
-                                  color: chatController.isSendButtonActive ? Theme.of(context).primaryColor : Theme.of(context).hintColor,
+                                  Images.send, width: 22, height: 22,
+                                  color: chatController.isSendButtonActive ? Colors.white : t.textMuted,
                                 ),
                               ),
-                            ) : const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                              child: SizedBox(
-                                width: 25, height: 25,
-                                child: CircularProgressIndicator(),
-                              ),
+                            ) : SizedBox(
+                              height: 44, width: 44,
+                              child: Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3, color: t.brand))),
                             ) ;
                         }),
 

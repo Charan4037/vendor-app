@@ -1,9 +1,8 @@
-import 'package:flutter/cupertino.dart';
-import 'package:sixam_mart_store/common/widgets/details_custom_card.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
+import 'package:sixam_mart_store/util/styles.dart';
 
+/// A rounded card row: soft icon tile, title (and a muted description) and either an on/off switch or the chosen language.
 class SwitchButtonWidget extends StatelessWidget {
   final IconData? icon;
   final String title;
@@ -15,60 +14,67 @@ class SwitchButtonWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap as void Function()?,
-      child: DetailsCustomCard(
-        padding: EdgeInsets.only(
-          left: Dimensions.paddingSizeDefault,
-          top: isButtonActive != null ? Dimensions.paddingSizeSmall : Dimensions.paddingSizeDefault,
-          bottom: isButtonActive != null ? Dimensions.paddingSizeSmall : Dimensions.paddingSizeDefault,
-        ),
-        child: Row(children: [
+    final ProfileTokens t = ProfileTokens.of(context);
+    final BorderRadius radius = BorderRadius.circular(18);
 
-          icon != null ? Icon(icon, size: 25) : const SizedBox(),
-          SizedBox(width: icon != null ? Dimensions.paddingSizeSmall : 0),
+    return Container(
+      decoration: BoxDecoration(color: t.card, borderRadius: radius, border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap as void Function()?,
+          borderRadius: radius,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(14, isButtonActive != null ? 10 : 14, 14, isButtonActive != null ? 10 : 14),
+            child: Row(children: [
 
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if(icon != null) ...[
+                Container(
+                  height: 40, width: 40,
+                  decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.tileBorder)),
+                  child: Icon(icon, size: 21, color: t.brandDark),
+                ),
+                const SizedBox(width: 12),
+              ],
 
-              Text(title, style: robotoRegular),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-              description != null ? Padding(
-                padding: const EdgeInsets.only(top: Dimensions.paddingSizeExtraSmall),
-                child: Text(description!, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor)),
-              ) : const SizedBox(),
+                  Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 15, color: t.text)),
+
+                  if(description != null) Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(description!, maxLines: 3, overflow: TextOverflow.ellipsis, style: robotoRegular.copyWith(fontSize: 12.5, height: 1.35, color: t.textMuted)),
+                  ),
+
+                ]),
+              ),
+
+              if(isButtonActive != null) ...[
+                const SizedBox(width: 8),
+                Switch(
+                  value: isButtonActive!,
+                  onChanged: (bool? value) => onTap(),
+                ),
+              ] else if(languageName != null) ...[
+                const SizedBox(width: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: t.neutralTileBg, borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: t.neutralTileBorder),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(languageName!, style: robotoMedium.copyWith(fontSize: 12.5, color: t.text)),
+                    const SizedBox(width: 6),
+                    Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: t.neutralIcon),
+                  ]),
+                ),
+              ],
 
             ]),
           ),
-
-          isButtonActive != null ? Transform.scale(
-            scale: 0.7,
-            child: CupertinoSwitch(
-              activeTrackColor: Theme.of(context).primaryColor,
-              inactiveTrackColor: Theme.of(context).hintColor.withValues(alpha: 0.5),
-              value: isButtonActive!,
-              onChanged: (bool? value) => onTap(),
-            ),
-          ) : languageName != null ? Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              border: Border.all(color: Theme.of(context).hintColor.withValues(alpha: 0.5)),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeExtraSmall),
-            margin: const EdgeInsets.only(right: Dimensions.paddingSizeLarge),
-            child: Row(
-              children: [
-                Text(languageName!, style: robotoRegular.copyWith(
-                  fontSize: Dimensions.fontSizeSmall,
-                )),
-                const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                Icon(Icons.keyboard_arrow_down, size: 15),
-              ],
-            ),
-          ) : const SizedBox(),
-
-        ]),
+        ),
       ),
     );
   }

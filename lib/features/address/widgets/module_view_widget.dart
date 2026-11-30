@@ -33,9 +33,9 @@ class ModuleViewWidget extends StatelessWidget {
 
         Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            borderRadius: BorderRadius.circular(14),
             color: Theme.of(context).cardColor,
-            border: Border.all(color: Theme.of(context).disabledColor, width: 0.3),
+            border: Border.all(color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFCBD3CE)),
           ),
           child: CustomDropdown<int>(
             onChange: (int? value, int index) {
@@ -71,7 +71,7 @@ class ModuleViewWidget extends StatelessWidget {
             child: RichText(text: TextSpan(
               children: [
                 TextSpan(text:'select_module'.tr, style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeDefault)),
-                TextSpan(text:' *'.tr, style: robotoRegular.copyWith(color: Colors.red, fontSize: Dimensions.fontSizeDefault)),
+                TextSpan(text:' *'.tr, style: robotoRegular.copyWith(color: Theme.of(context).colorScheme.error, fontSize: Dimensions.fontSizeDefault)),
               ],
             )),
           ),

@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
 import 'package:sixam_mart_store/features/business/domain/models/package_model.dart';
-import 'package:sixam_mart_store/features/business/widgets/curve_clipper_widget.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/features/subscription/controllers/subscription_controller.dart';
 import 'package:sixam_mart_store/features/subscription/domain/models/check_product_limit_model.dart';
 import 'package:sixam_mart_store/helper/price_converter_helper.dart';
 import 'package:sixam_mart_store/helper/responsive_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/auth/widgets/flow_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
@@ -25,6 +24,8 @@ class RenewSubscriptionPlanBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return GetBuilder<SubscriptionController>(builder: (subscriptionController) {
 
       double? price = Get.find<ProfileController>().profileModel?.subscriptionOtherData?.pendingBill != null ?
@@ -32,395 +33,249 @@ class RenewSubscriptionPlanBottomSheet extends StatelessWidget {
 
       bool businessIsCommission = subscriptionController.profileModel!.stores!.storeBusinessModel == 'commission';
 
-      return Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(Dimensions.radiusExtraLarge),
-            topRight: Radius.circular(Dimensions.radiusExtraLarge),
-          ),
-        ),
-        child: Column(children: [
-          Container(
-            margin: const EdgeInsets.only(top: Dimensions.paddingSizeLarge, bottom: Dimensions.paddingSizeDefault),
-            height: 5, width: 50,
-            decoration: BoxDecoration(
-              color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-            ),
-          ),
+      final bool walletSelected = subscriptionController.isSelect && subscriptionController.paymentIndex == 0;
 
-          Expanded(
+      return FlowSheet(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+
+          Flexible(
             child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-
-
-                Text(isRenew && (nonSubscription == false) ? 'renew_subscription_plan'.tr : (isRenew && nonSubscription) ? 'choose_subscription_plan'.tr : businessIsCommission ? 'shift_to_new_business_plan'.tr : 'shift_to_new_subscription_plan'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
-                const SizedBox(height: Dimensions.paddingSizeLarge),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
 
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                  child: Row(mainAxisAlignment: isRenew ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween, children: [
-
-                    isRenew ? const SizedBox() : Expanded(
-                      child: Stack(children: [
-
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          child: Container(
-                            height: 145,
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                              boxShadow:  const [BoxShadow(color: Colors.black12, spreadRadius: 1, blurRadius: 5)],
-                              border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.1)),
-                            ),
-                          ),
-                        ),
-
-                        const Positioned(
-                          top: 0, left: 23, right: 0,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.only(topRight: Radius.circular(Dimensions.radiusDefault)),
-                            child: CustomPaint(
-                              size: Size(183, 152),
-                              painter: RPSCustomPainter(
-                                color: Colors.grey,
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        Positioned(
-                          top: 20, left: 0, right: 0,
-                          child: Column(children: [
-
-                            Text(businessIsCommission ? 'commission_base_plan'.tr : activePackage?.packageName ?? '', style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Colors.cyan.shade700), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
-
-                            Divider(color: Theme.of(context).disabledColor.withValues(alpha: 0.2), indent: 40, endIndent: 40, thickness: 1),
-
-                            Text(
-                              businessIsCommission ? '${Get.find<SplashController>().configModel!.adminCommission}%' : PriceConverterHelper.convertPrice(activePackage?.price ?? 0),
-                              style: robotoBold.copyWith(fontSize: 25, color:  Colors.cyan.shade700),
-                            ),
-
-                            businessIsCommission ? const SizedBox() : Text('${activePackage?.validity} ' 'days'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor)),
-                            const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                          ]),
-                        ),
-
-                      ]),
-                    ),
-
-                    isRenew ? const SizedBox() : Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                      child: Image.asset(Images.changeIcon, height: 30, width: 30),
-                    ),
-
-                    isRenew ? Stack(children: [
-
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        child: Container(
-                          height: 145, width: 170,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).primaryColor,
-                            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                            boxShadow:  const [BoxShadow(color: Colors.black12, spreadRadius: 1, blurRadius: 5)],
-                          ),
-                        ),
-                      ),
-
-                      const Positioned(
-                        top: 0, left: 23, right: 0,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.only(topRight: Radius.circular(Dimensions.radiusDefault)),
-                          child: CustomPaint(
-                            size: Size(183, 152),
-                            painter: RPSCustomPainter(
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      Positioned(
-                        top: 20, left: 0, right: 0,
-                        child: Column(children: [
-
-                          Text(package.packageName ?? '', style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).cardColor), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
-
-                          Divider(color: Colors.white.withValues(alpha: 0.2), indent: 40, endIndent: 40, thickness: 1),
-
-                          Text(
-                            PriceConverterHelper.convertPrice(package.price),
-                            style: robotoBold.copyWith(fontSize: 25, color: Theme.of(context).cardColor),
-                          ),
-
-                          Text('${package.validity} ' 'days'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Colors.white.withValues(alpha: 0.8))),
-                          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                        ]),
-                      ),
-
-                    ]) : Expanded(
-                      child: Stack(children: [
-
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          child: Container(
-                            height: 145,
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).primaryColor,
-                              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                              boxShadow:  const [BoxShadow(color: Colors.black12, spreadRadius: 1, blurRadius: 5)],
-                            ),
-                          ),
-                        ),
-
-                        const Positioned(
-                          top: 0, left: 23, right: 0,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.only(topRight: Radius.circular(Dimensions.radiusDefault)),
-                            child: CustomPaint(
-                              size: Size(183, 152),
-                              painter: RPSCustomPainter(
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-
-                        Positioned(
-                          top: 20, left: 0, right: 0,
-                          child: Column(children: [
-
-                            Text(package.packageName ?? '', style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).cardColor), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
-
-                            Divider(color: Colors.white.withValues(alpha: 0.2), indent: 40, endIndent: 40, thickness: 1),
-
-                            Text(
-                              PriceConverterHelper.convertPrice(package.price),
-                              style: robotoBold.copyWith(fontSize: 25, color: Theme.of(context).cardColor),
-                            ),
-
-                            Text('${package.validity} ' 'days'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Colors.white.withValues(alpha: 0.8))),
-                            const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                          ]),
-                        ),
-
-                      ]),
-                    ),
-
-                  ]),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    isRenew && (nonSubscription == false) ? 'renew_subscription_plan'.tr : (isRenew && nonSubscription) ? 'choose_subscription_plan'.tr : businessIsCommission ? 'shift_to_new_business_plan'.tr : 'shift_to_new_subscription_plan'.tr,
+                    textAlign: TextAlign.center, style: robotoBold.copyWith(fontSize: 20, height: 1.25, color: t.text),
+                  ),
                 ),
-                const SizedBox(height: Dimensions.paddingSizeLarge),
+                const SizedBox(height: 16),
+
+                IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.center, children: [
+
+                  isRenew ? const SizedBox() : Expanded(
+                    child: _PlanBox(
+                      chosen: false,
+                      name: businessIsCommission ? 'commission_base_plan'.tr : activePackage?.packageName ?? '',
+                      price: businessIsCommission ? '${Get.find<SplashController>().configModel!.adminCommission}%' : PriceConverterHelper.convertPrice(activePackage?.price ?? 0),
+                      days: businessIsCommission ? null : '${activePackage?.validity} ' 'days'.tr,
+                    ),
+                  ),
+
+                  isRenew ? const SizedBox() : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Center(child: Image.asset(Images.changeIcon, height: 28, width: 28)),
+                  ),
+
+                  isRenew ? SizedBox(
+                    width: 190,
+                    child: _PlanBox(chosen: true, name: package.packageName ?? '', price: PriceConverterHelper.convertPrice(package.price), days: '${package.validity} ' 'days'.tr),
+                  ) : Expanded(
+                    child: _PlanBox(chosen: true, name: package.packageName ?? '', price: PriceConverterHelper.convertPrice(package.price), days: '${package.validity} ' 'days'.tr),
+                  ),
+
+                ])),
+                const SizedBox(height: 16),
 
                 Container(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                  margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).disabledColor.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                    border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.1)),
+                    color: t.neutralTileBg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: t.neutralTileBorder),
                   ),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('validity'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor)),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                        Text('${package.validity} ' 'days'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge)),
-                      ]),
-                    ),
+                    Expanded(child: _SummaryItem(label: 'validity'.tr, value: '${package.validity} ' 'days'.tr)),
 
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('price'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor)),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                        Text(PriceConverterHelper.convertPrice(price), style: robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge)),
-                      ]),
-                    ),
+                    Expanded(child: _SummaryItem(label: 'price'.tr, value: PriceConverterHelper.convertPrice(price))),
 
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('bill_status'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor)),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                        Text(isRenew ? 'renew'.tr : 'migrate'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge)),
-                      ]),
-                    ),
+                    Expanded(child: _SummaryItem(label: 'bill_status'.tr, value: isRenew ? 'renew'.tr : 'migrate'.tr)),
 
                   ]),
-
                 ),
-                SizedBox(height: (checkProductLimitModel != null && checkProductLimitModel!.backAmount != null && checkProductLimitModel!.backAmount! > 0) ? Dimensions.paddingSizeDefault : 0),
+                SizedBox(height: (checkProductLimitModel != null && checkProductLimitModel!.backAmount != null && checkProductLimitModel!.backAmount! > 0) ? 12 : 0),
 
-                (checkProductLimitModel != null && checkProductLimitModel!.backAmount != null && checkProductLimitModel!.backAmount! > 0) ? Text(
-                  '${'you_will_get'.tr} ${PriceConverterHelper.convertPrice(checkProductLimitModel!.backAmount)} ${'to_your_wallet_for_remaining'.tr} ${checkProductLimitModel!.days} ${'days_subscription_plan'.tr}',
-                  textAlign: TextAlign.center,
-                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).primaryColor),
+                (checkProductLimitModel != null && checkProductLimitModel!.backAmount != null && checkProductLimitModel!.backAmount! > 0) ? Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(14), border: Border.all(color: t.tileBorder)),
+                  child: Text(
+                    '${'you_will_get'.tr} ${PriceConverterHelper.convertPrice(checkProductLimitModel!.backAmount)} ${'to_your_wallet_for_remaining'.tr} ${checkProductLimitModel!.days} ${'days_subscription_plan'.tr}',
+                    textAlign: TextAlign.center,
+                    style: robotoMedium.copyWith(fontSize: 14, height: 1.4, color: t.brandDark),
+                  ),
                 ) : const SizedBox(),
 
-                const SizedBox(height: Dimensions.paddingSizeDefault),
+                const SizedBox(height: 20),
 
                 Padding(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                  child: Row(children: [
-                    Text('${'pay_via_online'.tr} ', style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault)),
-                    Text(
-                      'faster_and_secure_way_to_pay_bill'.tr,
-                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
-                    ),
-                  ]),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text('${'pay_via_online'.tr} ', style: robotoBold.copyWith(fontSize: 16, color: t.text)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
+                  child: Text(
+                    'faster_and_secure_way_to_pay_bill'.tr,
+                    style: robotoRegular.copyWith(fontSize: 13.5, height: 1.35, color: t.textMuted),
+                  ),
                 ),
 
-                InkWell(
+                FlowChoiceTile(
+                  selected: walletSelected,
                   onTap: () {
                     subscriptionController.setPaymentIndex(0);
                     subscriptionController.isSelectChange(subscriptionController.paymentIndex == 0);
                   },
-                  child: Container(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                    margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                    decoration: BoxDecoration(
-                      color: subscriptionController.isSelect && subscriptionController.paymentIndex == 0 ? Theme.of(context).primaryColor.withValues(alpha: 0.05) : Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      border: Border.all(color: subscriptionController.isSelect && subscriptionController.paymentIndex == 0 ? Theme.of(context).primaryColor : Theme.of(context).disabledColor.withValues(alpha: 0.2)),
+                  child: Row(children: [
+                    Image.asset(Images.walletIcon, height: 22, width: 22, fit: BoxFit.contain),
+                    const SizedBox(width: 10),
+
+                    Expanded(child: Text(
+                      'wallet'.tr, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: robotoMedium.copyWith(fontSize: 15, color: walletSelected ? t.brandDark : t.text),
+                    )),
+                    const SizedBox(width: 8),
+
+                    Text(
+                      PriceConverterHelper.convertPrice(subscriptionController.profileModel!.balance),
+                      style: robotoBold.copyWith(fontSize: 15, color: t.text),
                     ),
-                    child:  Row(children: [
-                      Container(
-                        height: 20, width: 20,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: subscriptionController.isSelect && subscriptionController.paymentIndex == 0 ? Theme.of(context).primaryColor : Theme.of(context).cardColor,
-                          border: Border.all(color: Theme.of(context).disabledColor),
-                        ),
-                        child: Icon(Icons.check, color: Theme.of(context).cardColor, size: 16),
-                      ),
-                      const SizedBox(width: Dimensions.paddingSizeDefault),
-
-                      Image.asset(Images.walletIcon, height: 20, width: 20, fit: BoxFit.contain),
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                      Text(
-                        'wallet'.tr,
-                        style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),
-                      ),
-                      const Spacer(),
-
-                      Text(
-                        PriceConverterHelper.convertPrice(subscriptionController.profileModel!.balance),
-                        style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),
-                      ),
-
-                    ]),
-                  ),
+                  ]),
                 ),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
+                const SizedBox(height: 12),
 
                 Get.find<SplashController>().configModel!.digitalPayment! ? GridView.builder(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: ResponsiveHelper.isTab(context) ? 2 : 1,
-                    crossAxisSpacing: Dimensions.paddingSizeLarge,
-                    mainAxisSpacing: Dimensions.paddingSizeLarge,
-                    mainAxisExtent: 55,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    mainAxisExtent: 66,
                   ),
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+                  padding: EdgeInsets.zero,
                   itemCount: Get.find<SplashController>().configModel!.activePaymentMethodList!.length,
                   itemBuilder: (context, index) {
 
                     bool isSelected = subscriptionController.paymentIndex == 1 && Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWay! == subscriptionController.digitalPaymentName;
 
-                    return InkWell(
+                    return FlowChoiceTile(
+                      selected: isSelected,
                       onTap: (){
                         subscriptionController.setPaymentIndex(1);
                         subscriptionController.changeDigitalPaymentName(Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWay!);
                       },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: isSelected ? Theme.of(context).primaryColor.withValues(alpha: 0.05) : Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          border: Border.all(color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).disabledColor.withValues(alpha: 0.2)),
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeDefault),
-                        child: Row(children: [
-                          Container(
-                            height: 20, width: 20,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle, color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).cardColor,
-                              border: Border.all(color: Theme.of(context).disabledColor),
-                            ),
-                            child: Icon(Icons.check, color: Theme.of(context).cardColor, size: 16),
-                          ),
-                          const SizedBox(width: Dimensions.paddingSizeDefault),
-
-                          Text(
-                            Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayTitle!,
-                            style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),
-                          ),
-                          const Spacer(),
-
-                          CustomImageWidget(
-                            height: 40, width: 50, fit: BoxFit.contain,
-                            image: '${Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayImageFullUrl}',
-                          ),
-
-                        ]),
+                      trailing: CustomImageWidget(
+                        height: 36, width: 50, fit: BoxFit.contain,
+                        image: '${Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayImageFullUrl}',
+                      ),
+                      child: Text(
+                        Get.find<SplashController>().configModel!.activePaymentMethodList![index].getWayTitle!,
+                        maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: robotoMedium.copyWith(fontSize: 15, height: 1.25, color: isSelected ? t.brandDark : t.text),
                       ),
                     );
                   },
                 ) : const SizedBox(),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
 
               ]),
             ),
           ),
-          SafeArea(
-            child: Container(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 5, spreadRadius: 1)],
+
+          FlowActionBar(
+            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+
+              Expanded(
+                flex: 1,
+                child: FlowButton(
+                  onPressed: () => Get.back(),
+                  label: 'cancel'.tr,
+                  fontSize: 15,
+                  color: t.neutralTileBg,
+                  textColor: t.textSecondary,
+                  bordered: true, borderColor: t.neutralTileBorder,
+                ),
               ),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              const SizedBox(width: 12),
 
-                Expanded(
-                  flex: 1,
-                  child: CustomButtonWidget(
-                    onPressed: () => Get.back(),
-                    buttonText: 'cancel'.tr,
-                    radius: Dimensions.radiusDefault,
-                    color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
-                    textColor: Theme.of(context).textTheme.bodyLarge!.color?.withValues(alpha: 0.8),
-                  ),
-                ),
-                const SizedBox(width: Dimensions.paddingSizeDefault),
+              Expanded(
+                flex: 2,
+                child: !subscriptionController.isLoading ? FlowButton(
+                  onPressed: () {
+                    if(!subscriptionController.isSelect && !subscriptionController.isDigitalPaymentSelect){
+                      showCustomSnackBar('please_select_payment_method'.tr);
+                    }else {
+                      subscriptionController.renewBusinessPlan(storeId: subscriptionController.profileModel!.stores!.id.toString(), isCommission: package.id == -1);
+                    }
+                  },
+                  label: isRenew ? 'renew_subscription_plan'.tr : 'shift_subscription_plan'.tr,
+                  fontSize: 15,
+                ) : SizedBox(height: 52, child: Center(child: CircularProgressIndicator(color: t.brand))),
+              ),
 
-                Expanded(
-                  flex: 2,
-                  child: !subscriptionController.isLoading ? CustomButtonWidget(
-                    onPressed: () {
-                      if(!subscriptionController.isSelect && !subscriptionController.isDigitalPaymentSelect){
-                        showCustomSnackBar('please_select_payment_method'.tr);
-                      }else {
-                        subscriptionController.renewBusinessPlan(storeId: subscriptionController.profileModel!.stores!.id.toString(), isCommission: package.id == -1);
-                      }
-                    },
-                    buttonText: isRenew ? 'renew_subscription_plan'.tr : 'shift_subscription_plan'.tr,
-                    radius: Dimensions.radiusDefault,
-                  ) : const Center(child: CircularProgressIndicator()),
-                ),
-
-              ]),
-            ),
+            ]),
           ),
         ]),
       );
     });
+  }
+}
+
+/// One of the two plans shown side by side at the top of the renew / shift sheet: the current plan on a white card, the new plan on a
+/// green card.
+class _PlanBox extends StatelessWidget {
+  final bool chosen;
+  final String name;
+  final String price;
+  final String? days;
+  const _PlanBox({required this.chosen, required this.name, required this.price, this.days});
+
+  @override
+  Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+    final Color mainColor = chosen ? Colors.white : t.text;
+    final Color mutedColor = chosen ? Colors.white.withValues(alpha: 0.8) : t.textMuted;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      decoration: BoxDecoration(
+        color: chosen ? t.brand : t.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: chosen ? t.brand : t.cardBorder),
+        boxShadow: chosen ? [BoxShadow(color: t.brand.withValues(alpha: 0.25), blurRadius: 12, offset: const Offset(0, 4))] : t.cardShadow,
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+
+        Text(name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 15, height: 1.25, color: chosen ? Colors.white : t.brandDark)),
+        const SizedBox(height: 8),
+
+        FittedBox(fit: BoxFit.scaleDown, child: Text(price, style: robotoBold.copyWith(fontSize: 24, color: mainColor))),
+
+        if(days != null) ...[
+          const SizedBox(height: 4),
+          Text(days!, textAlign: TextAlign.center, style: robotoMedium.copyWith(fontSize: 13, color: mutedColor)),
+        ],
+
+      ]),
+    );
+  }
+}
+
+/// A small label with its value under it, in the grey strip of the renew / shift sheet.
+class _SummaryItem extends StatelessWidget {
+  final String label;
+  final String value;
+  const _SummaryItem({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoMedium.copyWith(fontSize: 12.5, color: t.textMuted)),
+      const SizedBox(height: 4),
+      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, maxLines: 1, style: robotoBold.copyWith(fontSize: 16, color: t.text))),
+    ]);
   }
 }

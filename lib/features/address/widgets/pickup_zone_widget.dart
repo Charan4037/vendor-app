@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_drop_down_button.dart.dart';
 import 'package:sixam_mart_store/features/address/controllers/address_controller.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
@@ -10,6 +11,8 @@ class PickupZoneWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return GetBuilder<AddressController>(builder: (addressController) {
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         CustomDropdownButton(
@@ -22,7 +25,7 @@ class PickupZoneWidget extends StatelessWidget {
                   Text(e.name!, style: robotoRegular),
                   const Spacer(),
                   if (isInPickupZoneList)
-                    const Icon(Icons.check, color: Colors.green),
+                    Icon(Icons.check_rounded, color: t.brand),
                 ],
               ),
             );
@@ -40,6 +43,7 @@ class PickupZoneWidget extends StatelessWidget {
         SizedBox(height: addressController.pickupZoneList.isNotEmpty ? Dimensions.paddingSizeSmall : 0),
 
         Wrap(
+          runSpacing: 8,
           children: List.generate(addressController.pickupZoneList.length, (index) {
             final zoneName = addressController.pickupZoneList[index];
             final zoneId = addressController.pickupZoneIdList[index];
@@ -47,8 +51,11 @@ class PickupZoneWidget extends StatelessWidget {
               padding: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
               child: Stack(clipBehavior: Clip.none, children: [
                 FilterChip(
-                  label: Text(zoneName),
+                  label: Text(zoneName, style: robotoMedium.copyWith(color: t.brandDark)),
                   selected: false,
+                  backgroundColor: t.tileBg,
+                  side: BorderSide(color: t.tileBorder),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   onSelected: (bool value) {},
                 ),
 
@@ -62,11 +69,11 @@ class PickupZoneWidget extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(1),
                       decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
+                        color: t.card,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.red, width: 1),
+                        border: Border.all(color: t.danger, width: 1),
                       ),
-                      child: const Icon(Icons.close, size: 15, color: Colors.red),
+                      child: Icon(Icons.close, size: 15, color: t.danger),
                     ),
                   ),
                 ),

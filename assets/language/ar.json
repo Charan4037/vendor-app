@@ -2006,5 +2006,10 @@
   "additional_data": "بيانات إضافية",
   "license_documents": "مستندات الترخيص",
   "min_max_delivery_time": "الحد الأدنى - الأقصى لوقت التوصيل",
-  "please_select_a_variant": "يرجى اختيار خيار"
+  "please_select_a_variant": "يرجى اختيار خيار",
+  "new_here": "جديد هنا؟",
+  "register_your_store_and_start_receiving_orders": "سجّل متجرك وابدأ في استقبال الطلبات خلال دقائق.",
+  "notification_sound_is_off": "صوت الإشعارات متوقف",
+  "turn_on_notification_sound_message": "تنبيهات الطلبات الجديدة ورسائل الدردشة صامتة على هذا الهاتف وقد تفوتك. اضغط على فتح إعدادات الصوت واختر الافتراضي لكي ترن.",
+  "open_sound_settings": "فتح إعدادات الصوت"
 }

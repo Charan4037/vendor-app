@@ -11,13 +11,15 @@ class RatingBarWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     List<Widget> starList = [];
+    final Color star = Theme.of(context).primaryColor;
+    final Color emptyStar = Theme.of(context).brightness == Brightness.dark ? const Color(0xFF3F4642) : const Color(0xFFD5DCD8);
 
     int realNumber = rating!.floor();
     int partNumber = ((rating! - realNumber) * 10).ceil();
 
     for (int i = 0; i < 5; i++) {
       if (i < realNumber) {
-        starList.add(Icon(Icons.star_rounded, color: Theme.of(context).primaryColor, size: size));
+        starList.add(Icon(Icons.star_rounded, color: star, size: size));
       } else if (i == realNumber) {
         starList.add(SizedBox(
           height: size,
@@ -25,16 +27,16 @@ class RatingBarWidget extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              Icon(Icons.star_rounded, color: Theme.of(context).primaryColor, size: size),
+              Icon(Icons.star_rounded, color: star, size: size),
               ClipRect(
                 clipper: _Clipper(part: partNumber),
-                child: Icon(Icons.star_rounded, color: Colors.grey, size: size),
+                child: Icon(Icons.star_rounded, color: emptyStar, size: size),
               )
             ],
           ),
         ));
       } else {
-        starList.add(Icon(Icons.star_rounded, color: Colors.grey, size: size));
+        starList.add(Icon(Icons.star_rounded, color: emptyStar, size: size));
       }
     }
     ratingCount != null ? starList.add(Padding(

@@ -36,9 +36,11 @@ class DisbursementHelper {
       Get.dialog(
         Dialog(
           alignment: Alignment.bottomCenter,
-          backgroundColor: const Color(0xfffff1f1),
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
           insetPadding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusDefault)), //this right here
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)), //this right here
           child: WithdrawMethodAttentionDialogWidget(isFromDashboard: fromDashboard),
         ),
       );

@@ -28,12 +28,7 @@ class _ChartDemoState extends State<TrendChart> {
     final bool isFlatSeries =  widget.data.every((item) => item.value == widget.data.first.value);
     final double axisInterval = ((maxValue - _yAxisStepCount - minValue) / _yAxisStepCount).clamp(1, double.infinity);
     return Container(
-      padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, Dimensions.paddingSizeDefault, Dimensions.paddingSizeLarge, Dimensions.paddingSizeDefault,),
-      decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor.withAlpha(10),
-          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-          border: Border.all(color: Theme.of(context).hintColor.withAlpha(50))
-      ),
+      padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeSmall, Dimensions.paddingSizeSmall, Dimensions.paddingSizeDefault, Dimensions.paddingSizeSmall,),
       child: SfCartesianChart(
         margin: EdgeInsets.zero,
 

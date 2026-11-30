@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_bottom_sheet_widget.dart';
-import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
@@ -11,7 +10,10 @@ import 'package:sixam_mart_store/features/subscription/widgets/change_subscripti
 import 'package:sixam_mart_store/features/subscription/widgets/subscription_details_widget.dart';
 import 'package:sixam_mart_store/features/subscription/widgets/transaction_widget.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/auth/widgets/flow_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
+import 'package:sixam_mart_store/features/store/widgets/add_item_section_selector_widget.dart';
+import 'package:sixam_mart_store/features/subscription/widgets/commission_plan_card_widget.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
 class MySubscriptionScreen extends StatefulWidget {
@@ -82,6 +84,8 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen> with Ticker
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return GetBuilder<SubscriptionController>(builder: (subscriptionController) {
 
       bool businessIsCommission = subscriptionController.profileModel != null ? subscriptionController.profileModel!.stores!.storeBusinessModel == 'commission' : false;
@@ -100,6 +104,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen> with Ticker
           }
         },
         child: Scaffold(
+          backgroundColor: t.page,
           appBar: CustomAppBarWidget(title: 'my_business_plan'.tr, onTap: () {
             Get.find<ProfileController>().trialWidgetShow(route: '');
             if(widget.fromNotification){
@@ -111,161 +116,55 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen> with Ticker
           body: subscriptionController.profileModel != null ? (businessIsCommission && !subscriptionController.profileModel!.subscriptionTransactions!) ? Column(children: [
 
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeExtraLarge),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                    color: Theme.of(context).cardColor,
-                    boxShadow: [BoxShadow(color: Theme.of(context).disabledColor.withValues(alpha: 0.1), blurRadius: 10, offset: const Offset(0, 4))],
-                  ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                    Text(
-                      'commission_base_plan'.tr,
-                      style: robotoBold.copyWith(color: const Color(0xff006161), fontSize: Dimensions.fontSizeLarge),
-                    ),
-                    Text(
-                      'best_for_new_businesses_preferring_pay_as_you_earn'.tr,
-                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.7), height: 2),
-                      textAlign: TextAlign.start,
-                    ),
-                    const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                    Container(
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).disabledColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        border: Border.all(color: Theme.of(context).disabledColor, width: 0.3),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            '$commissionPercentageText %',
-                            style: robotoBold.copyWith(color: Colors.teal, fontSize: 24),
-                          ),
-                          const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                          Text(
-                            'commission_per_order'.tr,
-                            style: robotoMedium.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeLarge),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                    Text(
-                      "${'vendor_will_pay'.tr} $commissionPercentageText% ${'commission_to'.tr} ${Get.find<SplashController>().configModel?.businessName ?? ''} ${'from_each_order_You_will_get_access_of_all'.tr}",
-                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.7), height: 2), textAlign: TextAlign.start,
-                    )
-
-                  ]),
-                ),
-                // child: Container(
-                //   width: double.infinity,
-                //   padding: const EdgeInsets.all(Dimensions.paddingSizeExtraLarge),
-                //   decoration: BoxDecoration(
-                //     borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                //     color: Theme.of(context).disabledColor.withValues(alpha: 0.03),
-                //   ),
-                //   child: Column(children: [
-                //
-                //     Text(
-                //       'commission_base_plan'.tr,
-                //       style: robotoBold.copyWith(color: const Color(0xff006161), fontSize: Dimensions.fontSizeLarge),
-                //     ),
-                //     const SizedBox(height: Dimensions.paddingSizeDefault),
-                //
-                //     Text(
-                //       '${Get.find<ProfileController>().profileModel != null && Get.find<ProfileController>().profileModel!.stores?.comission != null && Get.find<ProfileController>().profileModel!.stores!.comission! > 0
-                //           ? Get.find<ProfileController>().profileModel!.stores!.comission!
-                //           :  Get.find<SplashController>().configModel?.adminCommission} %',
-                //       style: robotoBold.copyWith(color: Colors.teal, fontSize: 24),
-                //     ),
-                //     const SizedBox(height: Dimensions.paddingSizeDefault),
-                //
-                //     Padding(
-                //       padding: EdgeInsets.symmetric(horizontal: context.width * 0.15),
-                //       child: Text(
-                //         "${'vendor_will_pay'.tr} ${Get.find<SplashController>().configModel!.adminCommission}% ${'commission_to'.tr} ${Get.find<SplashController>().configModel!.businessName} ${'from_each_order_You_will_get_access_of_all'.tr}",
-                //         style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.7), height: 2), textAlign: TextAlign.center,
-                //       ),
-                //     )
-                //
-                //   ]),
-                // ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: CommissionPlanCardWidget(commissionPercentageText: commissionPercentageText),
               ),
             ),
 
-            SafeArea(
-              child: Container(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                child: CustomButtonWidget(
-                  buttonText: 'change_business_plan'.tr,
-                  radius: Dimensions.radiusDefault,
-                  height: 55,
-                  onPressed: () {
-                    showCustomBottomSheet(
-                      child: ChangeSubscriptionPlanBottomSheet(businessIsCommission: businessIsCommission),
-                    );
-                  },
-                ),
+            FlowActionBar(
+              child: FlowButton(
+                label: 'change_business_plan'.tr,
+                onPressed: () {
+                  showCustomBottomSheet(
+                    child: ChangeSubscriptionPlanBottomSheet(businessIsCommission: businessIsCommission),
+                  );
+                },
               ),
             ),
 
           ]) : (businessIsNone || (businessIsUnsubscribed && (subscriptionController.profileModel?.subscription == null))) ? Column(children: [
 
             Expanded(
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(Dimensions.paddingSizeExtraLarge),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                ),
-                child: Column(children: [
+              child: Center(child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
 
                   Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeExtraLarge),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      color: Theme.of(context).colorScheme.error.withValues(alpha: 0.6),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          'you_have_no_business_plan'.tr,
-                          style: robotoBold.copyWith(color: Theme.of(context).cardColor, fontSize: Dimensions.fontSizeLarge),
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
+                    height: 96, width: 96,
+                    decoration: BoxDecoration(color: t.danger.withValues(alpha: t.dark ? 0.16 : 0.08), shape: BoxShape.circle),
+                    child: Icon(Icons.workspace_premium_rounded, size: 46, color: t.danger),
+                  ),
+                  const SizedBox(height: 20),
 
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: context.width * 0.05),
-                          child: Text(
-                            "chose_a_business_plan_from_the_list_so_that_you_get_more_options_to_join_the_business_for_the_growth_and_success".tr,
-                            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).cardColor, height: 2), textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ],
-                    ),
+                  Text(
+                    'you_have_no_business_plan'.tr, textAlign: TextAlign.center,
+                    style: robotoBold.copyWith(color: t.text, fontSize: 20, height: 1.25),
+                  ),
+                  const SizedBox(height: 10),
+
+                  Text(
+                    "chose_a_business_plan_from_the_list_so_that_you_get_more_options_to_join_the_business_for_the_growth_and_success".tr,
+                    style: robotoRegular.copyWith(fontSize: 14.5, color: t.textMuted, height: 1.55), textAlign: TextAlign.center,
                   ),
 
                 ]),
-              ),
+              )),
             ),
 
-            Container(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              child: CustomButtonWidget(
-                buttonText: (businessIsNone || (businessIsUnsubscribed && (subscriptionController.profileModel?.subscription == null))) ? 'chose_business_plan'.tr : 'change_business_plan'.tr,
-                radius: Dimensions.radiusDefault,
-                height: 55,
+            FlowActionBar(
+              child: FlowButton(
+                label: (businessIsNone || (businessIsUnsubscribed && (subscriptionController.profileModel?.subscription == null))) ? 'chose_business_plan'.tr : 'change_business_plan'.tr,
                 onPressed: () {
                   showCustomBottomSheet(
                     child: ChangeSubscriptionPlanBottomSheet(businessIsCommission: businessIsCommission),
@@ -276,19 +175,18 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen> with Ticker
 
           ]) : Column(children: [
 
-            TabBar(
-              controller: _tabController,
-              labelColor: Theme.of(context).textTheme.bodyLarge!.color,
-              unselectedLabelColor: Theme.of(context).disabledColor,
-              unselectedLabelStyle: robotoRegular,
-              indicatorColor: Theme.of(context).primaryColor,
-              indicatorSize: TabBarIndicatorSize.tab,
-              labelStyle: robotoBold,
-              indicatorPadding: const EdgeInsets.only(left: Dimensions.paddingSizeLarge, right: Dimensions.paddingSizeLarge),
-              tabs: [
-                Tab(text: businessIsCommission ? 'plan_details'.tr : 'subscription_details'.tr),
-                Tab(text: 'transaction'.tr),
-              ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: AnimatedBuilder(
+                animation: _tabController,
+                builder: (context, child) {
+                  return AddItemSectionSelectorWidget(
+                    sectionTitles: [businessIsCommission ? 'plan_details'.tr : 'subscription_details'.tr, 'transaction'.tr],
+                    selectedIndex: _tabController.index,
+                    onSelect: (int index) => _tabController.animateTo(index),
+                  );
+                },
+              ),
             ),
 
             Expanded(child: TabBarView(
@@ -299,7 +197,7 @@ class _MySubscriptionScreenState extends State<MySubscriptionScreen> with Ticker
               ],
             )),
 
-          ]) : const Center(child: CircularProgressIndicator()),
+          ]) : Center(child: CircularProgressIndicator(color: t.brand)),
         ),
       );
     });

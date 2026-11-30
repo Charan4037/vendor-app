@@ -2138,5 +2138,10 @@
   "update_available_message": "Please update the app to continue receiving orders and enjoy the latest updates.",
   "update_benefit_fixes": "Latest improvements and bug fixes",
   "update_benefit_alerts": "Reliable notifications for new orders",
-  "update_benefit_quick": "Takes less than a minute"
+  "update_benefit_quick": "Takes less than a minute",
+  "new_here": "New here?",
+  "register_your_store_and_start_receiving_orders": "Register your store and start receiving orders in minutes.",
+  "notification_sound_is_off": "Notification sound is off",
+  "turn_on_notification_sound_message": "Alerts for new orders and chat messages are set to silent on this phone, so you can miss them. Tap Open sound settings and choose Default so they ring.",
+  "open_sound_settings": "Open sound settings"
 }

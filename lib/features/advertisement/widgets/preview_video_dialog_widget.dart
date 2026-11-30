@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/features/advertisement/controllers/advertisement_controller.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:video_player/video_player.dart';
@@ -14,7 +15,7 @@ class PreviewVideoDialogWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusSmall)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       insetPadding: const EdgeInsets.all(10),
       clipBehavior: Clip.antiAlias,
       backgroundColor: Colors.transparent,
@@ -25,19 +26,25 @@ class PreviewVideoDialogWidget extends StatelessWidget {
             child: Center(
               child: Container(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(24),
+                  color: ProfileTokens.of(context).card,
+                  border: Border.all(color: ProfileTokens.of(context).cardBorder),
                 ),
                 margin: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeLarge),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
                 child:  Column(mainAxisSize:  MainAxisSize.min, children: [
                   Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
 
-                    Text("ads_preview".tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
+                    Text("ads_preview".tr, style: robotoBold.copyWith(fontSize: 17, color: ProfileTokens.of(context).text)),
 
                     InkWell(
+                      borderRadius: BorderRadius.circular(20),
                       onTap: ()=> Get.back(),
-                      child: Icon(Icons.clear, color: Theme.of(context).hintColor, size: 20,),
+                      child: Container(
+                        height: 30, width: 30, alignment: Alignment.center,
+                        decoration: BoxDecoration(color: ProfileTokens.of(context).neutralTileBg, shape: BoxShape.circle, border: Border.all(color: ProfileTokens.of(context).neutralTileBorder)),
+                        child: Icon(Icons.close_rounded, color: ProfileTokens.of(context).neutralIcon, size: 18),
+                      ),
                     ),
                   ]),
                   const SizedBox(height: Dimensions.paddingSizeSmall),

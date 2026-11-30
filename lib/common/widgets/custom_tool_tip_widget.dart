@@ -22,14 +22,16 @@ class _CustomToolTipState extends State<CustomToolTip> {
   @override
   Widget build(BuildContext context) {
     return JustTheTooltip(
-      backgroundColor: Get.isDarkMode ? Colors.white : Colors.black87,
+      backgroundColor: Get.isDarkMode ? Colors.white : const Color(0xFF14201A),
+      borderRadius: BorderRadius.circular(14),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       controller: tooltipController,
       preferredDirection: widget.preferredDirection,
-      tailLength: 14,
-      tailBaseWidth: 20,
+      tailLength: 10,
+      tailBaseWidth: 16,
       content: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Text(widget.message, style: robotoRegular.copyWith(color: Get.isDarkMode ? Colors.black87 : Colors.white)),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Text(widget.message, style: robotoRegular.copyWith(fontSize: 13, height: 1.4, color: Get.isDarkMode ? Colors.black87 : Colors.white)),
       ),
       child: InkWell(
         splashColor: Colors.transparent,

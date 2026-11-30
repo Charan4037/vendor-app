@@ -69,6 +69,7 @@ class NotificationTile extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
+              color: unread ? (t.dark ? t.brand.withValues(alpha: 0.12) : const Color(0xFFF1F9F4)) : t.card,
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: unread ? t.brand.withValues(alpha: 0.35) : t.cardBorder),
               boxShadow: unread ? null : t.cardShadow,

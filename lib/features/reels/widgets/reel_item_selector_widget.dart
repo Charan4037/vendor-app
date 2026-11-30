@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/features/auth/controllers/auth_controller.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/rental_module/provider/controllers/provider_controller.dart';
 import 'package:sixam_mart_store/features/store/domain/models/item_model.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
@@ -32,26 +33,28 @@ class ReelItemSelectorWidget extends StatelessWidget {
         ? null
         : items.cast<Item?>().firstWhere((i) => i?.id == selectedItemId, orElse: () => null);
 
+    final ProfileTokens t = ProfileTokens.of(context);
+    final Color line = t.dark ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFCBD3CE);
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.3)),
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        color: t.card,
+        border: Border.all(color: line),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        borderRadius: BorderRadius.circular(14),
         onTap: isLoading ? null : () => _openSearchSheet(context),
         child: Padding(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           child: Row(children: [
             Expanded(child: _buildFieldContent(context, selected, isRental: isRental, isService: isService)),
             const SizedBox(width: Dimensions.paddingSizeSmall),
             isLoading
                 ? SizedBox(
                     height: 18, width: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).primaryColor),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: t.brand),
                   )
-                : Icon(Icons.arrow_drop_down, color: Theme.of(context).hintColor),
+                : Icon(Icons.keyboard_arrow_down_rounded, color: t.textMuted),
           ]),
         ),
       ),
@@ -66,7 +69,7 @@ class ReelItemSelectorWidget extends StatelessWidget {
       return Text(
         selected.name ?? '',
         maxLines: 1, overflow: TextOverflow.ellipsis,
-        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault),
+        style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: ProfileTokens.of(context).text),
       );
     }
     final String hintText = isRental ? 'Select_vehicle'.tr : isService ? 'select_service'.tr : 'select_item'.tr;
@@ -159,63 +162,61 @@ class _ItemSearchSheetState extends State<_ItemSearchSheet> {
     final String moduleType = Get.find<AuthController>().getModuleType();
     bool isRental = moduleType == 'rental';
     bool isService = moduleType == 'service';
+    final ProfileTokens t = ProfileTokens.of(context);
+    final Color line = t.dark ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFCBD3CE);
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: color, width: width),
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
         height: MediaQuery.of(context).size.height * 0.7,
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusLarge)),
+          color: t.card,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
         child: Column(children: [
           Container(
             height: 4, width: 40,
             decoration: BoxDecoration(
-              color: Theme.of(context).disabledColor.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(2),
+              color: t.divider,
+              borderRadius: BorderRadius.circular(999),
             ),
           ),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
+          const SizedBox(height: 16),
 
           isRental ? const SizedBox.shrink() : TextField(
             controller: _searchController,
             onChanged: _onSearchChanged,
             textInputAction: TextInputAction.search,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault),
+            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: t.text),
             decoration: InputDecoration(
               hintText: isService ? 'search_service'.tr : 'search_item'.tr,
-              hintStyle: robotoRegular.copyWith(color: Theme.of(context).hintColor),
-              prefixIcon: Icon(Icons.search, color: Theme.of(context).hintColor),
+              hintStyle: robotoRegular.copyWith(color: t.textMuted),
+              prefixIcon: Icon(Icons.search_rounded, color: t.textMuted),
               isDense: true,
-              contentPadding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                borderSide: BorderSide(color: Theme.of(context).disabledColor.withValues(alpha: 0.3)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                borderSide: BorderSide(color: Theme.of(context).disabledColor.withValues(alpha: 0.3)),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                borderSide: BorderSide(color: Theme.of(context).primaryColor),
-              ),
+              filled: true, fillColor: t.card,
+              contentPadding: const EdgeInsets.symmetric(vertical: 15),
+              border: border(line, 1),
+              enabledBorder: border(line, 1),
+              focusedBorder: border(t.brand, 1.6),
             ),
           ),
-          SizedBox(height: isRental ? 0 : Dimensions.paddingSizeDefault),
+          SizedBox(height: isRental ? 0 : 12),
 
           Expanded(
             child: isRental
                 ? GetBuilder<ProviderController>(builder: (providerController) {
                     return widget.items.isEmpty
-                        ? Center(child: Text('no_vehicle_found'.tr, style: robotoRegular.copyWith(color: Theme.of(context).hintColor)))
+                        ? Center(child: Text('no_vehicle_found'.tr, style: robotoMedium.copyWith(color: t.textMuted)))
                         : Stack(
                             children: [
                               ListView.separated(
                                 controller: _scrollController,
                                 itemCount: widget.items.length,
-                                separatorBuilder: (context, index) => Divider(height: 1, color: Theme.of(context).disabledColor.withValues(alpha: 0.15)),
+                                separatorBuilder: (context, index) => Divider(height: 1, color: t.divider),
                                 itemBuilder: (context, index) {
                                   final Item item = widget.items[index];
                                   final bool isSelected = item.id == widget.selectedItemId;
@@ -224,12 +225,12 @@ class _ItemSearchSheetState extends State<_ItemSearchSheet> {
                                     title: Text(
                                       item.name ?? '',
                                       maxLines: 1, overflow: TextOverflow.ellipsis,
-                                      style: robotoRegular.copyWith(
+                                      style: (isSelected ? robotoBold : robotoMedium).copyWith(
                                         fontSize: Dimensions.fontSizeDefault,
-                                        color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).textTheme.bodyLarge!.color,
+                                        color: isSelected ? t.brandDark : t.text,
                                       ),
                                     ),
-                                    trailing: isSelected ? Icon(Icons.check_circle, color: Theme.of(context).primaryColor, size: 20) : null,
+                                    trailing: isSelected ? Icon(Icons.check_circle_rounded, color: t.brand, size: 22) : null,
                                     onTap: () {
                                       widget.onSelected(item.id);
                                       Navigator.pop(context);
@@ -244,10 +245,10 @@ class _ItemSearchSheetState extends State<_ItemSearchSheet> {
                                   right: 0,
                                   child: Container(
                                     padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                                    color: Theme.of(context).cardColor,
+                                    color: t.card,
                                     child: Center(
                                       child: CircularProgressIndicator(
-                                        color: Theme.of(context).primaryColor,
+                                        color: t.brand,
                                       ),
                                     ),
                                   ),
@@ -256,11 +257,11 @@ class _ItemSearchSheetState extends State<_ItemSearchSheet> {
                           );
                   })
                 : _filteredItems.isEmpty
-                    ? Center(child: Text(isService ? 'no_service_found'.tr : 'no_item_found'.tr, style: robotoRegular.copyWith(color: Theme.of(context).hintColor)))
+                    ? Center(child: Text(isService ? 'no_service_found'.tr : 'no_item_found'.tr, style: robotoMedium.copyWith(color: t.textMuted)))
                     : ListView.separated(
                         controller: _scrollController,
                         itemCount: _filteredItems.length,
-                        separatorBuilder: (context, index) => Divider(height: 1, color: Theme.of(context).disabledColor.withValues(alpha: 0.15)),
+                        separatorBuilder: (context, index) => Divider(height: 1, color: t.divider),
                         itemBuilder: (context, index) {
                           final Item item = _filteredItems[index];
                           final bool isSelected = item.id == widget.selectedItemId;
@@ -269,12 +270,12 @@ class _ItemSearchSheetState extends State<_ItemSearchSheet> {
                             title: Text(
                               item.name ?? '',
                               maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: robotoRegular.copyWith(
+                              style: (isSelected ? robotoBold : robotoMedium).copyWith(
                                 fontSize: Dimensions.fontSizeDefault,
-                                color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).textTheme.bodyLarge!.color,
+                                color: isSelected ? t.brandDark : t.text,
                               ),
                             ),
-                            trailing: isSelected ? Icon(Icons.check_circle, color: Theme.of(context).primaryColor, size: 20) : null,
+                            trailing: isSelected ? Icon(Icons.check_circle_rounded, color: t.brand, size: 22) : null,
                             onTap: () {
                               widget.onSelected(item.id);
                               Navigator.pop(context);

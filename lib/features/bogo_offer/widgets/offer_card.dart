@@ -40,14 +40,10 @@ class _OfferCardState extends State<_OfferCard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
     final BogoOffer offer = widget.offer;
     final bool isExpired = offer.isExpired ?? false;
     final bool isJoined = offer.enrollmentState != 'not_joined';
-    final bool isApproved = offer.enrollmentState == 'approved';
-    final bool isRejected = offer.enrollmentState == 'rejected';
-    final Color statusBackgroundColor = isApproved ? theme.secondaryHeaderColor : isRejected ? theme.colorScheme.error : theme.disabledColor;
-    final Color statusTextColor = isApproved ? theme.secondaryHeaderColor : isRejected ? theme.colorScheme.error : theme.hintColor;
     final int buyQuantity = offer.buyQty ?? 0;
     final int getQuantity = offer.getQty ?? 0;
     final String dateRange = '${offer.startDate != null ? DateConverterHelper.convertDateToDate(offer.startDate!) : ''} - ${offer.endDate != null ? DateConverterHelper.convertDateToDate(offer.endDate!) : ''}';
@@ -59,102 +55,90 @@ class _OfferCardState extends State<_OfferCard> {
     final bool canLeave = actions.canLeave ?? false;
     final bool canResubmit = actions.canResubmit ?? false;
     final bool hasAction = canRespond || canJoin || canCancel || canLeave || canResubmit;
+    final bool isDanger = canCancel || canLeave;
+    final bool isLoadingAction = canRespond ? _isApproving : (canCancel || canLeave) && _isLeaving;
 
-    return CustomInkWellWidget(
+    return OfferSurface(
+      padding: const EdgeInsets.all(12),
       onTap: () {
         Get.to(() => BogoOfferSetupScreen(
           buyQuantity: buyQuantity, getQuantity: getQuantity, isExpired: isExpired,
           offerId: offer.id, status: offer.enrollmentState == 'not_joined' ? null : offer.enrollmentState,
         ));
       },
-      radius: Dimensions.radiusMedium,
-      child: Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
-          boxShadow: [BoxShadow(color: theme.shadowColor, spreadRadius: 0, blurRadius: 5)],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: AspectRatio(aspectRatio: 3/1, child: CustomImageWidget(image: offer.imageFullUrl ?? '',width: double.infinity, height: double.infinity, fit: BoxFit.cover)),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(height: 12),
 
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: AspectRatio(aspectRatio: 3/1, child: CustomImageWidget(image: offer.imageFullUrl ?? '',width: double.infinity, height: double.infinity, fit: BoxFit.fill)),
+        Row(children: [
+          Flexible(
+            child: Text(offer.title ?? '', style: robotoBold.copyWith(fontSize: 15.5, height: 1.25, color: t.text), maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
+          const SizedBox(width: 8),
 
-          Row(children: [
-            Flexible(
-              child: Text(offer.title ?? '', style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeDefault), maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-            SizedBox(width: Dimensions.paddingSizeSmall,),
+          if(offer.isNotVisibleToCustomers)
+            _VisibilityWarningTooltip(reasons: offer.visibilityReasons ?? const []),
 
-            if(offer.isNotVisibleToCustomers)
-              _VisibilityWarningTooltip(reasons: offer.visibilityReasons ?? const []),
-
-            if(isJoined)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-                decoration: BoxDecoration(
-                  color: statusBackgroundColor.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                ),
-                child: Text(
-                  (offer.enrollmentState ?? '').tr,
-                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: statusTextColor),
-                ),
-              ),
-          ]),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-
-          Row(children: [
-            Icon(Icons.calendar_today_outlined, size: 14, color: theme.hintColor),
-            const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-            Expanded(
-              child: Text(
-                dateRange, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: theme.textTheme.bodySmall!.color),
-              ),
-            ),
-            const SizedBox(width: Dimensions.paddingSizeSmall),
-
-            if(isExpired)
-              CustomButtonWidget(
-                buttonText: 'expired'.tr,
-                onPressed: null,
-                width: 78, height: 32,
-                radius: Dimensions.radiusSmall,
-                fontSize: Dimensions.fontSizeSmall,
-              )
-            else if(hasAction)
-              CustomButtonWidget(
-                buttonText: canRespond ? 'approve'.tr : canJoin ? 'join'.tr
-                    : canCancel ? 'cancel_request'.tr : canLeave ? 'leave'.tr : 'resubmit'.tr,
-                isLoading: canRespond ? _isApproving : (canCancel || canLeave) && _isLeaving,
-                onPressed: () {
-                  if(canRespond) {
-                    _approveOffer();
-                  } else if(canCancel || canLeave) {
-                    showCustomBottomSheet(child: LeaveBogoOfferConfirmationBottomSheet(onConfirm: _leaveOffer));
-                  } else {
-                    Get.to(() => BogoOfferSetupScreen(
-                      buyQuantity: buyQuantity, getQuantity: getQuantity, isExpired: isExpired,
-                      offerId: offer.id, status: canJoin ? null : offer.enrollmentState,
-                    ));
-                  }
-                },
-                width: 78, height: 32,
-                takeMinimumWidth: true,
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                radius: Dimensions.radiusSmall,
-                fontSize: Dimensions.fontSizeSmall,
-                color: (canCancel || canLeave) ? theme.colorScheme.error : theme.primaryColor,
-              ),
-          ]),
-
+          if(isJoined)
+            OfferPill(text: (offer.enrollmentState ?? '').tr, kind: offerPillKindOf(offer.enrollmentState), fontSize: 11.5),
         ]),
-      ),
+        const SizedBox(height: 10),
+
+        Row(children: [
+          Icon(Icons.calendar_today_outlined, size: 14, color: t.textMuted),
+          const SizedBox(width: 6),
+
+          Expanded(
+            child: Text(
+              dateRange, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: robotoMedium.copyWith(fontSize: 13, color: t.textSecondary),
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          if(isExpired)
+            OfferPill(text: 'expired'.tr, kind: OfferPillKind.neutral, fontSize: 12)
+          else if(hasAction)
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: isLoadingAction ? null : () {
+                if(canRespond) {
+                  _approveOffer();
+                } else if(canCancel || canLeave) {
+                  showCustomBottomSheet(child: LeaveBogoOfferConfirmationBottomSheet(onConfirm: _leaveOffer));
+                } else {
+                  Get.to(() => BogoOfferSetupScreen(
+                    buyQuantity: buyQuantity, getQuantity: getQuantity, isExpired: isExpired,
+                    offerId: offer.id, status: canJoin ? null : offer.enrollmentState,
+                  ));
+                }
+              },
+              child: Container(
+                height: 36, constraints: const BoxConstraints(minWidth: 84), alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: isDanger ? (t.dark ? t.danger.withValues(alpha: 0.16) : const Color(0xFFFEF2F2)) : t.brand,
+                  borderRadius: BorderRadius.circular(12),
+                  border: isDanger ? Border.all(color: t.dangerBorder) : null,
+                ),
+                child: isLoadingAction ? SizedBox(
+                  height: 16, width: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: isDanger ? t.danger : Colors.white),
+                ) : Text(
+                  canRespond ? 'approve'.tr : canJoin ? 'join'.tr
+                      : canCancel ? 'cancel_request'.tr : canLeave ? 'leave'.tr : 'resubmit'.tr,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                  style: robotoBold.copyWith(fontSize: 13, color: isDanger ? t.danger : Colors.white),
+                ),
+              ),
+            ),
+        ]),
+
+      ]),
     );
   }
 }
@@ -174,7 +158,7 @@ class _VisibilityWarningTooltipState extends State<_VisibilityWarningTooltip> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-     Color noticeColor = context.theme.primaryColor;
+    final ProfileTokens t = ProfileTokens.of(context);
 
     final String message = widget.reasons.isEmpty
         ? 'offer_not_visible_to_customers'.tr
@@ -188,17 +172,24 @@ class _VisibilityWarningTooltipState extends State<_VisibilityWarningTooltip> {
       verticalOffset: 15,
       showDuration: const Duration(seconds: 8),
       margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: theme.textTheme.bodyLarge!.color,
-        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+        borderRadius: BorderRadius.circular(14),
       ),
-      textStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: theme.cardColor),
+      textStyle: robotoRegular.copyWith(fontSize: 12.5, height: 1.4, color: theme.cardColor),
       child: GestureDetector(
         onTap: () => _tooltipKey.currentState?.ensureTooltipVisible(),
         child: Padding(
-          padding: const EdgeInsets.only(right: Dimensions.paddingSizeExtraSmall),
-          child: Icon(Icons.warning_amber_rounded, size: 18, color: noticeColor),
+          padding: const EdgeInsets.only(right: 8),
+          child: Container(
+            height: 28, width: 28, alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: t.badgeWarnBg, shape: BoxShape.circle,
+              border: Border.all(color: t.planAccent.withValues(alpha: t.dark ? 0.4 : 0.55)),
+            ),
+            child: Icon(Icons.warning_amber_rounded, size: 17, color: t.badgeWarnText),
+          ),
         ),
       ),
     );

@@ -868,7 +868,8 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> with WidgetsBin
                 cod: o.paymentMethod == 'cash_on_delivery' || (o.paymentMethod == 'partial_payment' && o.payments![1].paymentMethod == 'cash_on_delivery'),
               ), isScrollControlled: true).then((isSuccess) {
 
-                if(isSuccess && o.paymentMethod == 'cash_on_delivery' || (o.paymentMethod == 'partial_payment' && o.payments![1].paymentMethod == 'cash_on_delivery')){
+                /// isSuccess is null when the sheet was just pulled down; only a delivered cash-on-delivery order goes on to collect the money
+                if(isSuccess == true && (o.paymentMethod == 'cash_on_delivery' || (o.paymentMethod == 'partial_payment' && o.payments![1].paymentMethod == 'cash_on_delivery'))){
                   Get.bottomSheet(CollectMoneyDeliverySheetWidget(
                     orderID: o.id, verify: Get.find<SplashController>().configModel!.orderDeliveryVerification,
                     orderAmount: o.paymentMethod == 'partial_payment' ? o.payments![1].amount!.toDouble() : o.orderAmount,

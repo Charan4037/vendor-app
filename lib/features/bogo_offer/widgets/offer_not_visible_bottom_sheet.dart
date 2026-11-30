@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
@@ -13,101 +15,75 @@ class OfferNotVisibleBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    const Color noticeColor = Color(0xFFE8A13A);
+    final ProfileTokens t = ProfileTokens.of(context);
 
-    return Container(
-      width: context.width,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(Dimensions.radiusExtraLarge), topRight: Radius.circular(Dimensions.radiusExtraLarge),
+    return OfferSheetFrame(
+      onClose: () => Get.back(),
+      footer: CustomButtonWidget(
+        buttonText: 'okay'.tr,
+        onPressed: () => Get.back(),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+
+        const OfferBubble(image: Images.warning),
+        const SizedBox(height: 18),
+
+        AppDialogTexts(
+          title: 'offer_not_visible_to_customers'.tr,
+          description: 'this_bogo_offer_is_approved_but_customers_can_not_see_or_order_it_right_now'.tr,
         ),
-      ),
-      child: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
 
-          Align(
-            alignment: Alignment.centerRight,
-            child: InkWell(
-              onTap: () => Get.back(),
-              child: Icon(Icons.close, color: theme.textTheme.bodyLarge!.color, size: 22),
+        if(reasons.isNotEmpty) ...[
+          const SizedBox(height: 18),
+
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: t.badgeWarnBg.withValues(alpha: t.dark ? 1 : 0.6),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: t.planAccent.withValues(alpha: t.dark ? 0.4 : 0.55)),
             ),
-          ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-          Image.asset(Images.warning, height: 60, width: 60),
-          const SizedBox(height: Dimensions.paddingSizeLarge),
-
-          Text(
-            'offer_not_visible_to_customers'.tr, textAlign: TextAlign.center,
-            style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-
-          Text(
-            'this_bogo_offer_is_approved_but_customers_can_not_see_or_order_it_right_now'.tr,
-            textAlign: TextAlign.center,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: theme.hintColor),
-          ),
-
-          if(reasons.isNotEmpty) ...[
-            const SizedBox(height: Dimensions.paddingSizeLarge),
-
-            Container(
-              width: context.width,
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-              decoration: BoxDecoration(
-                color: noticeColor.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              Text(
+                'reasons_the_bogo_offer_is_on_hold'.tr,
+                style: robotoBold.copyWith(fontSize: 14.5, color: t.badgeWarnText),
               ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const SizedBox(height: 10),
 
-                Text(
-                  'reasons_the_bogo_offer_is_on_hold'.tr,
-                  style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: noticeColor),
-                ),
-                const SizedBox(height: Dimensions.paddingSizeSmall),
+              ...reasons.map((reason) => Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                ...reasons.map((reason) => Padding(
-                  padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeExtraSmall),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6, right: Dimensions.paddingSizeSmall),
-                      child: Container(
-                        height: 5, width: 5,
-                        decoration: const BoxDecoration(color: noticeColor, shape: BoxShape.circle),
-                      ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 7, right: 10),
+                    child: Container(
+                      height: 5, width: 5,
+                      decoration: BoxDecoration(color: t.badgeWarnText, shape: BoxShape.circle),
                     ),
+                  ),
 
-                    Expanded(child: Text(
-                      reason,
-                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: noticeColor),
-                    )),
+                  Expanded(child: Text(
+                    reason,
+                    style: robotoMedium.copyWith(fontSize: 14, height: 1.4, color: t.badgeWarnText),
+                  )),
 
-                  ]),
-                )),
+                ]),
+              )),
 
-              ]),
-            ),
-          ],
-          const SizedBox(height: Dimensions.paddingSizeLarge),
-
-          Text(
-            'the_bogo_offer_returns_to_the_customer_app_automatically_once_these_are_resolved'.tr,
-            textAlign: TextAlign.center,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: theme.hintColor),
+            ]),
           ),
-          const SizedBox(height: Dimensions.paddingSizeLarge),
+        ],
+        const SizedBox(height: 16),
 
-          CustomButtonWidget(
-            buttonText: 'okay'.tr,
-            onPressed: () => Get.back(),
-          ),
+        Text(
+          'the_bogo_offer_returns_to_the_customer_app_automatically_once_these_are_resolved'.tr,
+          textAlign: TextAlign.center,
+          style: robotoRegular.copyWith(fontSize: 13.5, height: 1.45, color: t.textMuted),
+        ),
 
-        ]),
-      ),
+      ]),
     );
   }
 }

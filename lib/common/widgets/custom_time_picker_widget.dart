@@ -3,6 +3,7 @@ import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:get/get.dart';
 
 class CustomTimePickerWidget extends StatefulWidget {
@@ -27,6 +28,8 @@ class _CustomTimePickerWidgetState extends State<CustomTimePickerWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+    final Color line = t.dark ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFCBD3CE);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
       InkWell(
@@ -52,30 +55,36 @@ class _CustomTimePickerWidgetState extends State<CustomTimePickerWidget> {
         child: Stack(clipBehavior: Clip.none, children: [
 
           Container(
-            height: 50,
+            height: 52,
             decoration: BoxDecoration(
               color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-              border: Border.all(color: Theme.of(context).disabledColor, width: 0.5),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: line),
             ),
             padding: const EdgeInsets.only(left: Dimensions.paddingSizeDefault, right: Dimensions.paddingSizeSmall),
             child: Row(children: [
 
               Expanded(child: Text(
-                _myTime != null ? DateConverterHelper.convertStringTimeToTime(_myTime!) : ' - -  : - - ${'min'.tr}', style: robotoRegular.copyWith(color: _myTime != null ? Theme.of(context).textTheme.bodyLarge?.color : Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeDefault),
+                _myTime != null ? DateConverterHelper.convertStringTimeToTime(_myTime!) : ' - -  : - - ${'min'.tr}',
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: robotoMedium.copyWith(color: _myTime != null ? t.text : t.textMuted, fontSize: Dimensions.fontSizeDefault),
               )),
 
-              Icon(Icons.access_time_filled, size: 20, color: Theme.of(context).primaryColor),
+              Container(
+                height: 30, width: 30,
+                decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(9)),
+                child: Icon(Icons.schedule_rounded, size: 18, color: t.brandDark),
+              ),
 
             ]),
           ),
 
           Positioned(
-            left: 10, top: -15,
+            left: 12, top: -11,
             child: Container(
               decoration: BoxDecoration(color: Theme.of(context).cardColor),
-              padding: const EdgeInsets.all(5),
-              child: Text(widget.title, style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall)),
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: Text(widget.title, style: robotoMedium.copyWith(color: t.textMuted, fontSize: 12)),
             ),
           ),
 

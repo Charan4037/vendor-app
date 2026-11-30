@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
-import 'package:sixam_mart_store/common/widgets/custom_ink_well_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
 import 'package:sixam_mart_store/features/coupon/controllers/coupon_controller.dart';
 import 'package:sixam_mart_store/features/coupon/domain/models/coupon_body_model.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/helper/price_converter_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/common/widgets/confirmation_dialog_widget.dart';
@@ -17,6 +17,8 @@ import 'package:sixam_mart_store/common/widgets/custom_loader_widget.dart';
 import 'package:sixam_mart_store/features/coupon/screens/add_coupon_screen.dart';
 import 'package:dotted_border/dotted_border.dart';
 
+/// The coupon sheet: its picture, name and dates, the on / off switch and delete, the discount and the code (tap to copy), the
+/// numbers (uses, limits, minimum order) and the Cancel / Edit buttons.
 class CouponCardDialogueWidget extends StatelessWidget {
   final CouponBodyModel couponBody;
   final int index;
@@ -24,267 +26,189 @@ class CouponCardDialogueWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(width: 500,
-      child: Container(
-        decoration: BoxDecoration(color: Theme.of(context).cardColor, borderRadius: BorderRadius.vertical(top: Radius.circular(Dimensions.radiusLarge))),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Flexible(child: Stack(children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeExtraLarge),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start,mainAxisSize: MainAxisSize.min, children: [
-                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                        const SizedBox(),
-                        Container(height: 5, width: 70,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).disabledColor.withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          ),
-                        ),
+    final ProfileTokens t = ProfileTokens.of(context);
 
-                        InkWell(
-                          onTap: () => Get.back(),
-                          child: Icon(Icons.close, color: Theme.of(context).hintColor, size: 20),
-                        ),
-                      ]),
+    return ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 500),
+        child: OfferSheetFrame(
+          footer: GetBuilder<CouponController>(
+            builder: (couponController) {
+              return OfferButtonRow(
+                secondary: CustomButtonWidget(
+                  onPressed: () {
+                    Get.back();
+                  },
+                  buttonText: 'cancel'.tr,
+                  color: t.neutralTileBg,
+                  textColor: t.text,
+                  isBorder: true,
+                  borderColor: t.neutralTileBorder,
+                ),
+                primary: CustomButtonWidget(
+                  onPressed: () {
+                    Get.back();
+                    Get.dialog(const CustomLoaderWidget());
+                    couponController.getCouponDetails(couponController.coupons![index].id!).then((couponDetails) {
+                      Get.back();
+                      if(couponDetails != null) {
+                        Get.to(() => AddCouponScreen(coupon: couponDetails));
+                      }
+                    });
+                  },
+                  buttonText: 'edit'.tr,
+                ),
+              );
+            }
+          ),
+          child: GetBuilder<CouponController>(builder: (couponController) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
 
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                OfferIconTile(size: 56, child: Image.asset(couponBody.discountType == 'percent' ? Images.fire : Images.cashIcon, height: 32, width: 32)),
+                const SizedBox(width: 14),
 
-                      Padding(
-                        padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                        child: GetBuilder<CouponController>(builder: (couponController) {
-                          return Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                            child: Row(children: [
-                              SizedBox(
-                                height: 50, width: 50,
-                                child: Image.asset(couponBody.discountType == 'percent' ? Images.fire : Images.cashIcon),
-                              ),
-                              Spacer(),
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
-                                  border: Border.all(color: Theme.of(context).disabledColor, width: 0.2),
-                                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                ),
-                                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                                child: Row(children: [
-                                  Text('status'.tr, style: robotoMedium),
-                                  Transform.scale(
-                                    scale: 0.7,
-                                    child: CupertinoSwitch(
-                                      activeTrackColor: Colors.teal,
-                                      value: couponController.coupons![index].status == 1 ? true : false,
-                                      onChanged: (bool status){
-                                        couponController.changeStatus(couponController.coupons![index].id, status).then((success) {
-                                          if(success){
-                                            couponController.getCouponList();
-                                          }
-                                        });
-                                      },
-                                    ),
-                                  ),
-                                ]),
-                              ),
-                              const SizedBox(width: Dimensions.paddingSizeSmall),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    '${couponBody.title}', maxLines: 2, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr,
+                    style: robotoBold.copyWith(fontSize: 19, height: 1.25, color: t.text),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${DateConverterHelper.stringToLocalDateOnly(couponBody.startDate!)} - ${DateConverterHelper.stringToLocalDateOnly(couponBody.expireDate!)}',
+                    style: robotoMedium.copyWith(fontSize: 13, color: t.textMuted),
+                  ),
+                ])),
 
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
-                                  border: Border.all(color: Theme.of(context).disabledColor, width: 0.2),
-                                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                ),
-                                child: CustomInkWellWidget(
-                                  onTap: () {
-                                    Get.back();
-                                    Get.dialog(ConfirmationDialogWidget(
-                                      icon: Images.warning, title: 'are_you_sure_to_delete'.tr, description: 'you_want_to_delete_this_coupon'.tr,
-                                      onYesPressed: () {
-                                        couponController.deleteCoupon(couponBody.id);
-                                      },
-                                    ), barrierDismissible: false);
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeSmall-3),
-                                    child: Icon(Icons.delete_forever, color: Colors.red),
-                                  ),
-                                ),
-                              )
-                            ]),
-                          );
-                        }),
+                InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () => Get.back(),
+                  child: Padding(padding: const EdgeInsets.all(4), child: Icon(Icons.close_rounded, color: t.textMuted, size: 22)),
+                ),
+              ]),
+              const SizedBox(height: 16),
+
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+                decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: t.neutralTileBorder)),
+                child: Row(children: [
+                  Text('status'.tr, style: robotoBold.copyWith(fontSize: 14, color: t.text)),
+                  const SizedBox(width: 6),
+                  Transform.scale(
+                    scale: 0.8,
+                    child: CupertinoSwitch(
+                      activeTrackColor: t.brand,
+                      value: couponController.coupons![index].status == 1 ? true : false,
+                      onChanged: (bool status){
+                        couponController.changeStatus(couponController.coupons![index].id, status).then((success) {
+                          if(success){
+                            couponController.getCouponList();
+                          }
+                        });
+                      },
+                    ),
+                  ),
+                  const Spacer(),
+
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () {
+                      Get.back();
+                      Get.dialog(ConfirmationDialogWidget(
+                        icon: Images.warning, title: 'are_you_sure_to_delete'.tr, description: 'you_want_to_delete_this_coupon'.tr,
+                        onYesPressed: () {
+                          couponController.deleteCoupon(couponBody.id);
+                        },
+                      ), barrierDismissible: false);
+                    },
+                    child: OfferSquareIcon(
+                      icon: CupertinoIcons.trash, size: 40, iconSize: 19, color: t.danger,
+                      background: t.dark ? t.danger.withValues(alpha: 0.16) : const Color(0xFFFEF2F2), border: t.dangerBorder,
+                    ),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 14),
+
+              IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(color: t.tileBg, border: Border.all(color: t.tileBorder), borderRadius: BorderRadius.circular(16)),
+                    padding: const EdgeInsets.all(12),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('discount'.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoMedium.copyWith(fontSize: 12.5, color: t.textMuted)),
+                      const SizedBox(height: 4),
+
+                      Text('${'${couponBody.couponType == 'free_delivery' ? 'free_delivery'.tr : couponBody.discountType != 'percent' ?
+                      PriceConverterHelper.convertPrice(double.parse(couponBody.discount.toString())) :
+                      couponBody.discountText}'} ${couponBody.couponType == 'free_delivery' ? '' : couponBody.discountType == 'percent' ? '% ' : ''}'
+                          '${couponBody.couponType == 'free_delivery' ? '' : 'off'.tr}',
+                        maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: robotoBold.copyWith(fontSize: 16, color: t.brandDark), textDirection: TextDirection.ltr,
                       ),
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
-                      Text(
-                        '${couponBody.title}',
-                        style: robotoMedium.copyWith(fontSize: 20), textDirection: TextDirection.ltr,
-                      ),
-                      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                      Text(
-                        '${DateConverterHelper.stringToLocalDateOnly(couponBody.startDate!)} - ${DateConverterHelper.stringToLocalDateOnly(couponBody.startDate!)}',
-                        style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge!.color!.withValues(alpha: 0.6)),
-                      ),
-
-
-                      const SizedBox(height: Dimensions.paddingSizeLarge),
-
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).disabledColor.withValues(alpha: 0.07),
-                                border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.2), width: 1),
-                                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                              ),
-                              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text('discount'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge!.color!.withValues(alpha: 0.5))),
-                                const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                                Text('${'${couponBody.couponType == 'free_delivery' ? 'free_delivery'.tr : couponBody.discountType != 'percent' ?
-                                PriceConverterHelper.convertPrice(double.parse(couponBody.discount.toString())) :
-                                couponBody.discountText}'} ${couponBody.couponType == 'free_delivery' ? '' : couponBody.discountType == 'percent' ? '% ' : ''}'
-                                    '${couponBody.couponType == 'free_delivery' ? '' : 'off'.tr}',
-                                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall), textDirection: TextDirection.ltr,
-                                ),
-                              ]),
-                            ),
-                          ),
-                          const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                          Expanded(
-                            child: DottedBorder(
-                              options: RoundedRectDottedBorderOptions(
-                                color: Theme.of(context).disabledColor.withValues(alpha: 0.3),
-                                strokeWidth: 1,
-                                strokeCap: StrokeCap.butt,
-                                dashPattern: const [5, 5],
-                                padding: const EdgeInsets.all(0),
-                                radius: const Radius.circular(Dimensions.radiusDefault),
-                              ),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).disabledColor.withValues(alpha: 0.07),
-                                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                ),
-                                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                        Text('coupon_code'.tr, style: robotoMedium.copyWith(
-                                           fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge!.color!.withValues(alpha: 0.5))),
-                                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-                                        Text(
-                                          '${couponBody.code}',
-                                          maxLines: 1, overflow: TextOverflow.ellipsis,
-                                          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall), textDirection: TextDirection.ltr,
-                                        ),
-                                      ]),
-                                    ),
-
-                                    GestureDetector(
-                                      onTap: (){
-                                        Clipboard.setData(ClipboardData(text: couponBody.code!)).then((value) {
-                                          showCustomSnackBar('coupon_code_copied'.tr, isError: false);
-                                        });
-                                      },
-                                      child: Icon(Icons.copy, color: Colors.blue, size: 20),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: Dimensions.paddingSizeLarge),
-
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).cardColor,
-                          border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.2), width: 01),
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        ),
-                        child: Column(children: [
-                          section('total_user'.tr, '${couponBody.totalUses??0}'),
-                          section('limit_for_same_user'.tr, '${couponBody.limit??0}'),
-                          section('maximum_discount'.tr, PriceConverterHelper.convertPrice(double.parse(couponBody.maxDiscount.toString()))),
-                          section('minimum_order_amount'.tr, PriceConverterHelper.convertPrice(double.parse(couponBody.minPurchase.toString())), showDivider: false),
-                        ]),
-                      ),
-                      const SizedBox(height: Dimensions.paddingSizeLarge),
-
                     ]),
                   ),
-                ],
-              ),
-            ),
+                ),
+                const SizedBox(width: 10),
 
-            Container(
-              decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  boxShadow: [BoxShadow(color: Colors.black12, blurRadius: 5, offset: Offset(0, -2))]
-              ),
-              padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-              child: GetBuilder<CouponController>(
-                  builder: (couponController) {
-                    return Row(children: [
-                      Expanded(
-                        child: CustomButtonWidget(
-                          onPressed: () {
-                            Get.back();
-                          },
-                          buttonText: 'cancel'.tr,
-                          color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
-                          textColor: Theme.of(context).textTheme.bodyLarge!.color!,
+                Expanded(
+                  child: DottedBorder(
+                    options: RoundedRectDottedBorderOptions(
+                      color: t.neutralTileBorder,
+                      strokeWidth: 1.2,
+                      strokeCap: StrokeCap.butt,
+                      dashPattern: const [5, 4],
+                      padding: const EdgeInsets.all(0),
+                      radius: const Radius.circular(16),
+                    ),
+                    child: Container(
+                      decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(16)),
+                      padding: const EdgeInsets.all(12),
+                      child: Row(children: [
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('coupon_code'.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoMedium.copyWith(fontSize: 12.5, color: t.textMuted)),
+                            const SizedBox(height: 4),
+
+                            Text(
+                              '${couponBody.code}',
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: robotoBold.copyWith(fontSize: 16, color: t.text), textDirection: TextDirection.ltr,
+                            ),
+                          ]),
                         ),
-                      ),
-                      const SizedBox(width: Dimensions.paddingSizeLarge),
 
-                      Expanded(
-                        child: CustomButtonWidget(
-                          onPressed: () {
-                            Get.back();
-                            Get.dialog(const CustomLoaderWidget());
-                            couponController.getCouponDetails(couponController.coupons![index].id!).then((couponDetails) {
-                              Get.back();
-                              if(couponDetails != null) {
-                                Get.to(() => AddCouponScreen(coupon: couponDetails));
-                              }
+                        GestureDetector(
+                          onTap: (){
+                            Clipboard.setData(ClipboardData(text: couponBody.code!)).then((value) {
+                              showCustomSnackBar('coupon_code_copied'.tr, isError: false);
                             });
                           },
-                          buttonText: 'edit'.tr,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: Icon(Icons.copy_rounded, color: t.brand, size: 20),
+                          ),
                         ),
-                      ),
-                    ]);
-                  }
+                      ]),
+                    ),
+                  ),
+                ),
+              ])),
+              const SizedBox(height: 14),
+
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(color: t.card, border: Border.all(color: t.cardBorder), borderRadius: BorderRadius.circular(16)),
+                child: Column(children: [
+                  OfferInfoRow(label: 'total_user'.tr, value: '${couponBody.totalUses??0}'),
+                  OfferInfoRow(label: 'limit_for_same_user'.tr, value: '${couponBody.limit??0}'),
+                  OfferInfoRow(label: 'maximum_discount'.tr, value: PriceConverterHelper.convertPrice(double.parse(couponBody.maxDiscount.toString())), valueDirection: TextDirection.ltr),
+                  OfferInfoRow(label: 'minimum_order_amount'.tr, value: PriceConverterHelper.convertPrice(double.parse(couponBody.minPurchase.toString())), valueDirection: TextDirection.ltr, showDivider: false),
+                ]),
               ),
-            )
-          ],
+
+            ]);
+          }),
         ),
-      ),
     );
-  }
-
-  Widget section(String title, String value, {bool showDivider = true}) {
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-
-          Text(
-            title,
-            style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(Get.context!).hintColor),
-          ),
-
-          Text(
-            value,
-            style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),
-          ),
-        ]),
-      ),
-      if(showDivider)
-        const Divider(height: 5),
-    ]);
   }
 }

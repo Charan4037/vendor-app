@@ -1,8 +1,8 @@
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
 import 'package:sixam_mart_store/features/happy_hour/domain/models/happy_hour_model.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
-import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -24,61 +24,28 @@ class HappyHourRequestBottomSheetWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.only(
-        left: Dimensions.paddingSizeDefault, right: Dimensions.paddingSizeDefault,
-        top: Dimensions.paddingSizeSmall, bottom: Dimensions.paddingSizeExtraLarge,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusExtraLarge)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+    return OfferSheetFrame(
+      onClose: () => Get.back(),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
 
-          Align(
-            alignment: Alignment.centerRight,
-            child: IconButton(
-              onPressed: () => Get.back(),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-              icon: Icon(Icons.close, color: Theme.of(context).hintColor, size: 24),
-            ),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeLarge),
+        const OfferBubble(image: Images.warning),
+        const SizedBox(height: 18),
 
-          Image.asset(Images.warning, height: 45, width: 45),
-          const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+        AppDialogTexts(
+          title: 'happy_hour_campaign_request'.tr,
+          description: 'happy_hour_campaign_request_description'.tr,
+        ),
+        const SizedBox(height: 24),
 
-          Text(
-            'happy_hour_campaign_request'.tr, textAlign: TextAlign.center,
-            style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
+        CustomButtonWidget(
+          buttonText: 'view_details'.tr,
+          onPressed: () {
+            Get.back();
+            onViewDetails?.call();
+          },
+        ),
 
-          Text(
-            'happy_hour_campaign_request_description'.tr, textAlign: TextAlign.center,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-
-          SizedBox(
-            width: 170,
-            child: CustomButtonWidget(
-              buttonText: 'view_details'.tr,
-              radius: Dimensions.radiusDefault,
-              height: 50,
-              onPressed: () {
-                Get.back();
-                onViewDetails?.call();
-              },
-            ),
-          ),
-
-        ]),
-      ),
+      ]),
     );
   }
 }

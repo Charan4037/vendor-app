@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/reports/controllers/report_controller.dart';
 import 'package:sixam_mart_store/features/reports/domain/models/earning_report_model.dart';
 import 'package:sixam_mart_store/helper/price_converter_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
 
@@ -14,89 +14,93 @@ class EarningSourcesBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     final bool isEarning = reportController.type == 'earning';
     final bool isExpense = reportController.type == 'expense';
     final TransactionModel transactionModel =  reportController.getEarningReportModel!.transactions!.data[index];
     final Map<dynamic, dynamic>? breakdown = transactionModel.breakdown is Map ? transactionModel.breakdown as Map : null;
+    final Color signColor = isEarning ? (t.dark ? const Color(0xFF5FD08D) : const Color(0xFF1F7A45)) : t.danger;
+
+    Widget line(String label, String amount) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: t.neutralTileBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: t.neutralTileBorder),
+      ),
+      child: Row(children: [
+        Expanded(child: Text(label, style: robotoMedium.copyWith(fontSize: 14, color: t.textSecondary))),
+        const SizedBox(width: 10),
+        Text(amount, textDirection: TextDirection.ltr, style: robotoBold.copyWith(fontSize: 14, color: signColor)),
+      ]),
+    );
+
     return Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
+          color: t.card,
           borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(20),
-            topRight: Radius.circular(20),
+            topLeft: Radius.circular(24),
+            topRight: Radius.circular(24),
           ),
         ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            const SizedBox(width: 40),
-
-            Container(
-              height: 5, width: 50,
-              decoration: BoxDecoration(
-                color: Theme.of(context).disabledColor,
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-
-            InkWell(
-              onTap: () => Get.back(),
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Icon(Icons.highlight_remove, color: Theme.of(context).disabledColor, size: 25),
-              ),
-            ),
-
-          ]),
+        child: SingleChildScrollView(child: SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
 
           Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+            padding: const EdgeInsets.only(top: 10),
+            child: Container(
+              height: 4, width: 40,
+              decoration: BoxDecoration(color: t.neutralTileBorder, borderRadius: BorderRadius.circular(4)),
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
             child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
 
-              Text(isEarning ? "earning_source".tr : isExpense ? "expense_source".tr : "subscription".tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-              Text(transactionModel.transactionId ?? "", style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyMedium?.color?.withAlpha(170), fontSize: Dimensions.fontSizeSmall)),
-              const SizedBox(height: Dimensions.paddingSizeLarge,),
+              Row(children: [
+                const SizedBox(width: 36),
+                Expanded(child: Text(
+                  isEarning ? "earning_source".tr : isExpense ? "expense_source".tr : "subscription".tr,
+                  textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: robotoBold.copyWith(fontSize: 19, color: t.text),
+                )),
+                InkWell(
+                  onTap: () => Get.back(),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    height: 36, width: 36,
+                    decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.neutralTileBorder)),
+                    child: Icon(Icons.close_rounded, color: t.textMuted, size: 19),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 4),
+              Text(transactionModel.transactionId ?? "", textAlign: TextAlign.center, style: robotoRegular.copyWith(color: t.textMuted, fontSize: 12.5)),
+              const SizedBox(height: 18),
 
               if (breakdown != null && breakdown.isNotEmpty) ...List.generate(breakdown.length, (index){
                 return Column(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeSmall),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).hintColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                      ),
-                      child: Row(children: [
-                        Text('${breakdown.keys.toList()[index]}'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
-                        const Spacer(),
-
-                        Text('${isEarning ? '+' : '-'} ${PriceConverterHelper.convertPrice(double.tryParse(breakdown.values.toList()[index].toString()) ?? 0.0,)}', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
-                      ]),
+                    line(
+                      '${breakdown.keys.toList()[index]}'.tr,
+                      '${isEarning ? '+' : '-'} ${PriceConverterHelper.convertPrice(double.tryParse(breakdown.values.toList()[index].toString()) ?? 0.0,)}',
                     ),
 
-                    if (index != (breakdown.length - 1)) const SizedBox(height: Dimensions.paddingSizeSmall),
+                    if (index != (breakdown.length - 1)) const SizedBox(height: 8),
                   ],
                 );
               }),
 
-              if(!isEarning && (breakdown == null || breakdown.isEmpty)) Container(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeSmall),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).hintColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                ),
-                child: Row(children: [
-                  Text(isExpense ? (transactionModel.badge ?? '') : transactionModel.transactionType ??  'subscription_fee'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
-                  const Spacer(),
-
-                  Text('${'-'} ${PriceConverterHelper.convertPrice((transactionModel.amount ??  0.0),)}', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
-                ]),
+              if(!isEarning && (breakdown == null || breakdown.isEmpty)) line(
+                isExpense ? (transactionModel.badge ?? '') : transactionModel.transactionType ??  'subscription_fee'.tr,
+                '${'-'} ${PriceConverterHelper.convertPrice((transactionModel.amount ??  0.0),)}',
               ),
 
             ]),
           )]
-        )
+        ))),
     );
   }
 }
+

@@ -1,8 +1,8 @@
-import 'package:flutter/rendering.dart';
 import 'package:sixam_mart_store/features/store/controllers/store_controller.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/common/widgets/item_shimmer_widget.dart';
 import 'package:sixam_mart_store/common/widgets/item_widget.dart';
+import 'package:sixam_mart_store/features/store/widgets/store_empty_state_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -35,13 +35,8 @@ class ItemViewWidget extends StatelessWidget {
     });
     return GetBuilder<StoreController>(builder: (storeController) {
       return Column(children: [
-        storeController.itemList != null ? storeController.itemList!.isNotEmpty ? GridView.builder(
+        storeController.itemList != null ? storeController.itemList!.isNotEmpty ? ListView.builder(
           key: UniqueKey(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            mainAxisSpacing: 0.01,
-            crossAxisCount: 1,
-            mainAxisExtent: 120,
-          ),
           physics: const NeverScrollableScrollPhysics(),
           shrinkWrap: true,
           /// The grid never scrolls on its own, so nothing needs hiding — and
@@ -62,16 +57,8 @@ class ItemViewWidget extends StatelessWidget {
               ),
             );
           },
-        ) : Padding(
-          padding: const EdgeInsets.only(top: 200),
-          child: Center(child: Text('no_item_available'.tr)),
-        ) : GridView.builder(
+        ) : Center(child: StoreEmptyStateWidget(icon: Icons.restaurant_menu_rounded, text: 'no_item_available'.tr, topSpace: 90)) : ListView.builder(
           key: UniqueKey(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            mainAxisSpacing: 0.01,
-            crossAxisCount: 1,
-            mainAxisExtent: 120,
-          ),
           physics: const NeverScrollableScrollPhysics(),
           shrinkWrap: true,
           clipBehavior: Clip.none,

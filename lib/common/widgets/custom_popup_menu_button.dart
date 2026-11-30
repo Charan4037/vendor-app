@@ -18,9 +18,9 @@ class CustomPopupMenuButton extends StatelessWidget {
       // The key to customization: using a Row for the child property
       child: Row(
         children: [
-          Text(item.title, style: const TextStyle(fontWeight: FontWeight.w500)),
-          Spacer(),
-          Icon(item.icon, color: item.color),
+          Expanded(child: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14))),
+          const SizedBox(width: 16),
+          Icon(item.icon, color: item.color, size: 20),
         ],
       ),
     );
@@ -33,10 +33,7 @@ class CustomPopupMenuButton extends StatelessWidget {
       onSelected: onSelected,
 
       // 3. Customize the appearance of the entire menu container
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
-      elevation: 5.0,
+      // (the rounded shape, border and colour come from the app theme)
 
       // 4. Customize the list of items
       itemBuilder: (BuildContext context) {
@@ -45,7 +42,7 @@ class CustomPopupMenuButton extends StatelessWidget {
 
       // 5. Customizing the position and overall look (optional, but highly customized)
       // This allows the menu to align cleanly below the button
-      offset: const Offset(0, 30), // Moves the menu down so it starts below the button
+      offset: const Offset(0, 36), // Moves the menu down so it starts below the button
 
       // Tooltip is optional but good practice
       tooltip: 'Show actions menu',

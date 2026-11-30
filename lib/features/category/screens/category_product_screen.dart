@@ -4,6 +4,8 @@ import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/item_shimmer_widget.dart';
 import 'package:sixam_mart_store/common/widgets/item_widget.dart';
 import 'package:sixam_mart_store/features/category/controllers/category_controller.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
+import 'package:sixam_mart_store/features/store/widgets/store_empty_state_widget.dart';
 import 'package:sixam_mart_store/features/service_module/store/widgets/service_widget.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
@@ -53,69 +55,61 @@ class _CategoryProductScreenState extends State<CategoryProductScreen> {
   
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(title: widget.categoryName),
 
       body: GetBuilder<CategoryController>(builder: (categoryController) {
         return SingleChildScrollView(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           child: Column(children: [
 
             categoryController.subCategoryList != null ? categoryController.subCategoryList!.isNotEmpty ? SizedBox(
               height: 40,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                ),
-                child: ListView.builder(
+              child: ListView.builder(
                   controller: scrollController,
                   scrollDirection: Axis.horizontal,
                   itemCount: categoryController.subCategoryList!.length + 1,
                   itemBuilder: (context, index) {
                     final isSelected = index == categoryController.selectedSubCategoryIndex;
 
-                    return InkWell(
-                      onTap: () {
-                        categoryController.setSelectedSubCategoryIndex(index, true);
-                        if (index == 0) {
-                          categoryController.clearSelectedSubCategoryId();
-                          categoryController.getCategoryItemList(offset: '1', id: widget.categoryId, willUpdate: true);
-                        } else {
-                          categoryController.setSelectedSubCategoryId(
-                            categoryController.subCategoryList![index - 1].id,
-                          );
-                        }
-                      },
-                      child: Row(children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Dimensions.paddingSizeDefault,
-                            vertical: Dimensions.paddingSizeExtraSmall,
-                          ),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge),
-                            color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).disabledColor.withValues(alpha: 0.2),
-                          ),
-                          child: Center(
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () {
+                            categoryController.setSelectedSubCategoryIndex(index, true);
+                            if (index == 0) {
+                              categoryController.clearSelectedSubCategoryId();
+                              categoryController.getCategoryItemList(offset: '1', id: widget.categoryId, willUpdate: true);
+                            } else {
+                              categoryController.setSelectedSubCategoryId(
+                                categoryController.subCategoryList![index - 1].id,
+                              );
+                            }
+                          },
+                          child: Container(
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              color: isSelected ? t.brand : t.card,
+                              border: Border.all(color: isSelected ? t.brand : t.cardBorder),
+                            ),
                             child: Text(
                               index == 0 ? 'all'.tr : categoryController.subCategoryList![index - 1].name ?? '',
-                              style: robotoRegular.copyWith(
-                                fontSize: Dimensions.fontSizeSmall,
-                                color: isSelected ? Theme.of(context).cardColor : Theme.of(context).textTheme.bodyLarge!.color,
-                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
-                              ),
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: (isSelected ? robotoBold : robotoMedium).copyWith(fontSize: 13.5, color: isSelected ? Colors.white : t.textSecondary),
                             ),
                           ),
                         ),
-
-                        index == categoryController.subCategoryList!.length ? const SizedBox() : Container(
-                          margin: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                        ),
-                      ]),
+                      ),
                     );
                   },
                 ),
-              ),
             ) : const SizedBox() : SizedBox(
               height: 40,
               child: ListView.builder(
@@ -123,23 +117,12 @@ class _CategoryProductScreenState extends State<CategoryProductScreen> {
                 itemCount: 5,
                 itemBuilder: (context, index) {
                   return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeExtraSmall),
-                    margin: const EdgeInsets.only(right: Dimensions.paddingSizeSmall, bottom: Dimensions.paddingSizeSmall),
+                    width: 70,
+                    margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusSmall + 2),
-                      color: Theme.of(context).disabledColor.withValues(alpha:0.2),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          height: 10, width: 50,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context).disabledColor.withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge),
-                          ),
-                        ),
-                      ],
+                      borderRadius: BorderRadius.circular(20),
+                      color: t.neutralTileBg,
+                      border: Border.all(color: t.neutralTileBorder),
                     ),
                   );
                 },
@@ -152,14 +135,9 @@ class _CategoryProductScreenState extends State<CategoryProductScreen> {
               final bool listLoaded = isServiceModule ? categoryController.serviceItemList != null : categoryController.itemList != null;
               final int listLength = isServiceModule ? (categoryController.serviceItemList?.length ?? 0) : (categoryController.itemList?.length ?? 0);
 
-              return listLoaded ? listLength > 0 ? GridView.builder(
+              return listLoaded ? listLength > 0 ? ListView.builder(
                 key: UniqueKey(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisSpacing: Dimensions.paddingSizeLarge,
-                  mainAxisSpacing: 0.01,
-                  crossAxisCount: 1,
-                  mainAxisExtent: 120,
-                ),
+                padding: EdgeInsets.zero,
                 physics: const NeverScrollableScrollPhysics(),
                 shrinkWrap: true,
                 itemCount: listLength,
@@ -177,16 +155,11 @@ class _CategoryProductScreenState extends State<CategoryProductScreen> {
                   );
                 },
               ) : Padding(
-                padding: const EdgeInsets.only(top: 300),
-                child: Center(child: Text(isServiceModule ? 'no_service_available'.tr : 'no_item_available'.tr)),
-              ) : GridView.builder(
+                padding: const EdgeInsets.only(top: 60),
+                child: StoreEmptyStateWidget(icon: Icons.restaurant_menu_rounded, text: isServiceModule ? 'no_service_available'.tr : 'no_item_available'.tr),
+              ) : ListView.builder(
                 key: UniqueKey(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisSpacing: Dimensions.paddingSizeLarge,
-                  mainAxisSpacing: 0.01,
-                  crossAxisCount: 1,
-                  mainAxisExtent: 120,
-                ),
+                padding: EdgeInsets.zero,
                 physics: const NeverScrollableScrollPhysics(),
                 shrinkWrap: true,
                 itemCount: 20,
@@ -200,7 +173,7 @@ class _CategoryProductScreenState extends State<CategoryProductScreen> {
 
             categoryController.isLoading ? Center(child: Padding(
               padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor)),
+              child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(t.brand)),
             )) : const SizedBox(),
           ]),
         );

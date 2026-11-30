@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/store/controllers/store_controller.dart';
+import 'package:sixam_mart_store/features/store/widgets/store_empty_state_widget.dart';
 import 'package:sixam_mart_store/helper/price_converter_helper.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
@@ -36,6 +37,7 @@ class _PendingItemScreenState extends State<PendingItemScreen> with SingleTicker
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return PopScope(
       canPop: Navigator.canPop(context),
@@ -47,6 +49,7 @@ class _PendingItemScreenState extends State<PendingItemScreen> with SingleTicker
         }
       },
       child: Scaffold(
+        backgroundColor: t.page,
         appBar: CustomAppBarWidget(title: 'pending_for_approval'.tr, onTap: (){
           if(widget.fromNotification){
             Get.offAllNamed(RouteHelper.getInitialRoute());
@@ -62,17 +65,19 @@ class _PendingItemScreenState extends State<PendingItemScreen> with SingleTicker
           },
           child: GetBuilder<StoreController>(builder: (storeController) {
                 return Column(children: [
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
 
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
                     child: Row(children: [
 
                       Expanded(
-                        child: Text('new_product'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                        child: Text('new_product'.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 17, color: t.text)),
                       ),
-                      const SizedBox(width: 40),
+                      const SizedBox(width: 16),
                       PopupMenuButton(
+                        color: t.card,
+                        surfaceTintColor: Colors.transparent,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: t.cardBorder)),
                         itemBuilder: (context) {
                           return <PopupMenuEntry>[
                             getMenuItem(Get.find<StoreController>().statusList[0], context),
@@ -83,12 +88,9 @@ class _PendingItemScreenState extends State<PendingItemScreen> with SingleTicker
                           ];
                         },
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall, vertical: Dimensions.paddingSizeExtraSmall),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                            border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.2)),
-                          ),
-                          child: Icon(Icons.filter_list_sharp, color: Theme.of(context).textTheme.bodyLarge!.color, size: 20),
+                          height: 40, width: 40,
+                          decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.neutralTileBorder)),
+                          child: Icon(Icons.filter_list_rounded, color: t.neutralIcon, size: 20),
                         ),
 
                         onSelected: (dynamic value) {
@@ -104,115 +106,106 @@ class _PendingItemScreenState extends State<PendingItemScreen> with SingleTicker
                   Expanded(
                     child: storeController.pendingItem != null ? storeController.pendingItem!.isNotEmpty ? ListView.builder(
                       itemCount: storeController.pendingItem!.length,
-                      shrinkWrap: true,
-                      /// Sits inside the list rather than on the wrapper around it, so the
-                      /// cards' shadows have gutter to bleed into instead of meeting the
-                      /// viewport's clip edge. The bottom inset does the same for the last card.
-                      padding: const EdgeInsets.fromLTRB(
-                        Dimensions.paddingSizeDefault, 0, Dimensions.paddingSizeDefault, Dimensions.paddingSizeDefault,
-                      ),
-                      itemBuilder: (context, index) => Container(
-                        height: 90, width: double.infinity,
-                        margin: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          boxShadow: [BoxShadow(offset: const Offset(0, 3), color: Colors.grey[Get.isDarkMode ? 700 : 200]!, blurRadius: 8, spreadRadius: 0)],
-                        ),
-                        /// The card surface is a Material so the tap ripple has something to
-                        /// paint on — ink is drawn by the Material beneath, so the opaque
-                        /// Container that used to sit on top of the InkWell hid it entirely.
-                        child: Material(
-                          color: Theme.of(context).cardColor,
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () {
-                              Get.toNamed(RouteHelper.getPendingItemDetailsRoute(storeController.pendingItem![index].id!));
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                              child: Row(children: [
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                      itemBuilder: (context, index) {
+                        final bool isPending = storeController.pendingItem![index].isRejected == 0;
+                        final Color statusColor = isPending ? t.brandDark : t.danger;
 
-                                Container(
-                                  height: 70, width: 70,
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                    color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Material(
+                            color: t.card, borderRadius: BorderRadius.circular(18),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () {
+                                Get.toNamed(RouteHelper.getPendingItemDetailsRoute(storeController.pendingItem![index].id!));
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow),
+                                child: Row(children: [
+
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(14),
                                     child: CustomImageWidget(
                                       image: '${storeController.pendingItem![index].imageFullUrl}',
-                                      fit: BoxFit.cover, width: 70, height: 70,
+                                      fit: BoxFit.cover, width: 78, height: 78,
                                     ),
                                   ),
-                                ),
-                                const SizedBox(width: Dimensions.paddingSizeDefault),
+                                  const SizedBox(width: 12),
 
-                                Expanded(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
 
-                                      Text(storeController.pendingItem![index].name.toString(), style: robotoMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                                        Text(storeController.pendingItem![index].name.toString(), style: robotoBold.copyWith(fontSize: 15.5, height: 1.25, color: t.text), maxLines: 2, overflow: TextOverflow.ellipsis),
+                                        const SizedBox(height: 4),
 
-                                      Row(children: [
-                                        Text('${'category'.tr} : ', style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall)),
                                         /// The item's own first category. `[index]` here was the row
                                         /// number of the list view, so any row past the first indexed
                                         /// off the end of that item's category list.
-                                        Flexible(child: Text(
-                                          (storeController.pendingItem![index].categoryIds ?? []).isNotEmpty
-                                              ? storeController.pendingItem![index].categoryIds!.first.name ?? ''
-                                              : '',
-                                          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall), overflow: TextOverflow.ellipsis, maxLines: 1,
-                                        )),
-                                      ]),
+                                        Text.rich(
+                                          TextSpan(children: [
+                                            TextSpan(text: '${'category'.tr} : ', style: robotoRegular.copyWith(color: t.textMuted, fontSize: 12.5)),
+                                            TextSpan(
+                                              text: (storeController.pendingItem![index].categoryIds ?? []).isNotEmpty
+                                                  ? storeController.pendingItem![index].categoryIds!.first.name ?? ''
+                                                  : '',
+                                              style: robotoMedium.copyWith(fontSize: 12.5, color: t.textSecondary),
+                                            ),
+                                          ]),
+                                          overflow: TextOverflow.ellipsis, maxLines: 1,
+                                        ),
+                                        const SizedBox(height: 6),
 
-                                      const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                                      Text(PriceConverterHelper.convertPrice(storeController.pendingItem![index].price), style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
+                                        Text(PriceConverterHelper.convertPrice(storeController.pendingItem![index].price), maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 15, color: t.brand)),
 
-                                    ],
-                                  ),
-                                ),
-
-                                Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.end, children: [
-
-                                  Container(
-                                    padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                                      color: storeController.pendingItem![index].isRejected  == 0 ? Colors.blue.withValues(alpha: 0.1) : Theme.of(context).colorScheme.error.withValues(alpha: 0.1),
+                                      ],
                                     ),
-                                    child: Text(
-                                      storeController.pendingItem![index].isRejected  == 0 ? 'pending'.tr : 'rejected'.tr,
-                                      style: robotoMedium.copyWith(
-                                        color: storeController.pendingItem![index].isRejected  == 0 ? Colors.blue : Theme.of(context).colorScheme.error,
-                                        fontSize: Dimensions.fontSizeSmall,
+                                  ),
+                                  const SizedBox(width: 8),
+
+                                  Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(20),
+                                        color: isPending ? t.tileBg : t.danger.withValues(alpha: 0.1),
+                                        border: Border.all(color: isPending ? t.tileBorder : t.dangerBorder),
+                                      ),
+                                      child: Text(
+                                        isPending ? 'pending'.tr : 'rejected'.tr,
+                                        maxLines: 1,
+                                        style: robotoBold.copyWith(color: statusColor, fontSize: 12),
                                       ),
                                     ),
-                                  ),
+                                    const SizedBox(height: 10),
 
-                                  EditButtonWidget(
-                                    onTap: () async{
-                                      await storeController.getPendingItemDetails(storeController.pendingItem![index].id!).then((success) {
-                                        if(success){
-                                          Get.toNamed(RouteHelper.getAddItemRoute(storeController.item));
-                                        }
-                                      });
-                                    },
-                                  ),
+                                    EditButtonWidget(
+                                      onTap: () async{
+                                        await storeController.getPendingItemDetails(storeController.pendingItem![index].id!).then((success) {
+                                          if(success){
+                                            Get.toNamed(RouteHelper.getAddItemRoute(storeController.item));
+                                          }
+                                        });
+                                      },
+                                    ),
+                                  ]),
+
                                 ]),
-
-                              ]),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                    ) : Center(child: Text('no_item_available'.tr)) :  const Center(child: CircularProgressIndicator()),
+                        );
+                      },
+                    ) : ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [StoreEmptyStateWidget(icon: Icons.hourglass_empty_rounded, text: 'no_item_available'.tr, topSpace: 90)],
+                    ) : const Center(child: CircularProgressIndicator()),
 
                   ),
                 ]);
@@ -224,11 +217,12 @@ class _PendingItemScreenState extends State<PendingItemScreen> with SingleTicker
   }
 
   PopupMenuItem getMenuItem(String status, BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     return PopupMenuItem(
       value: status,
-      height: 30,
-      child: Text(status.toLowerCase().tr, style: robotoRegular.copyWith(
-        color: status == 'pending' ? Theme.of(context).primaryColor : status == 'rejected' ? Theme.of(context).colorScheme.error : null,
+      height: 36,
+      child: Text(status.toLowerCase().tr, style: robotoMedium.copyWith(
+        color: status == 'pending' ? t.brand : status == 'rejected' ? t.danger : t.text,
       )),
     );
   }

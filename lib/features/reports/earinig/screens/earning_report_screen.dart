@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_bottom_sheet_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/reports/controllers/report_controller.dart';
 import 'package:sixam_mart_store/features/reports/domain/enum/filter_type.dart';
 import 'package:sixam_mart_store/features/reports/domain/models/earning_report_model.dart';
@@ -113,12 +114,15 @@ class _EarningReportScreenState extends State<EarningReportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return GetBuilder<ReportController>(builder: (reportController) {
       return Scaffold(
+        backgroundColor: t.page,
         appBar: CustomAppBarWidget(
           title: 'earning_reports'.tr,
           menuWidget: Padding(
-            padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+            padding: const EdgeInsets.only(right: 16, left: 8),
             child: PopupMenuButton(
               position: PopupMenuPosition.under,
               itemBuilder: (context) { return <PopupMenuEntry>[
@@ -141,28 +145,28 @@ class _EarningReportScreenState extends State<EarningReportScreen> {
                   value: FilterType.custom, child: Text('custom'.tr, style: robotoRegular),
                 ),
               ];},
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               child: GetBuilder<ReportController>(
                 builder: (reportController) {
                   final bool isFiltered = reportController.filterType != FilterType.all.name;
             
                   return Stack(clipBehavior: Clip.none, children: [
                     Container(
-                      padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
+                      height: 38, width: 38,
                       decoration: BoxDecoration(
-                        color: isFiltered ? Theme.of(context).primaryColor.withValues(alpha: 0.15) : Theme.of(context).primaryColor.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
-                        border: Border.all(color: Theme.of(context).primaryColor, width: isFiltered ? 1.5 : 1),
+                        color: t.tileBg,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: isFiltered ? t.brand : t.tileBorder, width: isFiltered ? 1.5 : 1),
                       ),
-                      child: Icon(Icons.tune_rounded, color: Theme.of(context).colorScheme.secondary, size: 20),
+                      child: Icon(Icons.tune_rounded, color: t.brandDark, size: 20),
                     ),
             
-                    if (isFiltered) Positioned(top: 4, right: 4,
+                    if (isFiltered) Positioned(top: -3, right: -3,
                       child: Container(width: 12, height: 12,
                         decoration: BoxDecoration(
-                          color: Colors.red,
+                          color: t.danger,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Theme.of(context).scaffoldBackgroundColor, width: 1.5),
+                          border: Border.all(color: t.card, width: 1.5),
                         ),
                       ),
                     ),
@@ -190,7 +194,7 @@ class _EarningReportScreenState extends State<EarningReportScreen> {
 
         body: reportController.getEarningReportModel != null ? SingleChildScrollView(
           controller: scrollController,
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+          padding: const EdgeInsets.all(16),
           child: Column(children: [
 
             // summary
@@ -205,7 +209,7 @@ class _EarningReportScreenState extends State<EarningReportScreen> {
                 amount:reportController.getEarningReportModel?.summary?.totalEarningsWithAdminCommission?.toDouble() ?? 0.0,
                 data: reportController.getEarningData(),
               ),
-              const SizedBox(height: Dimensions.paddingSizeDefault,),
+              const SizedBox(height: 14),
 
               /// Total Expenses
               EarningCardWidget(
@@ -216,7 +220,7 @@ class _EarningReportScreenState extends State<EarningReportScreen> {
                   amount:reportController.getEarningReportModel?.summary?.totalExpenses?.toDouble() ?? 0.0,
                   data: reportController.getExpenseData()
               ),
-              const SizedBox(height: Dimensions.paddingSizeDefault,),
+              const SizedBox(height: 14),
 
 
               /// Net Profit
@@ -228,7 +232,7 @@ class _EarningReportScreenState extends State<EarningReportScreen> {
                 amount:reportController.getEarningReportModel?.summary?.netProfit?.toDouble() ?? 0.0,
                 profitText : "${'net_profit'.tr} = ${'total_earnings'.tr} - ${'total_expenses'.tr}",
               ),
-              const SizedBox(height: Dimensions.paddingSizeDefault,),
+              const SizedBox(height: 22),
 
             ]),
 
@@ -237,28 +241,41 @@ class _EarningReportScreenState extends State<EarningReportScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
 
-                Text("earnings_trend".tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),),
-                const SizedBox(height: Dimensions.paddingSizeDefault,),
+                Text("earnings_trend".tr, style: robotoBold.copyWith(fontSize: 18, color: t.text),),
+                const SizedBox(height: 12),
 
-                (reportController.getEarningReportModel?.trends?.categories.length ?? 0) < 1 ?
-
-                SizedBox(
+                Container(
                   width: double.infinity,
-                  child: Center(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: context.height * 0.1),
-                      child: Text(
-                        'no_data_available'.tr,
-                        style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge!.color?.withValues(alpha: 0.6),),
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: t.card, borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow,
+                  ),
+                  child: (reportController.getEarningReportModel?.trends?.categories.length ?? 0) < 1 ?
+
+                  SizedBox(
+                    width: double.infinity,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 36),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Container(
+                            height: 64, width: 64,
+                            decoration: BoxDecoration(color: t.tileBg, shape: BoxShape.circle, border: Border.all(color: t.tileBorder, width: 1.5)),
+                            child: Icon(Icons.show_chart_rounded, size: 30, color: t.brandDark),
+                          ),
+                          const SizedBox(height: 12),
+                          Text('no_data_available'.tr, textAlign: TextAlign.center, style: robotoBold.copyWith(fontSize: 15.5, color: t.text)),
+                        ]),
                       ),
                     ),
-                  ),
-                ) :  showTrendFit(_buildTrendData(reportController).length)? TrendChart(data: _buildTrendData(reportController)) : SingleChildScrollView(scrollDirection: Axis.horizontal,  child: Row(
-                  children: [
-                    SizedBox(width: 600, child: TrendChart(data: _buildTrendData(reportController))),
-                  ],
-                )),
-                const SizedBox(height: Dimensions.paddingSizeDefault,),
+                  ) :  showTrendFit(_buildTrendData(reportController).length)? TrendChart(data: _buildTrendData(reportController)) : SingleChildScrollView(scrollDirection: Axis.horizontal,  child: Row(
+                    children: [
+                      SizedBox(width: 600, child: TrendChart(data: _buildTrendData(reportController))),
+                    ],
+                  )),
+                ),
+                const SizedBox(height: 22),
 
               ],
             ),
@@ -274,13 +291,13 @@ class _EarningReportScreenState extends State<EarningReportScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("recent_transactions".tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),),
-                    const SizedBox(height: Dimensions.paddingSizeDefault,),
+                    Text("recent_transactions".tr, style: robotoBold.copyWith(fontSize: 18, color: t.text),),
+                    const SizedBox(height: 12),
 
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
-                        spacing: Dimensions.paddingSizeDefault,
+                        spacing: 10,
                         children: [
                           KeyedSubtree(
                             key: _transactionCategoryKeys[0],
@@ -321,138 +338,145 @@ class _EarningReportScreenState extends State<EarningReportScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: Dimensions.paddingSizeDefault,),
+                    const SizedBox(height: 14),
 
 
                     (reportController.getEarningReportModel?.transactions?.data.isEmpty ?? false) ? Padding(
-                      padding: EdgeInsets.symmetric(vertical: context.height * 0.1),
+                      padding: EdgeInsets.symmetric(vertical: context.height * 0.06),
                       child: Center(
-                        child: Text(
-                          isEarning ? 'no_earning_found'.tr : isExpense ? 'no_expense_found'.tr : 'no_subscription_found'.tr,
-                          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge!.color?.withValues(alpha: 0.6)),
-                        ),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Container(
+                            height: 72, width: 72,
+                            decoration: BoxDecoration(color: t.tileBg, shape: BoxShape.circle, border: Border.all(color: t.tileBorder, width: 1.5)),
+                            child: Icon(Icons.receipt_long_rounded, size: 32, color: t.brandDark),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            isEarning ? 'no_earning_found'.tr : isExpense ? 'no_expense_found'.tr : 'no_subscription_found'.tr,
+                            textAlign: TextAlign.center,
+                            style: robotoBold.copyWith(fontSize: 16, color: t.text),
+                          ),
+                        ]),
                       ),
                     ) : reportController.getEarningReportModel?.transactions != null ?  ListView.builder(
-                      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeLarge),
+                      padding: EdgeInsets.zero,
                       itemCount: transactionCount,
                       physics: const NeverScrollableScrollPhysics(),
                       shrinkWrap: true,
                       itemBuilder: (context, index) {
                         TransactionModel data = reportController.getEarningReportModel!.transactions!.data[index];
-                        return InkWell(
-                          onTap: () {
-                            showCustomBottomSheet(child: EarningSourcesBottomSheet(index: index,));
-                          },
-                          child: Container(
-                            margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                              boxShadow:[
-                                BoxShadow(
-                                  color: Theme.of(context).hintColor.withAlpha(50),
-                                  blurRadius: 5,
-                                  offset: const Offset(0, 2),
-                                )
-                              ],
-                            ),
-                            child: Column(children: [
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(18),
+                              onTap: () {
+                                showCustomBottomSheet(child: EarningSourcesBottomSheet(index: index,));
+                              },
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: t.card,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: t.cardBorder),
+                                  boxShadow: t.cardShadow,
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: Column(children: [
 
-                              Padding(
-                                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                                  Expanded(
-                                    child: RichText(
-                                      textAlign: TextAlign.start,
-                                      text: TextSpan(
-                                        style: robotoBlack.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyMedium?.color),
-                                        children: [
-                                          TextSpan(
-                                            text: 'TXN',
-                                            style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyMedium?.color?.withAlpha(170)),
+                                      Expanded(
+                                        child: RichText(
+                                          textAlign: TextAlign.start,
+                                          text: TextSpan(
+                                            style: robotoBold.copyWith(fontSize: 14, color: t.text),
+                                            children: [
+                                              TextSpan(
+                                                text: 'TXN',
+                                                style: robotoRegular.copyWith(color: t.textMuted),
+                                              ),
+                                              TextSpan(
+                                                text: ' #${data.transactionId!.split(' ').last}',
+                                              ),
+                                            ],
                                           ),
-                                          TextSpan(
-                                            text: ' #${data.transactionId!.split(' ').last}',
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+
+                                      // reportController.orderList![index].createdAt!
+                                      Flexible(child: Text(data.date!, style: robotoRegular.copyWith(color: t.textMuted, fontSize: 12), textAlign: TextAlign.end)),
+
+                                    ]),
+                                  ),
+                                  Divider(height: 1, thickness: 1, color: t.divider),
+
+                                  Padding(
+                                    padding: const EdgeInsets.all(14),
+                                    child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+
+                                      Expanded(
+                                        child: Text(
+                                          isEarning ? 'earning_source'.tr : isExpense ? 'expense_source'.tr : 'subscription'.tr,
+                                          style: robotoRegular.copyWith(fontSize: 13.5, color: t.textMuted),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+
+                                      Flexible(child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.end,
+                                        children: [
+                                          if(isExpense) ...[
+                                            Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                                decoration: BoxDecoration(
+                                                    color: t.danger.withValues(alpha: 0.12),
+                                                    borderRadius:  BorderRadius.circular(20),
+                                                    border: Border.all(color: t.danger.withValues(alpha: 0.35)),
+                                                ),
+                                                child: Text(
+                                                  data.badge!,
+                                                  style: robotoBold.copyWith(color: t.danger, fontSize: 11.5),)
+                                            ),
+                                            const SizedBox(height: 4),
+                                          ],
+
+
+                                          Text(
+                                            data.reference ?? '',
+                                            textAlign: TextAlign.end,
+                                            style: robotoMedium.copyWith(fontSize: 13.5, color: t.textSecondary),
                                           ),
                                         ],
-                                      ),
-                                    ),
+                                      )),
+
+                                    ]),
                                   ),
 
-                                  // reportController.orderList![index].createdAt!
-                                  Text(data.date!, style: robotoRegular.copyWith(color: Theme.of(context).textTheme.bodyMedium?.color?.withAlpha(170), fontSize: Dimensions.fontSizeExtraSmall), textAlign: TextAlign.end),
+                                  Container(
+                                    padding: const EdgeInsets.all(14),
+                                    color: t.neutralTileBg,
+                                    child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
 
-                                ]),
-                              ),
-                              Divider(height: 1, thickness: 1, color: Theme.of(context).hintColor.withAlpha(100),),
-
-                              Padding(
-                                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                                child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-
-                                  Expanded(
-                                    child: Text(
-                                      isEarning ? 'earning_source'.tr : isExpense ? 'expense_source'.tr : 'subscription'.tr,
-                                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyMedium?.color?.withAlpha(170)),
-                                    ),
-                                  ),
-
-                                  Column(
-                                    children: [
-                                      if(isExpense) ...[
-                                        Container(
-                                            padding: EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                                            decoration: BoxDecoration(
-                                                color: !isExpense ? earningColor.withAlpha(30) : Theme.of(context).colorScheme.error.withAlpha(30),
-                                                borderRadius:  BorderRadius.circular(Dimensions.radiusSmall)
-                                            ),
-                                            child: Text(
-                                              data.badge!,
-                                              style: robotoRegular.copyWith(color: !isExpense ? earningColor : Theme.of(context).colorScheme.error, fontSize: Dimensions.fontSizeExtraSmall),)
-                                        ),
-                                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                                      ],
-
-
-                                      RichText(
-                                        textAlign: TextAlign.start,
-                                        text: TextSpan(
-                                          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyMedium?.color),
-                                          children: [
-                                            TextSpan(
-                                              text: data.reference ?? '',
-                                              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyMedium?.color?.withAlpha(170)),
-                                            ),
-                                          ],
+                                      Expanded(
+                                        child: Text(
+                                          'transaction_amount'.tr,
+                                          style: robotoRegular.copyWith(fontSize: 13.5, color: t.textMuted),
                                         ),
                                       ),
-                                    ],
+                                      const SizedBox(width: 8),
+
+                                      Text(PriceConverterHelper.convertPrice(data.amount,), textDirection: TextDirection.ltr, style: robotoBold.copyWith(color: t.brandDark, fontSize: 16), textAlign: TextAlign.end),
+
+                                    ]),
                                   ),
 
                                 ]),
                               ),
-
-                              Container(
-                                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                                decoration: BoxDecoration(
-                                    color: Theme.of(context).hintColor.withAlpha(10)
-                                ),
-                                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                                  Expanded(
-                                    child: Text(
-                                      'transaction_amount'.tr,
-                                      style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyMedium?.color?.withAlpha(170)),
-                                    ),
-                                  ),
-
-                                  Text(PriceConverterHelper.convertPrice(data.amount,), style: robotoBold.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeDefault), textAlign: TextAlign.end),
-
-                                ]),
-                              ),
-
-                            ]),
+                            ),
                           ),
                         );
                       },

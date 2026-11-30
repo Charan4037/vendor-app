@@ -114,7 +114,7 @@ class _ReelPreviewDialogWidgetState extends State<ReelPreviewDialogWidget> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 30, vertical: 40),
       clipBehavior: Clip.antiAlias,
       backgroundColor: Colors.black,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusLarge)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       child: SizedBox(
         width: double.infinity,
         height: Get.size.height * 0.75,
@@ -123,7 +123,7 @@ class _ReelPreviewDialogWidgetState extends State<ReelPreviewDialogWidget> {
           children: [
             // Background media
             ClipRRect(
-              borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+              borderRadius: BorderRadius.circular(24),
               child: _buildFullScreenMedia(context),
             ),
 
@@ -134,8 +134,8 @@ class _ReelPreviewDialogWidgetState extends State<ReelPreviewDialogWidget> {
                 height: 250,
                 decoration: BoxDecoration(
                   borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(Dimensions.radiusLarge),
-                    bottomRight: Radius.circular(Dimensions.radiusLarge),
+                    bottomLeft: Radius.circular(24),
+                    bottomRight: Radius.circular(24),
                   ),
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
@@ -199,8 +199,8 @@ class _ReelPreviewDialogWidgetState extends State<ReelPreviewDialogWidget> {
                       const SizedBox(width: Dimensions.paddingSizeSmall),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-                        decoration: BoxDecoration(color: Theme.of(context).primaryColor, borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
-                        child: Text( isRental ? 'book_now'.tr : 'order_now'.tr, style: robotoBold.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeSmall)),
+                        decoration: BoxDecoration(color: Theme.of(context).primaryColor, borderRadius: BorderRadius.circular(14)),
+                        child: Text( isRental ? 'book_now'.tr : 'order_now'.tr, maxLines: 1, style: robotoBold.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeSmall)),
                       ),
                     ],
                   ]),
@@ -231,13 +231,14 @@ class _ReelPreviewDialogWidgetState extends State<ReelPreviewDialogWidget> {
               right: Dimensions.paddingSizeSmall,
               child: InkWell(
                 onTap: () => Get.back(),
+                customBorder: const CircleBorder(),
                 child: Container(
-                  padding: const EdgeInsets.all(6),
+                  height: 34, width: 34,
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.4),
+                    color: Colors.black.withValues(alpha: 0.45),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.close, color: Colors.white, size: 20),
+                  child: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
                 ),
               ),
             ),

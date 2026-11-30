@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/images.dart';
-import 'package:sixam_mart_store/util/styles.dart';
 
 class LeaveBogoOfferConfirmationBottomSheet extends StatelessWidget {
   final VoidCallback onConfirm;
@@ -11,46 +12,37 @@ class LeaveBogoOfferConfirmationBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
+    final ThemeData theme = Theme.of(context);
 
-    return Container(
-      width: context.width,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(Dimensions.radiusExtraLarge), topRight: Radius.circular(Dimensions.radiusExtraLarge),
-        ),
-      ),
+    return OfferSheetFrame(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const SizedBox(height: Dimensions.paddingSizeSmall),
 
-        Image.asset(Images.warning, height: 44, width: 44),
-        const SizedBox(height: Dimensions.paddingSizeLarge),
+        const OfferBubble(image: Images.warning),
+        const SizedBox(height: 18),
 
-        Text(
-          'are_you_sure_to_leave'.tr, textAlign: TextAlign.center,
-          style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeDefault),
-        ),
-        const SizedBox(height: Dimensions.paddingSizeLarge),
+        AppDialogTexts(description: 'are_you_sure_to_leave'.tr),
+        const SizedBox(height: 24),
 
-        Row(children: [
-          Expanded(child: CustomButtonWidget(
+        OfferButtonRow(
+          secondary: CustomButtonWidget(
             buttonText: 'no'.tr,
-            color: theme.disabledColor.withValues(alpha: 0.2),
-            textColor: theme.textTheme.bodyLarge!.color,
+            color: t.neutralTileBg,
+            textColor: t.text,
+            isBorder: true,
+            borderColor: t.neutralTileBorder,
             onPressed: () => Get.back(),
-          )),
-          const SizedBox(width: Dimensions.paddingSizeSmall),
-          Expanded(child: CustomButtonWidget(
+          ),
+          primary: CustomButtonWidget(
             buttonText: 'yes'.tr,
             color: theme.colorScheme.error,
             onPressed: () {
               Get.back();
               onConfirm();
             },
-          )),
-        ]),
+          ),
+        ),
+
       ]),
     );
   }

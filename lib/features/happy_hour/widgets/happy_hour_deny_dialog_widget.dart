@@ -1,6 +1,6 @@
-import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
 import 'package:sixam_mart_store/common/widgets/custom_text_field_widget.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -30,65 +30,59 @@ class _HappyHourDenyDialogWidgetState extends State<HappyHourDenyDialogWidget> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusLarge)),
-      insetPadding: const EdgeInsets.all(30),
-      clipBehavior: Clip.antiAliasWithSaveLayer,
-      child: SizedBox(width: 500, child: Padding(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final ProfileTokens t = ProfileTokens.of(context);
 
-            Text(
-              'deny'.tr,
-              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).colorScheme.error),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
+    return AppDialogShell(
+      maxWidth: 500,
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-            Text(
-              'rejection_reason'.tr,
-              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeSmall),
+          Text(
+            'deny'.tr,
+            style: robotoBold.copyWith(fontSize: 19, height: 1.25, color: t.danger),
+          ),
+          const SizedBox(height: 6),
 
-            CustomTextFieldWidget(
-              controller: _reasonController,
-              hintText: 'rejection_reason'.tr,
-              maxLines: 3,
-              maxLength: 255,
-              inputAction: TextInputAction.done,
-              showLabelText: false,
-              capitalization: TextCapitalization.sentences,
-            ),
-            const SizedBox(height: Dimensions.paddingSizeLarge),
+          Text(
+            'rejection_reason'.tr,
+            style: robotoRegular.copyWith(fontSize: 14, color: t.textMuted),
+          ),
+          const SizedBox(height: 14),
 
-            Row(children: [
+          CustomTextFieldWidget(
+            controller: _reasonController,
+            hintText: 'rejection_reason'.tr,
+            maxLines: 3,
+            maxLength: 255,
+            inputAction: TextInputAction.done,
+            showLabelText: false,
+            capitalization: TextCapitalization.sentences,
+          ),
+          const SizedBox(height: 18),
 
-              Expanded(child: CustomButtonWidget(
-                buttonText: 'cancel'.tr,
-                color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
-                textColor: Theme.of(context).textTheme.bodyLarge!.color,
-                height: 45,
-                onPressed: () => Get.back(),
-              )),
-              const SizedBox(width: Dimensions.paddingSizeDefault),
+          Row(children: [
 
-              Expanded(child: CustomButtonWidget(
-                buttonText: 'deny'.tr,
-                color: Theme.of(context).colorScheme.error,
-                height: 45,
-                onPressed: () {
-                  Get.back();
-                  final String reason = _reasonController.text.trim();
-                  widget.onSubmit(reason.isEmpty ? null : reason);
-                },
-              )),
+            Expanded(child: AppDialogButton(
+              label: 'cancel'.tr,
+              kind: AppDialogButtonKind.quiet,
+              onTap: () => Get.back(),
+            )),
+            const SizedBox(width: 12),
 
-            ]),
+            Expanded(child: AppDialogButton(
+              label: 'deny'.tr,
+              kind: AppDialogButtonKind.danger,
+              onTap: () {
+                Get.back();
+                final String reason = _reasonController.text.trim();
+                widget.onSubmit(reason.isEmpty ? null : reason);
+              },
+            )),
 
           ]),
-        ),
-      )),
+
+        ]),
+      ),
     );
   }
 }

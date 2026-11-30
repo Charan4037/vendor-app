@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_text_field_widget.dart';
 import 'package:sixam_mart_store/features/advertisement/controllers/advertisement_controller.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/styles.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 
 class ConfirmationBottomSheet extends StatefulWidget {
   final String image;
@@ -38,40 +39,45 @@ class _ConfirmationBottomSheetState extends State<ConfirmationBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: const BorderRadius.only(
-          topRight: Radius.circular(Dimensions.radiusDefault),
-          topLeft: Radius.circular(Dimensions.radiusDefault)
-        )
-      ),
-      padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-      child: GetBuilder<AdvertisementController>(
-        builder: (advertisementController) {
-          return SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+    final ProfileTokens t = ProfileTokens.of(context);
+
+    return GetBuilder<AdvertisementController>(
+      builder: (advertisementController) {
+        return OfferSheetFrame(
+          footer: Row(children: [
+            widget.isShowNotNowButton ? Expanded(flex: 2, child: CustomButtonWidget(
+              buttonText: "not_now".tr,
+              onPressed: (){
+                if(!advertisementController.isLoading){
+                  Get.back();
+                }
+              },
+              color: t.neutralTileBg,
+              textColor: t.text,
+              isBorder: true,
+              borderColor: t.neutralTileBorder,
+            )): const SizedBox(),
 
 
-              Image.asset(widget.image, height: 70, width: 100),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
+            SizedBox(width: widget.isShowNotNowButton ? 12 : 0),
 
+            Expanded(flex: 2, child: advertisementController.isLoading ? const AppDialogBusy() : CustomButtonWidget(
+              buttonText: widget.confirmButtonText?.tr ?? "yes".tr,
+              onPressed: !advertisementController.isLoading? widget.yesButtonPressed : (){},
+              color: widget.yesTestColor ?? Theme.of(context).colorScheme.error,
+            )),
 
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                child: Text(widget.title.tr, textAlign: TextAlign.center, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
+          ]),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
 
+            OfferBubble(imageWidget: Image.asset(widget.image, height: 44, width: 44, fit: BoxFit.contain), positive: widget.yesTestColor != null),
+            const SizedBox(height: 18),
 
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                child: Text(widget.description.tr, textAlign: TextAlign.center, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor)),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeLarge),
+            AppDialogTexts(title: widget.title.tr, description: widget.description.tr),
 
-
-              widget.status == 'cancel_ads' || widget.status == 'pause_ads' ? Form(
+            widget.status == 'cancel_ads' || widget.status == 'pause_ads' ? Padding(
+              padding: const EdgeInsets.only(top: 18),
+              child: Form(
                 key: advertisementController.noteFormKey,
                 child: CustomTextFieldWidget(
                   inputType: TextInputType.text,
@@ -84,36 +90,12 @@ class _ConfirmationBottomSheetState extends State<ConfirmationBottomSheet> {
                     return (value == null || value.isEmpty) ? widget.status == 'cancel_ads' ? 'enter_cancellation_note'.tr : 'enter_paused_note'.tr : null ;
                   },
                 ),
-              ): const SizedBox(),
-              widget.status == 'cancel_ads' || widget.status == 'pause_ads' ? const SizedBox(height: Dimensions.paddingSizeLarge): const SizedBox(),
+              ),
+            ) : const SizedBox(),
 
-              Row(children: [
-                widget.isShowNotNowButton ? Expanded(flex: 2, child: CustomButtonWidget(
-                  buttonText: "not_now".tr,
-                  onPressed: (){
-                    if(!advertisementController.isLoading){
-                      Get.back();
-                    }
-                  },
-                  color: Theme.of(context).hintColor.withValues(alpha: 0.2),
-                  textColor: Theme.of(context).textTheme.bodyLarge!.color!.withValues(alpha: 0.8),
-                )): const SizedBox(),
-
-
-                SizedBox(width: widget.isShowNotNowButton ? Dimensions.paddingSizeDefault : 0),
-
-                Expanded(flex: 2, child: advertisementController.isLoading ? const Center(child: CircularProgressIndicator()) : CustomButtonWidget(
-                  buttonText: widget.confirmButtonText?.tr ?? "yes".tr,
-                  onPressed: !advertisementController.isLoading? widget.yesButtonPressed : (){},
-                  color: widget.yesTestColor ?? Theme.of(context).colorScheme.error,
-                )),
-
-              ]),
-
-            ]),
-          );
-        }
-      ),
+          ]),
+        );
+      }
     );
   }
 }

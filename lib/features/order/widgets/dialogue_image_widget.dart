@@ -1,75 +1,80 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/order/controllers/order_controller.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/features/order/widgets/camera_button_sheet_widget.dart';
 
+/// "Take a picture": the standard dialog with a close button in the corner and one large soft-green camera tile to tap.
 class DialogImageWidget extends StatelessWidget {
   const DialogImageWidget({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
-      backgroundColor: Colors.transparent,
-      surfaceTintColor: Colors.transparent,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+    final ProfileTokens t = ProfileTokens.of(context);
+    final BorderRadius radius = BorderRadius.circular(18);
 
-        Align(
-          alignment: Alignment.topRight,
-          child: InkWell(
-            onTap: () => Get.back(),
-            child: Container(
-              decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white54),
-              padding: const EdgeInsets.all(3),
-              child: const Icon(Icons.clear),
-            ),
-          ),
-        ),
-        const SizedBox(height: Dimensions.paddingSizeSmall),
+    return AppDialogShell(
+      maxWidth: 380,
+      padding: EdgeInsets.zero,
+      child: Stack(children: [
 
-        Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge),
-          ),
-          padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 30, 22, 26),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
 
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
+              padding: const EdgeInsets.symmetric(horizontal: 22),
               child: Text(
                 'take_a_picture'.tr, textAlign: TextAlign.center,
-                style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraLarge, color: Theme.of(context).primaryColor),
+                style: robotoBold.copyWith(fontSize: 19, height: 1.25, color: t.text),
               ),
             ),
-
-            const SizedBox(height: Dimensions.paddingSizeLarge),
+            const SizedBox(height: 20),
 
             GetBuilder<OrderController>(builder: (orderController) {
-              return InkWell(
-                onTap: () {
-                  // orderController.changeDeliveryImageStatus();
-                  if(GetPlatform.isIOS) {
-                    Get.find<OrderController>().pickPrescriptionImage(isRemove: false, isCamera: false);
-                  }else {
-                    Get.bottomSheet(const CameraButtonSheetWidget());
-                  }
-                },
-                child: Container(
-                  height: 100, width: 150, alignment: Alignment.center, decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                  color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                ),
-                  child:  Icon(Icons.camera_alt_sharp, color: Theme.of(context).primaryColor, size: 32),
+              return Container(
+                width: double.infinity, height: 120,
+                decoration: BoxDecoration(color: t.tileBg, borderRadius: radius, border: Border.all(color: t.tileBorder)),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    borderRadius: radius,
+                    onTap: () {
+                      // orderController.changeDeliveryImageStatus();
+                      if(GetPlatform.isIOS) {
+                        Get.find<OrderController>().pickPrescriptionImage(isRemove: false, isCamera: false);
+                      }else {
+                        Get.bottomSheet(const CameraButtonSheetWidget());
+                      }
+                    },
+                    child: Center(child: Container(
+                      height: 60, width: 60,
+                      decoration: BoxDecoration(color: t.card, shape: BoxShape.circle, border: Border.all(color: t.tileBorder)),
+                      child: Icon(Icons.camera_alt_rounded, color: t.brandDark, size: 28),
+                    )),
+                  ),
                 ),
               );
             }),
 
           ]),
         ),
+
+        Positioned(
+          top: 10, right: 10,
+          child: InkWell(
+            onTap: () => Get.back(),
+            customBorder: const CircleBorder(),
+            child: Container(
+              height: 32, width: 32,
+              decoration: BoxDecoration(color: t.neutralTileBg, shape: BoxShape.circle),
+              child: Icon(Icons.close_rounded, size: 18, color: t.neutralIcon),
+            ),
+          ),
+        ),
+
       ]),
     );
   }

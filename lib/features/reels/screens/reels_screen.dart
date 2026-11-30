@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/reels/controllers/reels_controller.dart';
 import 'package:sixam_mart_store/features/reels/domain/models/reel_model.dart';
 import 'package:sixam_mart_store/features/reels/widgets/reel_card_widget.dart';
@@ -51,34 +52,29 @@ class _ReelsScreenState extends State<ReelsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return GetBuilder<ReelsController>(
       builder: (reelsController) {
 
         return Scaffold(
+          backgroundColor: t.page,
           appBar: CustomAppBarWidget(title: 'reels'.tr),
           body: Column(
             children: [
-              if (reelsController.isSearchActive) _buildSearchField(reelsController),
+              if (reelsController.isSearchActive) _buildSearchField(reelsController, t),
               Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                    color: Theme.of(context).cardColor,
-                  ),
-                  // margin: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  // padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: Dimensions.paddingSizeDefault),
-                      _buildStatusTabs(reelsController),
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
-                      _buildListHeader(context, reelsController),
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
-                      Expanded(
-                        child: _buildBody(reelsController),
-                      ),
-                    ],
-                  ),
+                child: Column(
+                  children: [
+                    const SizedBox(height: 14),
+                    _buildStatusTabs(reelsController, t),
+                    const SizedBox(height: 12),
+                    _buildListHeader(context, reelsController, t),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: _buildBody(reelsController, t),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -86,10 +82,12 @@ class _ReelsScreenState extends State<ReelsScreen> {
           floatingActionButton: reelsController.reelsList != null
               ? FloatingActionButton(
                   heroTag: 'reels_fab',
-                  elevation: 0,
-                  backgroundColor: Theme.of(context).primaryColor,
+                  elevation: 2,
+                  backgroundColor: t.brand,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   onPressed: () => Get.toNamed(RouteHelper.getAddReelRoute()),
-                  child: const Icon(Icons.add),
+                  child: const Icon(Icons.add_rounded, size: 28),
                 )
               : null,
         );
@@ -97,63 +95,56 @@ class _ReelsScreenState extends State<ReelsScreen> {
     );
   }
 
-  Widget _buildSearchField(ReelsController reelsController) {
+  Widget _buildSearchField(ReelsController reelsController, ProfileTokens t) {
+    final Color line = t.dark ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFCBD3CE);
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: color, width: width),
+    );
+
     return Container(
-      color: Theme.of(context).cardColor,
-      padding: const EdgeInsets.symmetric(
-        horizontal: Dimensions.paddingSizeDefault,
-        vertical: Dimensions.paddingSizeSmall,
-      ),
+      color: t.page,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: TextField(
         controller: _searchController,
         autofocus: true,
+        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: t.text),
         decoration: InputDecoration(
           hintText: 'search_reels'.tr,
-          hintStyle: robotoRegular.copyWith(
-            fontSize: Dimensions.fontSizeDefault,
-            color: Theme.of(context).disabledColor,
-          ),
-          prefixIcon: Icon(Icons.search, color: Theme.of(context).disabledColor),
+          hintStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: t.textMuted),
+          prefixIcon: Icon(Icons.search_rounded, color: t.textMuted),
           suffixIcon: IconButton(
-            icon: Icon(Icons.close, color: Theme.of(context).disabledColor),
+            icon: Icon(Icons.close_rounded, color: t.textMuted),
             onPressed: () {
               _searchController.clear();
               reelsController.toggleSearch();
             },
           ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            borderSide: BorderSide(color: Theme.of(context).disabledColor.withValues(alpha: 0.3)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            borderSide: BorderSide(color: Theme.of(context).disabledColor.withValues(alpha: 0.3)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            borderSide: BorderSide(color: Theme.of(context).primaryColor),
-          ),
-          contentPadding: EdgeInsets.zero,
+          border: border(line, 1),
+          enabledBorder: border(line, 1),
+          focusedBorder: border(t.brand, 1.6),
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
           filled: true,
-          fillColor: Theme.of(context).disabledColor.withValues(alpha: 0.05),
+          fillColor: t.card,
         ),
         onChanged: reelsController.searchReels,
       ),
     );
   }
 
-  Widget _buildStatusTabs(ReelsController reelsController) {
+  Widget _buildStatusTabs(ReelsController reelsController, ProfileTokens t) {
     return SizedBox(
-      height: 38,
+      height: 40,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: reelsController.statusList.length,
-        padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         itemBuilder: (context, index) {
           return _statusTabWidget(
             reelsController: reelsController,
             title: reelsController.statusList[index].tr,
             index: index,
+            t: t,
           );
         },
       ),
@@ -164,128 +155,120 @@ class _ReelsScreenState extends State<ReelsScreen> {
     required ReelsController reelsController,
     required String title,
     required int index,
+    required ProfileTokens t,
   }) {
     final bool isSelected = reelsController.statusIndex == index;
 
-    return InkWell(
-      onTap: () {
-        reelsController.setStatusIndex(index);
-        reelsController.setType(reelsController.statusList[index]);
-        reelsController.setOffset(1);
-        reelsController.getReelsList('1', reelsController.statusList[index]);
-        if (reelsController.isSearchActive) {
-          _searchController.clear();
-          reelsController.toggleSearch();
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-        margin: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge),
-          color: isSelected
-              ? Theme.of(context).primaryColor
-              : Theme.of(context).disabledColor.withValues(alpha: 0.3),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: robotoMedium.copyWith(
-            fontSize: Dimensions.fontSizeSmall,
-            color: isSelected
-                ? Theme.of(context).cardColor
-                : Theme.of(context).textTheme.bodyLarge!.color,
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: InkWell(
+        onTap: () {
+          reelsController.setStatusIndex(index);
+          reelsController.setType(reelsController.statusList[index]);
+          reelsController.setOffset(1);
+          reelsController.getReelsList('1', reelsController.statusList[index]);
+          if (reelsController.isSearchActive) {
+            _searchController.clear();
+            reelsController.toggleSearch();
+          }
+        },
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            color: isSelected ? t.brand : t.card,
+            border: Border.all(color: isSelected ? t.brand : t.cardBorder),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: (isSelected ? robotoBold : robotoMedium).copyWith(
+              fontSize: 13.5,
+              color: isSelected ? Colors.white : t.textSecondary,
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildListHeader(BuildContext context, ReelsController reelsController,) {
+  Widget _buildListHeader(BuildContext context, ReelsController reelsController, ProfileTokens t) {
     final int totalCount = reelsController.isSearchActive && reelsController.searchedReelsList != null
         ? reelsController.searchedReelsList!.length : (reelsController.reelsModel?.totalSize ?? 0);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            '${'reels'.tr} ($totalCount)',
-            style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault),
+          Expanded(
+            child: Text(
+              '${'reels'.tr} ($totalCount)',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: robotoBold.copyWith(fontSize: 17, color: t.text),
+            ),
           ),
-          Row(
-            children: [
-              InkWell(
-                onTap: () => reelsController.toggleSearch(),
-                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                child: Container(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                    color: reelsController.isSearchActive
-                        ? Theme.of(context).cardColor
-                        : Theme.of(context).disabledColor.withValues(alpha: 0.2),
-                    border: Border.all(color: Theme.of(context).disabledColor, width: 0.2),
-                  ),
-                  child: Icon(
-                    Icons.search,
-                    size: 22,
-                    color: reelsController.isSearchActive
-                        ? Theme.of(context).primaryColor
-                        : Theme.of(context).textTheme.bodyLarge!.color,
-                  ),
-                ),
+          const SizedBox(width: 8),
+          InkWell(
+            onTap: () => reelsController.toggleSearch(),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              height: 40, width: 40,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: reelsController.isSearchActive ? t.tileBg : t.neutralTileBg,
+                border: Border.all(color: reelsController.isSearchActive ? t.tileBorder : t.neutralTileBorder),
               ),
-              const SizedBox(width: Dimensions.paddingSizeSmall),
-              PopupMenuButton<int>(
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
-                offset: const Offset(0, 35),
-                padding: EdgeInsets.zero,
-                onSelected: (int index) {
-                  reelsController.setFilterIndex(index);
-                },
-                itemBuilder: (context) {
-                  return List.generate(reelsController.filterList.length, (index) {
-                    final bool isSelected = reelsController.filterIndex == index;
-                    return PopupMenuItem<int>(
-                      value: index,
-                      child: Text(
-                        reelsController.filterList[index].tr,
-                        style: (isSelected ? robotoBold : robotoRegular).copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
-                          color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).textTheme.bodyLarge!.color,
-                        ),
-                      ),
-                    );
-                  });
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                    color: Theme.of(context).cardColor,
-                    border: Border.all(color: Theme.of(context).disabledColor, width: 0.2),
-                  ),
-                  child: Icon(
-                    Icons.filter_list_rounded,
-                    size: 22,
-                    color: Theme.of(context).textTheme.bodyLarge!.color,
-                  ),
-                ),
+              child: Icon(
+                Icons.search_rounded,
+                size: 21,
+                color: reelsController.isSearchActive ? t.brandDark : t.neutralIcon,
               ),
-            ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          PopupMenuButton<int>(
+            offset: const Offset(0, 44),
+            padding: EdgeInsets.zero,
+            onSelected: (int index) {
+              reelsController.setFilterIndex(index);
+            },
+            itemBuilder: (context) {
+              return List.generate(reelsController.filterList.length, (index) {
+                final bool isSelected = reelsController.filterIndex == index;
+                return PopupMenuItem<int>(
+                  value: index,
+                  child: Text(
+                    reelsController.filterList[index].tr,
+                    style: (isSelected ? robotoBold : robotoMedium).copyWith(
+                      fontSize: Dimensions.fontSizeDefault,
+                      color: isSelected ? t.brandDark : t.text,
+                    ),
+                  ),
+                );
+              });
+            },
+            child: Container(
+              height: 40, width: 40,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: t.neutralTileBg,
+                border: Border.all(color: t.neutralTileBorder),
+              ),
+              child: Icon(Icons.filter_list_rounded, size: 21, color: t.neutralIcon),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildBody(ReelsController reelsController) {
+  Widget _buildBody(ReelsController reelsController, ProfileTokens t) {
     if (reelsController.reelsList == null) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(child: CircularProgressIndicator(strokeWidth: 3, color: t.brand));
     }
 
     final List<Reel> displayList = reelsController.isSearchActive &&
@@ -294,7 +277,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
         : reelsController.reelsList!;
 
     if (displayList.isEmpty) {
-      return _buildEmptyView(reelsController);
+      return _buildEmptyView(reelsController, t);
     }
 
     return Column(
@@ -303,10 +286,10 @@ class _ReelsScreenState extends State<ReelsScreen> {
           child: ListView.builder(
             controller: _scrollController,
             itemCount: displayList.length + 1,
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeExtraSmall),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             itemBuilder: (context, index) {
               if (index == displayList.length) {
-                return const SizedBox(height: Dimensions.paddingSizeExtraLarge * 2);
+                return const SizedBox(height: 80);
               }
               return ReelCardWidget(
                 reel: displayList[index],
@@ -318,47 +301,44 @@ class _ReelsScreenState extends State<ReelsScreen> {
         if (reelsController.isLoading)
           Center(
             child: Padding(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
-              ),
+              padding: const EdgeInsets.all(12),
+              child: CircularProgressIndicator(strokeWidth: 3, color: t.brand),
             ),
           ),
       ],
     );
   }
 
-  Widget _buildEmptyView(ReelsController reelsController) {
+  Widget _buildEmptyView(ReelsController reelsController, ProfileTokens t) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.video_library_outlined,
-            size: 64,
-            color: Theme.of(context).disabledColor.withValues(alpha: 0.4),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-          Text(
-            reelsController.isSearchActive
-                ? 'no_reels_found'.tr
-                : 'no_reels_available'.tr,
-            style: robotoMedium.copyWith(
-              fontSize: Dimensions.fontSizeLarge,
-              color: Theme.of(context).disabledColor,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              height: 84, width: 84,
+              decoration: BoxDecoration(color: t.tileBg, shape: BoxShape.circle, border: Border.all(color: t.tileBorder)),
+              child: Icon(Icons.video_library_outlined, size: 36, color: t.brandDark),
             ),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          Text(
-            reelsController.isSearchActive
-                ? 'try_different_search'.tr
-                : 'create_your_first_reel'.tr,
-            style: robotoRegular.copyWith(
-              fontSize: Dimensions.fontSizeDefault,
-              color: Theme.of(context).disabledColor,
+            const SizedBox(height: 16),
+            Text(
+              reelsController.isSearchActive
+                  ? 'no_reels_found'.tr
+                  : 'no_reels_available'.tr,
+              textAlign: TextAlign.center,
+              style: robotoBold.copyWith(fontSize: 16, color: t.text),
             ),
-          ),
-        ],
+            const SizedBox(height: 6),
+            Text(
+              reelsController.isSearchActive
+                  ? 'try_different_search'.tr
+                  : 'create_your_first_reel'.tr,
+              textAlign: TextAlign.center,
+              style: robotoRegular.copyWith(fontSize: 13.5, height: 1.4, color: t.textMuted),
+            ),
+          ],
+        ),
       ),
     );
   }

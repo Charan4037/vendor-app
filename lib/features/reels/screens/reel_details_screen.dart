@@ -3,9 +3,10 @@ import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/network_video_preview_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/reels/domain/models/reel_model.dart';
+import 'package:sixam_mart_store/features/reels/widgets/reel_status_pill_widget.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
 class ReelDetailsScreen extends StatelessWidget {
@@ -30,77 +31,64 @@ class ReelDetailsScreen extends StatelessWidget {
     }
   }
 
-  Color _statusColor(BuildContext context) {
-    switch (reel.reelStatusLabel) {
-      case 'live':
-        return Colors.green;
-      case 'upcoming':
-        return Colors.blue;
-      case 'expired':
-        return Colors.red;
-      case 'deactivated':
-        return Theme.of(context).disabledColor;
-      default:
-        return Theme.of(context).disabledColor;
-    }
+  /// A white rounded card with a thin border and a light shadow - the card of the finished pages.
+  BoxDecoration _cardDecoration(ProfileTokens t) {
+    return BoxDecoration(
+      color: t.card,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: t.cardBorder),
+      boxShadow: t.cardShadow,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final Color statusColor = _statusColor(context);
+    final ProfileTokens t = ProfileTokens.of(context);
     final bool hasVideo = reel.videoFullUrl != null && reel.videoFullUrl!.isNotEmpty;
 
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(title: 'reels_details'.tr),
       body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildPreview(context, hasVideo),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildDescriptionCard(context, statusColor),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  _buildValidityCard(context),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-                  _buildStatsCard(context),
-                ],
-              ),
-            ),
+            _buildPreview(context, t, hasVideo),
+            const SizedBox(height: 14),
+            _buildDescriptionCard(context, t),
+            const SizedBox(height: 14),
+            _buildValidityCard(context, t),
+            const SizedBox(height: 14),
+            _buildStatsCard(context, t),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildPreview(BuildContext context, bool hasVideo) {
+  Widget _buildPreview(BuildContext context, ProfileTokens t, bool hasVideo) {
+    final double height = MediaQuery.of(context).size.height * 0.45;
+
     if (hasVideo) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('video'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
-          ClipRRect(
-            borderRadius: BorderRadius.all(Radius.circular(Dimensions.paddingSizeExtraSmall)),
-            child: NetworkVideoPreviewWidget(
-              videoFile: reel.videoFullUrl!,
-              height: MediaQuery.of(context).size.height * 0.45,
-            ),
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('video'.tr, style: robotoBold.copyWith(fontSize: 16, color: t.text)),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: NetworkVideoPreviewWidget(
+            videoFile: reel.videoFullUrl!,
+            height: height,
           ),
-        ]),
-      );
+        ),
+      ]);
     }
 
-    final double height = MediaQuery.of(context).size.height * 0.45;
-    return Container(
+    return SizedBox(
       width: double.infinity,
       height: height,
-      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        borderRadius: BorderRadius.circular(18),
         child: reel.thumbnailFullUrl != null && reel.thumbnailFullUrl!.isNotEmpty
             ? CustomImageWidget(
                 image: reel.thumbnailFullUrl!,
@@ -109,71 +97,53 @@ class ReelDetailsScreen extends StatelessWidget {
                 fit: BoxFit.cover,
               )
             : Container(
-                color: Theme.of(context).disabledColor.withValues(alpha: 0.15),
+                color: t.neutralTileBg,
                 alignment: Alignment.center,
                 child: Icon(
-                  Icons.play_circle_outline,
+                  Icons.play_circle_outline_rounded,
                   size: 72,
-                  color: Theme.of(context).disabledColor.withValues(alpha: 0.5),
+                  color: t.neutralIcon.withValues(alpha: 0.45),
                 ),
               ),
       ),
     );
   }
 
-  Widget _buildDescriptionCard(BuildContext context, Color statusColor) {
+  Widget _buildDescriptionCard(BuildContext context, ProfileTokens t) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-      decoration: BoxDecoration(
-        color: Theme.of(context).disabledColor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: _cardDecoration(t),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Text('reel_id'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
-                  Text(
-                    ' #${reel.id ?? ''}',
-                    style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall),
-                  ),
-                ],
-              ),
-              Container(
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  vertical: 3,
-                  horizontal: Dimensions.paddingSizeSmall,
-                ),
-                child: Text(
-                  (reel.reelStatusLabel ?? '').tr,
-                  style: robotoMedium.copyWith(
-                    fontSize: Dimensions.fontSizeExtraSmall,
-                    color: statusColor,
-                  ),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: 'reel_id'.tr, style: robotoMedium.copyWith(fontSize: 14, color: t.textMuted)),
+                    TextSpan(text: ' #${reel.id ?? ''}', style: robotoBold.copyWith(fontSize: 15, color: t.text)),
+                  ]),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const SizedBox(width: 8),
+              ReelStatusPillWidget(status: reel.reelStatusLabel),
             ],
           ),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
+          const SizedBox(height: 14),
           Text(
             'short_description'.tr,
-            style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault),
+            style: robotoBold.copyWith(fontSize: 15, color: t.text),
           ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
+          const SizedBox(height: 6),
           Text(
             reel.description ?? '',
             style: robotoRegular.copyWith(
-              fontSize: Dimensions.fontSizeSmall,
-              color: Theme.of(context).textTheme.bodyMedium?.color,
+              fontSize: 14,
+              color: t.textSecondary,
               height: 1.5,
             ),
           ),
@@ -182,41 +152,47 @@ class ReelDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildValidityCard(BuildContext context) {
+  Widget _buildValidityCard(BuildContext context, ProfileTokens t) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-      decoration: BoxDecoration(
-        color: Theme.of(context).disabledColor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-      ),
+      padding: const EdgeInsets.all(16),
+      decoration: _cardDecoration(t),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'reel_validity'.tr,
-            style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
+          Row(children: [
+            Container(
+              height: 34, width: 34,
+              decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(11), border: Border.all(color: t.tileBorder)),
+              child: Icon(Icons.event_rounded, size: 18, color: t.brandDark),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(
+              'reel_validity'.tr,
+              maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: robotoBold.copyWith(fontSize: 15, color: t.text),
+            )),
+          ]),
+          const SizedBox(height: 14),
           IntrinsicHeight(
             child: Row(
               children: [
                 Expanded(
                   child: _buildLabelValue(
-                    context,
+                    t,
                     label: 'upload_date'.tr,
                     value: _formatDate(reel.createdAt),
                   ),
                 ),
-            
+
                 Container(
-                  margin: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                  width: 2, color: Theme.of(context).disabledColor.withAlpha(100),
+                  margin: const EdgeInsets.symmetric(horizontal: 14),
+                  width: 1, color: t.divider,
                 ),
-            
+
                 Expanded(
                   child: _buildLabelValue(
-                    context,
+                    t,
                     label: 'expired_date'.tr,
                     value: _formatDate(reel.endDate),
                   ),
@@ -229,106 +205,87 @@ class ReelDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildLabelValue(BuildContext context, {required String label, required String value}) {
+  Widget _buildLabelValue(ProfileTokens t, {required String label, required String value}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '$label: ',
-          style: robotoRegular.copyWith(
-            fontSize: Dimensions.fontSizeSmall,
-            color: Theme.of(context).disabledColor,
-          ),
+          label,
+          style: robotoRegular.copyWith(fontSize: 12.5, color: t.textMuted),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 3),
         Text(
           value,
-          style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall),
+          style: robotoBold.copyWith(fontSize: 14, color: t.text),
         ),
       ],
     );
   }
 
-  Widget _buildStatsCard(BuildContext context) {
+  Widget _buildStatsCard(BuildContext context, ProfileTokens t) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: Dimensions.paddingSizeDefault,
-        vertical: Dimensions.paddingSizeDefault,
-      ),
-      decoration: BoxDecoration(
-        color: Theme.of(context).disabledColor.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _statItem(
-              context,
-              icon: Icons.remove_red_eye_outlined,
-              label: 'views'.tr,
-              value: _formatCount(reel.totalViews ?? 0),
-            ),
-          ),
-          Container(
-            width: 1,
-            height: 36,
-            color: Theme.of(context).disabledColor.withValues(alpha: 0.25),
-          ),
-          Expanded(
-            child: _statItem(
-              context,
-              icon: Icons.thumb_up_off_alt_outlined,
-              label: 'likes'.tr,
-              value: _formatCount(reel.totalLikes ?? 0),
-            ),
-          ),
-          Container(
-            width: 1,
-            height: 36,
-            color: Theme.of(context).disabledColor.withValues(alpha: 0.25),
-          ),
-          Expanded(
-            child: _statItem(
-              context,
-              icon: Icons.store_mall_directory_outlined,
-              label: 'store_visits'.tr,
-              value: _formatCount(reel.totalStoreVisits ?? 0),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _statItem(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required String value,
-  }) {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+      decoration: _cardDecoration(t),
+      child: IntrinsicHeight(
+        child: Row(
           children: [
-            Icon(icon, size: 14, color: Theme.of(context).disabledColor),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: robotoRegular.copyWith(
-                fontSize: Dimensions.fontSizeSmall,
-                color: Theme.of(context).disabledColor,
+            Expanded(
+              child: _statItem(
+                t,
+                icon: Icons.remove_red_eye_outlined,
+                label: 'views'.tr,
+                value: _formatCount(reel.totalViews ?? 0),
+              ),
+            ),
+            VerticalDivider(width: 1, thickness: 1, color: t.divider),
+            Expanded(
+              child: _statItem(
+                t,
+                icon: Icons.thumb_up_off_alt_rounded,
+                label: 'likes'.tr,
+                value: _formatCount(reel.totalLikes ?? 0),
+              ),
+            ),
+            VerticalDivider(width: 1, thickness: 1, color: t.divider),
+            Expanded(
+              child: _statItem(
+                t,
+                icon: Icons.store_mall_directory_outlined,
+                label: 'store_visits'.tr,
+                value: _formatCount(reel.totalStoreVisits ?? 0),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
+      ),
+    );
+  }
+
+  Widget _statItem(ProfileTokens t, {required IconData icon, required String label, required String value}) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          height: 32, width: 32,
+          decoration: BoxDecoration(color: t.tileBg, shape: BoxShape.circle),
+          child: Icon(icon, size: 16, color: t.brandDark),
+        ),
+        const SizedBox(height: 8),
         Text(
           value,
-          style: robotoBold.copyWith(
-            fontSize: Dimensions.fontSizeLarge,
-            color: Theme.of(context).primaryColor,
+          maxLines: 1,
+          style: robotoBold.copyWith(fontSize: 18, color: t.text),
+        ),
+        const SizedBox(height: 2),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            label,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: robotoRegular.copyWith(fontSize: 12, color: t.textMuted),
           ),
         ),
       ],

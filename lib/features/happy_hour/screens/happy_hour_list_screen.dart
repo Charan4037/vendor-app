@@ -5,8 +5,9 @@ import 'package:sixam_mart_store/features/happy_hour/domain/models/happy_hour_mo
 import 'package:sixam_mart_store/features/happy_hour/widgets/happy_hour_card_widget.dart';
 import 'package:sixam_mart_store/helper/happy_hour_action_helper.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -52,7 +53,10 @@ class _HappyHourListScreenState extends State<HappyHourListScreen> with SingleTi
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Scaffold(
+      backgroundColor: t.page,
 
       appBar: CustomAppBarWidget(title: 'happy_hour_list'.tr),
 
@@ -65,7 +69,9 @@ class _HappyHourListScreenState extends State<HappyHourListScreen> with SingleTi
           /// Only the first load takes over the screen; a pull to refresh keeps
           /// the list in place so the RefreshIndicator can run its own spinner.
           Expanded(child: happyHourController.happyHourList == null ? const Center(child: CircularProgressIndicator())
-              : happyHourController.happyHourList!.isEmpty ? Center(child: Text('no_happy_hour_found'.tr)) : RefreshIndicator(
+              : happyHourController.happyHourList!.isEmpty ? ListView(children: [
+                OfferEmptyState(icon: Icons.local_fire_department_outlined, text: 'no_happy_hour_found'.tr),
+              ]) : RefreshIndicator(
             onRefresh: () async {
               await happyHourController.getHappyHourList(offset: 1);
             },
@@ -74,7 +80,7 @@ class _HappyHourListScreenState extends State<HappyHourListScreen> with SingleTi
               child: SingleChildScrollView(
                 controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                 child: PaginatedListWidget(
                   scrollController: _scrollController,
                   onPaginate: (int? offset) async => await happyHourController.getHappyHourList(offset: offset!),
@@ -88,7 +94,7 @@ class _HappyHourListScreenState extends State<HappyHourListScreen> with SingleTi
                     itemBuilder: (context, index) {
                       final HappyHourModel happyHour = happyHourController.happyHourList![index];
                       return Padding(
-                        padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
+                        padding: const EdgeInsets.only(bottom: 12),
                         child: HappyHourCardWidget(
                           happyHourModel: happyHour,
                           onTap: () => _openDetails(happyHour),
@@ -112,34 +118,22 @@ class _HappyHourListScreenState extends State<HappyHourListScreen> with SingleTi
     );
   }
 
-  /// One tab per `type` the list endpoint accepts, each carrying the count the
+  /// One chip per `type` the list endpoint accepts, each carrying the count the
   /// envelope reports for it.
   Widget _buildTabBar(BuildContext context, HappyHourController happyHourController) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Container(
-      alignment: Alignment.centerLeft,
-      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        border: BorderDirectional(bottom: BorderSide(color: Theme.of(context).disabledColor.withAlpha(100), width: 1)),
-      ),
-      child: TabBar(
-        tabAlignment: TabAlignment.start,
-        controller: _tabController,
-        isScrollable: true,
-        dividerColor: Colors.transparent,
-        labelPadding: const EdgeInsets.only(right: Dimensions.paddingSizeDefault),
-        indicatorColor: Theme.of(context).primaryColor,
-        labelColor: Theme.of(context).textTheme.bodyLarge!.color,
-        unselectedLabelColor: Theme.of(context).hintColor,
-        indicatorSize: TabBarIndicatorSize.label,
-        overlayColor: WidgetStateProperty.all(Colors.transparent),
-        labelStyle: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall),
-        unselectedLabelStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
-        onTap: (int index) => happyHourController.setType(HappyHourController.typeList[index]),
-        tabs: HappyHourController.typeList.map((type) {
-          final int? count = happyHourController.countOf(type);
-          return Tab(text: count == null ? type.tr : '${type.tr} ($count)');
-        }).toList(),
+      padding: const EdgeInsets.only(top: 12, bottom: 8),
+      color: t.page,
+      child: OfferChipTabs(
+        labels: HappyHourController.typeList.map((type) => type.tr).toList(),
+        counts: HappyHourController.typeList.map((type) => happyHourController.countOf(type)).toList(),
+        selectedIndex: _tabController.index,
+        onChanged: (int index) {
+          _tabController.index = index;
+          happyHourController.setType(HappyHourController.typeList[index]);
+        },
       ),
     );
   }

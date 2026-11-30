@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
 class CustomCheckBox extends StatelessWidget {
@@ -11,24 +11,27 @@ class CustomCheckBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-      child: InkWell(
-        onTap: onTap,
-        child: Row(children: [
+    final ProfileTokens t = ProfileTokens.of(context);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(
-            width: 20.0,
+            width: 24, height: 24,
             child: Checkbox(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(2)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
               activeColor: Theme.of(context).colorScheme.primary,
               value: value,
-              side: BorderSide(width: 0.7, color: Theme.of(context).textTheme.bodySmall!.color!),
+              side: BorderSide(width: 1.5, color: t.chevron),
               onChanged: (bool? isActive) => onTap!(),
             ),
           ),
-          const SizedBox(width: Dimensions.paddingSizeSmall),
+          const SizedBox(width: 10),
 
-          Text(title.tr, style: value! ? robotoMedium : robotoRegular),
+          Flexible(child: Text(title.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: (value! ? robotoBold : robotoMedium).copyWith(fontSize: 14.5, color: value! ? t.text : t.textSecondary))),
         ]),
       ),
     );

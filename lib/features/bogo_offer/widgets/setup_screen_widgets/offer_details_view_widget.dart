@@ -16,10 +16,10 @@ class _OfferDetailsView extends StatelessWidget {
         //   const SizedBox(height: Dimensions.paddingSizeDefault),
         //   _RejectionReasonBanner(reason: info.rejectionReason!),
         // ],
-        const SizedBox(height: Dimensions.paddingSizeDefault),
+        const SizedBox(height: 14),
 
         _OfferItemsCard(label: 'buy_item'.tr, items: info.buyItems),
-        const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+        const SizedBox(height: 14),
 
         _OfferItemsCard(label: 'get_item'.tr, items: info.getItems),
 
@@ -34,39 +34,44 @@ class _OfferSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
 
-    return Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall+2),
-      decoration: BoxDecoration(color: theme.cardColor, borderRadius: BorderRadius.circular(Dimensions.radiusMedium)),
+    return OfferSurface(
+      padding: const EdgeInsets.all(14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
         ClipRRect(
-          borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
-          child: CustomImageWidget(image: info.bannerImage, height: 110, width: double.infinity, fit: BoxFit.cover),
+          borderRadius: BorderRadius.circular(14),
+          child: CustomImageWidget(image: info.bannerImage, height: 120, width: double.infinity, fit: BoxFit.cover),
         ),
-        const SizedBox(height: Dimensions.paddingSizeDefault),
+        const SizedBox(height: 14),
 
-        Text(info.title, style: robotoSemiBold),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+        Text(info.title, style: robotoBold.copyWith(fontSize: 17, height: 1.25, color: t.text)),
+        const SizedBox(height: 6),
 
         ReadMoreText(
           info.description,
-          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
+          style: robotoRegular.copyWith(fontSize: 13.5, height: 1.45, color: t.textMuted),
           trimMode: TrimMode.Line,
           trimLines: 2,
-          colorClickableText: Colors.blueAccent,
-          lessStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Colors.blueAccent),
-          moreStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Colors.blueAccent),
+          colorClickableText: t.brand,
+          lessStyle: robotoBold.copyWith(fontSize: 13.5, color: t.brand),
+          moreStyle: robotoBold.copyWith(fontSize: 13.5, color: t.brand),
           trimCollapsedText: 'see_more'.tr,
           trimExpandedText: ' ${'see_less'.tr}',
         ),
-        const SizedBox(height: Dimensions.paddingSizeExtraOverLarge),
+        const SizedBox(height: 14),
 
-        _InfoRow(label: 'offer_created'.tr, value: info.createdAt),
-        _InfoRow(label: 'usage_limit'.tr, value: '${'per_person'.tr} ${info.usageLimitPerPerson} ${'order'.tr}'),
-        _InfoRow(label: 'usage_limit_total'.tr, value: '${info.usageLimitTotal} ${'order'.tr}'),
-        _InfoRow(label: 'validity'.tr, value: info.validity, showDivider: false),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(16), border: Border.all(color: t.neutralTileBorder)),
+          child: Column(children: [
+            _InfoRow(label: 'offer_created'.tr, value: info.createdAt),
+            _InfoRow(label: 'usage_limit'.tr, value: '${'per_person'.tr} ${info.usageLimitPerPerson} ${'order'.tr}'),
+            _InfoRow(label: 'usage_limit_total'.tr, value: '${info.usageLimitTotal} ${'order'.tr}'),
+            _InfoRow(label: 'validity'.tr, value: info.validity, showDivider: false),
+          ]),
+        ),
 
       ]),
     );
@@ -105,18 +110,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Column(children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(label, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor)),
-          Text(value, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
-        ]),
-      ),
-      if(showDivider) Divider(height: 1, color: theme.disabledColor.withValues(alpha: 0.6)),
-    ]);
+    return OfferInfoRow(label: label, value: value, showDivider: showDivider);
   }
 }
 
@@ -127,27 +121,18 @@ class _OfferItemsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
 
-    return Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall+2),
-      decoration: BoxDecoration(color: theme.cardColor, borderRadius: BorderRadius.circular(Dimensions.radiusMedium)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-        Text(label, style: robotoSemiBold),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall+1),
-
-        Text(
-          'customers_must_buy_the_selected_items_with_the_specific_quantities_to_qualify_for_the_bogo_offer'.tr,
-          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
-        ),
-        const SizedBox(height: Dimensions.paddingSizeExtraLarge-1),
+    return OfferSectionCard(
+      title: label,
+      subtitle: 'customers_must_buy_the_selected_items_with_the_specific_quantities_to_qualify_for_the_bogo_offer'.tr,
+      child: Column(children: [
 
         ...List.generate(items.length * 2 - 1, (i) {
           if(i.isOdd) {
             return Padding(
-              padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
-              child: Divider(height: 10, color: theme.disabledColor.withValues(alpha: 0.4)),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Divider(height: 1, color: t.divider),
             );
           }
           return _SelectedItemCardWidget(result: items[i ~/ 2], onRemove: null);

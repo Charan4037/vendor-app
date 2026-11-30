@@ -46,6 +46,7 @@ class TextFieldWidget extends StatefulWidget {
   final bool hideEnableText;
   final int? maxLength;
   final bool onFocusChanged;
+  final bool softStyle;
 
   const TextFieldWidget({
     super.key,
@@ -88,6 +89,7 @@ class TextFieldWidget extends StatefulWidget {
     this.hideEnableText = false,
     this.maxLength,
     this.onFocusChanged = true,
+    this.softStyle = false,
   });
 
   @override
@@ -110,12 +112,14 @@ class TextFieldWidgetState extends State<TextFieldWidget> {
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-      widget.showTitle ? RichText(
+      if(widget.softStyle) _softLabel(context, widget.labelText ?? widget.titleText ?? widget.hintText, widget.required),
+
+      (widget.showTitle && !widget.softStyle) ? RichText(
         text: TextSpan(
           children: [
             TextSpan(
               text: widget.titleText ?? widget.hintText,
-              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge!.color),
+              style: robotoMedium.copyWith(fontSize: 13.5, color: Theme.of(context).textTheme.bodyLarge!.color),
             ),
             TextSpan(
               text: ' *',
@@ -128,7 +132,7 @@ class TextFieldWidgetState extends State<TextFieldWidget> {
         ),
       ) : const SizedBox(),
       // widget.showTitle ? Text(widget.titleText ?? widget.hintText, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)) : const SizedBox(),
-      SizedBox(height: widget.showTitle ? Dimensions.paddingSizeExtraSmall : 0),
+      SizedBox(height: (widget.showTitle && !widget.softStyle) ? 7 : 0),
 
       TextFormField(
         onTap: widget.onFocusChanged ? onFocusChanged : widget.onTap,
@@ -155,30 +159,21 @@ class TextFieldWidgetState extends State<TextFieldWidget> {
         inputFormatters: widget.inputType == TextInputType.phone ? <TextInputFormatter>[FilteringTextInputFormatter.allow(RegExp('[0-9+]'))]
             : widget.isAmount ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))] : widget.isNumber ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9]'))] : null,
         decoration: InputDecoration(
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            borderSide: BorderSide(style: widget.showBorder ? BorderStyle.solid : BorderStyle.none, width: 0.5, color: Theme.of(context).disabledColor),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            borderSide: BorderSide(style: widget.showBorder ? BorderStyle.solid : BorderStyle.none, width: 1, color: Theme.of(context).disabledColor),
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            borderSide: BorderSide(style: widget.showBorder ? BorderStyle.solid : BorderStyle.none, width: 0.5, color: Theme.of(context).disabledColor),
-          ),
-          disabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            borderSide: BorderSide(style: widget.showBorder ? BorderStyle.solid : BorderStyle.none, width: 0.5, color: Theme.of(context).disabledColor),
-          ),
+          enabledBorder: _border(context, _lineColor(context), 1),
+          focusedBorder: _border(context, Theme.of(context).primaryColor, 1.6),
+          border: _border(context, _lineColor(context), 1),
+          disabledBorder: _border(context, _lineColor(context).withValues(alpha: 0.6), 1),
+          errorBorder: _border(context, Theme.of(context).colorScheme.error, 1),
+          focusedErrorBorder: _border(context, Theme.of(context).colorScheme.error, 1.6),
+          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: widget.maxLines > 1 ? 14 : 15),
           isDense: true,
           hintText: widget.hintText,
-          fillColor: !widget.isEnabled ? Theme.of(context).hintColor.withValues(alpha: 0.1) : Theme.of(context).cardColor,
+          fillColor: widget.softStyle ? _softFill(context, widget.focusNode?.hasFocus ?? false, widget.isEnabled) : !widget.isEnabled ? Color.alphaBlend(Theme.of(context).hintColor.withValues(alpha: 0.1), Theme.of(context).cardColor) : Theme.of(context).cardColor,
           hintStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor),
           filled: true,
           labelStyle : widget.showLabelText ? robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor) : null,
           errorStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
-          label: widget.showLabelText ? Text.rich(TextSpan(children: [
+          label: (widget.showLabelText && !widget.softStyle) ? Text.rich(TextSpan(children: [
             TextSpan(text: widget.labelText ?? '', style: robotoRegular.copyWith(
               fontSize: widget.levelTextSize ?? Dimensions.fontSizeDefault,
               color: ((widget.focusNode?.hasFocus == true || widget.controller!.text.isNotEmpty ) &&  widget.isEnabled) ? Theme.of(context).textTheme.bodyLarge?.color :  Theme.of(context).hintColor,
@@ -214,8 +209,8 @@ class TextFieldWidgetState extends State<TextFieldWidget> {
                 )),
 
             Container(
-              height: 20, width: 2,
-              color: Theme.of(context).disabledColor,
+              height: 20, width: 1,
+              color: Theme.of(context).disabledColor.withValues(alpha: 0.6),
             ),
           ]),
           ) : widget.prefixImage != null && widget.prefixIcon == null ? Padding(
@@ -236,6 +231,38 @@ class TextFieldWidgetState extends State<TextFieldWidget> {
 
       widget.divider ? const Padding(padding: EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge), child: Divider()) : const SizedBox(),
     ]);
+  }
+
+  Color _lineColor(BuildContext context) => widget.softStyle ? (Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.10) : const Color(0xFFE3E9E5)) : widget.borderColor ?? (Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFCBD3CE));
+
+  OutlineInputBorder _border(BuildContext context, Color color, double width) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: widget.showBorder ? BorderSide(color: color, width: width) : BorderSide.none,
+  );
+
+
+  /// "Soft" look for the edit pages: the label sits above the field, the field is a soft filled box and turns white with a green outline
+  /// while you type.
+  Widget _softLabel(BuildContext context, String text, bool required) {
+    final Color color = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, left: 2),
+      child: Text.rich(TextSpan(children: [
+        TextSpan(text: text, style: robotoBold.copyWith(fontSize: 13.5, color: color.withValues(alpha: 0.85))),
+        if(required) TextSpan(text: ' *', style: robotoBold.copyWith(fontSize: 13.5, color: Theme.of(context).colorScheme.error)),
+      ])),
+    );
+  }
+
+  Color _softFill(BuildContext context, bool focused, bool enabled) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    if(!enabled) {
+      return dark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEDF0EE);
+    }
+    if(focused) {
+      return Theme.of(context).cardColor;
+    }
+    return dark ? Colors.white.withValues(alpha: 0.07) : const Color(0xFFF3F6F4);
   }
 
   void _toggle() {

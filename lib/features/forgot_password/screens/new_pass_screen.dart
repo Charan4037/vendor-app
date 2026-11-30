@@ -4,9 +4,9 @@ import 'package:sixam_mart_store/features/forgot_password/controllers/forgot_pas
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/profile/domain/models/profile_model.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/images.dart';
-import 'package:sixam_mart_store/util/styles.dart';
+import 'package:sixam_mart_store/features/auth/widgets/flow_widgets.dart';
+import 'package:sixam_mart_store/common/widgets/form_design_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
@@ -41,88 +41,90 @@ class _NewPassScreenState extends State<NewPassScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(title: widget.fromPasswordChange ? 'change_password'.tr : 'reset_password'.tr),
       body: SafeArea(child: Column(children: [
 
         Expanded(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+            padding: const EdgeInsets.all(16),
             child: GetBuilder<AuthController>(builder: (authController) {
-              return Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                  color: Theme.of(context).cardColor,
-                  boxShadow: Get.isDarkMode ? null : [BoxShadow(color: Colors.grey[200]!, spreadRadius: 1, blurRadius: 5)],
+              return Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: Column(children: [
+
+                FormHeroPanel(
+                  title: 'update_password'.tr,
+                  subtitle: 'minimum_8_characters'.tr,
+                  icon: Icons.verified_user_rounded,
                 ),
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                child: Column(children: [
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
+                const SizedBox(height: 16),
 
-                  Image.asset(Images.passChange, height: 200),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
+                FormSectionCard(
+                  icon: Icons.lock_outline_rounded,
+                  title: widget.fromPasswordChange ? 'change_password'.tr : 'reset_password'.tr,
+                  child: Column(children: [
 
-                  Text('update_password'.tr, style: robotoBold, textAlign: TextAlign.center),
-                  const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-
-                  CustomTextFieldWidget(
-                    hintText: 'minimum_8_characters'.tr,
-                    labelText: 'new_password'.tr,
-                    controller: _newPasswordController,
-                    focusNode: _newPasswordFocus,
-                    nextFocus: _confirmPasswordFocus,
-                    inputType: TextInputType.visiblePassword,
-                    prefixIcon: Icons.lock_outline_rounded,
-                    iconSize: 24,
-                    isPassword: true,
-                    required: true,
-                    onChanged: (value){
-                      if(value != null && value.isNotEmpty){
-                        if(!authController.showPassView){
-                          authController.showHidePass();
+                    CustomTextFieldWidget(
+                      softStyle: true,
+                      hintText: 'minimum_8_characters'.tr,
+                      labelText: 'new_password'.tr,
+                      controller: _newPasswordController,
+                      focusNode: _newPasswordFocus,
+                      nextFocus: _confirmPasswordFocus,
+                      inputType: TextInputType.visiblePassword,
+                      prefixIcon: Icons.lock_outline_rounded,
+                      iconSize: 22,
+                      isPassword: true,
+                      required: true,
+                      onChanged: (value){
+                        if(value != null && value.isNotEmpty){
+                          if(!authController.showPassView){
+                            authController.showHidePass();
+                          }
+                          authController.validPassCheck(value);
+                        }else{
+                          if(authController.showPassView){
+                            authController.showHidePass();
+                          }
                         }
-                        authController.validPassCheck(value);
-                      }else{
-                        if(authController.showPassView){
-                          authController.showHidePass();
-                        }
-                      }
-                    },
-                  ),
-                  authController.showPassView ? const PassViewWidget() : const SizedBox(),
+                      },
+                    ),
+                    authController.showPassView ? const PassViewWidget() : const SizedBox(),
 
-                  const SizedBox(height: Dimensions.paddingSizeExtraLarge),
+                    const SizedBox(height: 20),
 
-                  CustomTextFieldWidget(
-                    hintText: 'minimum_8_characters'.tr,
-                    labelText: 'confirm_password'.tr,
-                    controller: _confirmPasswordController,
-                    focusNode: _confirmPasswordFocus,
-                    inputAction: TextInputAction.done,
-                    inputType: TextInputType.visiblePassword,
-                    prefixIcon: Icons.lock_outline_rounded,
-                    iconSize: 24,
-                    isPassword: true,
-                    required: true,
-                    onSubmit: (text) => GetPlatform.isWeb ? _resetPassword(authController) : null,
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
+                    CustomTextFieldWidget(
+                      softStyle: true,
+                      hintText: 'minimum_8_characters'.tr,
+                      labelText: 'confirm_password'.tr,
+                      controller: _confirmPasswordController,
+                      focusNode: _confirmPasswordFocus,
+                      inputAction: TextInputAction.done,
+                      inputType: TextInputType.visiblePassword,
+                      prefixIcon: Icons.lock_outline_rounded,
+                      iconSize: 22,
+                      isPassword: true,
+                      required: true,
+                      onSubmit: (text) => GetPlatform.isWeb ? _resetPassword(authController) : null,
+                    ),
 
-                ]),
-              );
+                  ]),
+                ),
+
+              ])));
             }),
           ),
         ),
-        const SizedBox(height: 30),
 
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
+        FlowActionBar(
           child: GetBuilder<AuthController>(builder: (authController) {
             return !authController.isLoading ? CustomButtonWidget(
               buttonText: 'update'.tr,
               onPressed: () => _resetPassword(authController),
-            ) : const Center(child: CircularProgressIndicator());
+            ) : SizedBox(height: 52, child: Center(child: CircularProgressIndicator(color: t.brand)));
           }),
         ),
 

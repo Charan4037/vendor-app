@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 
 class AnimatedBorderContainer extends StatefulWidget {
@@ -28,12 +29,13 @@ class _AnimatedBorderContainerState extends State<AnimatedBorderContainer> with 
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     return AnimatedBuilder(
       animation: _controller,
       builder: (_, _) {
         return Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(width: widget.isLoading ? 2 : 0, color: Colors.transparent),
             gradient: widget.isLoading ? SweepGradient(
               startAngle: 0.0,
@@ -46,9 +48,10 @@ class _AnimatedBorderContainerState extends State<AnimatedBorderContainer> with 
           child: Container(
             padding: widget.padding ?? const EdgeInsets.all(Dimensions.paddingSizeSmall),
             decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-              boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 5)],
+              color: t.card,
+              borderRadius: BorderRadius.circular(widget.isLoading ? 18 : 20),
+              border: widget.isLoading ? null : Border.all(color: t.cardBorder),
+              boxShadow: t.cardShadow,
             ),
             child: widget.child,
           ),

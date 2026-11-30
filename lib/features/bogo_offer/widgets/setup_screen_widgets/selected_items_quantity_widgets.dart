@@ -15,48 +15,45 @@ class _ItemQuantitySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
 
-    return Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      decoration: BoxDecoration(
-        color: theme.disabledColor.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
-      ),
+    return OfferSurface(
+      padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-        Text(label, style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeSmall)),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+        Text(label, style: robotoBold.copyWith(fontSize: 16.5, height: 1.25, color: t.text)),
+        const SizedBox(height: 3),
 
         Text(
           'customers_must_buy_the_selected_items_with_the_specific_quantities_to_qualify_for_the_bogo_offer'.tr,
-          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
+          style: robotoRegular.copyWith(fontSize: 13, height: 1.35, color: t.textMuted),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
 
         Container(
-          padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: 12),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFF8E7),
-            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+            color: t.badgeWarnBg.withValues(alpha: t.dark ? 1 : 0.6),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: t.planAccent.withValues(alpha: t.dark ? 0.4 : 0.55)),
           ),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Container(
-              height: 16, width: 16,
-              decoration: const BoxDecoration(color: Color(0xFFFFA726), shape: BoxShape.circle),
-              child: const Icon(Icons.priority_high, color: Colors.white, size: 12),
+              height: 24, width: 24,
+              decoration: BoxDecoration(color: t.planAccent, shape: BoxShape.circle),
+              child: Icon(Icons.priority_high_rounded, color: t.dark ? const Color(0xFF3A2A06) : Colors.white, size: 16),
             ),
-            const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+            const SizedBox(width: 10),
 
             Expanded(
               child: Text(
                 '${'you_must_add'.tr} $quantity ${quantity == 1 ? 'item'.tr : 'items'.tr} ${hintSuffixKey.tr}',
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: const Color(0xFF7A5C00)),
+                style: robotoMedium.copyWith(fontSize: 13, height: 1.4, color: t.badgeWarnText),
               ),
             ),
           ]),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
 
         _SelectItemField(
           key: selectItemKey, maxCount: quantity, allowRemoveSelection: allowRemoveSelection,
@@ -194,15 +191,15 @@ class _SelectItemFieldState extends State<_SelectItemField> {
               child: Container(
                 key: _fieldKey,
                 decoration: BoxDecoration(
-                  color: theme.cardColor,
-                  border: Border.all(color: theme.disabledColor.withValues(alpha: 0.3)),
-                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                  color: ProfileTokens.of(context).card,
+                  border: Border.all(color: ProfileTokens.of(context).neutralTileBorder),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                  borderRadius: BorderRadius.circular(14),
                   onTap: _toggleOverlay,
                   child: Padding(
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
                     child: Row(children: [
                       Expanded(
                         child: RichText(
@@ -216,7 +213,7 @@ class _SelectItemFieldState extends State<_SelectItemField> {
                         ),
                       ),
                       const SizedBox(width: Dimensions.paddingSizeSmall),
-                      Icon(Icons.arrow_drop_down, color: theme.hintColor),
+                      Icon(Icons.keyboard_arrow_down_rounded, color: theme.hintColor),
                     ]),
                   ),
                 ),
@@ -233,12 +230,12 @@ class _SelectItemFieldState extends State<_SelectItemField> {
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
               child: Row(children: [
-                Expanded(child: Divider(color: theme.disabledColor)),
+                Expanded(child: Divider(color: ProfileTokens.of(context).divider)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
-                  child: Text('and'.tr.toUpperCase(), style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor)),
+                  child: Text('and'.tr.toUpperCase(), style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: ProfileTokens.of(context).textMuted)),
                 ),
-                Expanded(child: Divider(color: theme.disabledColor)),
+                Expanded(child: Divider(color: ProfileTokens.of(context).divider)),
               ]),
             );
           }

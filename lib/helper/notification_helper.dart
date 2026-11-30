@@ -4,6 +4,9 @@ import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get/get.dart';
@@ -34,11 +37,88 @@ import 'package:sixam_mart_store/util/app_constants.dart';
 
 class NotificationHelper {
 
+  /// The notification channel every alert (new order, chat message, offers, ...) is shown on.
+  ///
+  /// The server names this channel ("6ammart") inside every push message, so it is the one that must be loud. It used to be
+  /// created first by the background service (low importance, no sound), and Android never lets an app change a channel
+  /// after it exists - so every push arrived silently. It is now created loud here, before anything else can create it,
+  /// and the background service has its own quiet channel ([serviceChannelId]).
+  static const String alertChannelId = '6ammart';
+  static const String serviceChannelId = '6ammart_service';
+
+  static const MethodChannel _settingsChannel = MethodChannel('vendor/notification_settings');
+  static bool _soundPromptShown = false;
+
+  static Future<void> createAlertChannel(FlutterLocalNotificationsPlugin plugin) async {
+    if(!GetPlatform.isAndroid) {
+      return;
+    }
+    await plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        alertChannelId, 'Order and message alerts',
+        description: 'New orders, chat messages and other alerts from the store.',
+        importance: Importance.max, playSound: true, enableVibration: true,
+        sound: RawResourceAndroidNotificationSound('notification'),
+      ),
+    );
+  }
+
+  /// True when this phone already has the alert channel in its old quiet form. Android keeps that setting for good, so only
+  /// the seller (or reinstalling the app) can switch the sound on - see [openAlertChannelSettings].
+  static Future<bool> isAlertChannelSilent(FlutterLocalNotificationsPlugin plugin) async {
+    if(!GetPlatform.isAndroid) {
+      return false;
+    }
+    try {
+      final List<AndroidNotificationChannel>? channels = await plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.getNotificationChannels();
+      for(final AndroidNotificationChannel channel in channels ?? <AndroidNotificationChannel>[]) {
+        if(channel.id == alertChannelId) {
+          return channel.importance.value < Importance.defaultImportance.value || !channel.playSound;
+        }
+      }
+    }catch(_) {}
+    return false;
+  }
+
+  /// Opens the phone's own settings page of the alert channel (where the seller picks "Alerting").
+  static Future<void> openAlertChannelSettings() async {
+    try {
+      await _settingsChannel.invokeMethod('openChannel', {'channelId': alertChannelId});
+    }catch(_) {
+      await openAppSettings();
+    }
+  }
+
+  /// Once per app start: if the alert sound is switched off on this phone, say so and offer the shortcut to fix it.
+  static Future<void> askToTurnOnAlertSound(FlutterLocalNotificationsPlugin plugin) async {
+    if(_soundPromptShown || !await isAlertChannelSilent(plugin)) {
+      return;
+    }
+    _soundPromptShown = true;
+    Get.dialog(AppDialogShell(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const AppDialogIconBubble(icon: Icons.notifications_off_rounded),
+        const SizedBox(height: 18),
+        AppDialogTexts(title: 'notification_sound_is_off'.tr, description: 'turn_on_notification_sound_message'.tr),
+        const SizedBox(height: 24),
+        Row(children: [
+          Expanded(child: AppDialogButton(label: 'not_now'.tr, kind: AppDialogButtonKind.quiet, onTap: () => Get.back())),
+          const SizedBox(width: 12),
+          Expanded(child: AppDialogButton(label: 'open_sound_settings'.tr, onTap: () {
+            Get.back();
+            openAlertChannelSettings();
+          })),
+        ]),
+      ]),
+    ));
+  }
+
   static Future<void> initialize(FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin) async {
     var androidInitialize = const AndroidInitializationSettings('notification_icon');
     var iOSInitialize = const DarwinInitializationSettings();
     var initializationsSettings = InitializationSettings(android: androidInitialize, iOS: iOSInitialize);
     flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation < AndroidFlutterLocalNotificationsPlugin>()!.requestNotificationsPermission();
+    await createAlertChannel(flutterLocalNotificationsPlugin);
     flutterLocalNotificationsPlugin.initialize(initializationsSettings, onDidReceiveNotificationResponse: (NotificationResponse load) async{
       try{
         if(load.payload!.isNotEmpty){
@@ -269,7 +349,7 @@ class NotificationHelper {
 
   static Future<void> showTextNotification(String title, String body, NotificationBodyModel notificationBody, FlutterLocalNotificationsPlugin fln) async {
     const AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
-      '6ammart', AppConstants.appName, playSound: true,
+      alertChannelId, 'Order and message alerts', playSound: true,
       importance: Importance.max, priority: Priority.max, sound: RawResourceAndroidNotificationSound('notification'),
     );
     const NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics);
@@ -282,7 +362,7 @@ class NotificationHelper {
       contentTitle: title, htmlFormatContentTitle: true,
     );
     AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
-      '6ammart', AppConstants.appName, importance: Importance.max,
+      alertChannelId, 'Order and message alerts', importance: Importance.max,
       styleInformation: bigTextStyleInformation, priority: Priority.max, playSound: true,
       sound: const RawResourceAndroidNotificationSound('notification'),
     );
@@ -299,7 +379,7 @@ class NotificationHelper {
       summaryText: body, htmlFormatSummaryText: true,
     );
     final AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
-      '6ammart', AppConstants.appName,
+      alertChannelId, 'Order and message alerts',
       largeIcon: FilePathAndroidBitmap(largeIconPath), priority: Priority.max, playSound: true,
       styleInformation: bigPictureStyleInformation, importance: Importance.max,
       sound: const RawResourceAndroidNotificationSound('notification'),
@@ -531,7 +611,7 @@ Future<dynamic> myBackgroundMessageHandler(RemoteMessage message) async {
 Future<void> _initService() async {
   FlutterForegroundTask.init(
     androidNotificationOptions: AndroidNotificationOptions(
-      channelId: '6ammart',
+      channelId: NotificationHelper.serviceChannelId,
       channelName: 'Foreground Service Notification',
       channelDescription: 'This notification appears when the foreground service is running.',
       onlyAlertOnce: false,

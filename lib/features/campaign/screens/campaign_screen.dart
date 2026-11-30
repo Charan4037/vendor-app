@@ -1,5 +1,6 @@
 import 'package:sixam_mart_store/features/campaign/controllers/campaign_controller.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/features/campaign/widgets/campaign_widget.dart';
@@ -12,32 +13,28 @@ class CampaignScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Get.find<CampaignController>().getCampaignList();
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return Scaffold(
+      backgroundColor: t.page,
 
-      appBar: CustomAppBarWidget(title: 'campaign'.tr, menuWidget: PopupMenuButton(
-        itemBuilder: (context) {
-          return <PopupMenuEntry>[
-            getMenuItem('all', context),
-            const PopupMenuDivider(),
-            getMenuItem('joined', context),
-          ];
-        },
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusSmall)),
-        offset: const Offset(-25, 25),
-        child: Container(
-          width: 40, height: 40,
-          margin: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Theme.of(context).disabledColor.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-          ),
-          child: const Icon(Icons.arrow_drop_down, size: 30),
+      appBar: CustomAppBarWidget(title: 'campaign'.tr, menuWidget: Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: PopupMenuButton(
+          padding: EdgeInsets.zero,
+          itemBuilder: (context) {
+            return <PopupMenuEntry>[
+              getMenuItem('all', context),
+              const PopupMenuDivider(),
+              getMenuItem('joined', context),
+            ];
+          },
+          offset: const Offset(0, 46),
+          child: const OfferSquareIcon(icon: Icons.tune_rounded, size: 40, iconSize: 20),
+          onSelected: (dynamic value) {
+            Get.find<CampaignController>().filterCampaign(value);
+          },
         ),
-        onSelected: (dynamic value) {
-          Get.find<CampaignController>().filterCampaign(value);
-        },
       )),
 
       body: GetBuilder<CampaignController>(builder: (campaignController) {
@@ -46,23 +43,25 @@ class CampaignScreen extends StatelessWidget {
             await Get.find<CampaignController>().getCampaignList();
           },
           child: ListView.builder(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             itemCount: campaignController.campaignList!.length,
             physics: const AlwaysScrollableScrollPhysics(),
             itemBuilder: (context, index) {
               return CampaignWidget(campaignModel: campaignController.campaignList![index]);
             },
           ),
-        ) : Center(child: Text('no_campaign_available'.tr)) : const Center(child: CircularProgressIndicator());
+        ) : OfferEmptyState(icon: Icons.campaign_outlined, text: 'no_campaign_available'.tr) : const Center(child: CircularProgressIndicator());
       }),
     );
   }
 
   PopupMenuItem getMenuItem(String status, BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return PopupMenuItem(
       value: status,
-      height: 30,
-      child: Text(status.tr, style: robotoRegular.copyWith(color: status == 'joined' ? Colors.green : null)),
+      height: 44,
+      child: Text(status.tr, style: robotoMedium.copyWith(fontSize: 14.5, color: status == 'joined' ? t.brandDark : t.text)),
     );
   }
 }

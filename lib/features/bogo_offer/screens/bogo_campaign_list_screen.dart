@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
-import 'package:sixam_mart_store/common/widgets/custom_asset_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_bottom_sheet_widget.dart';
-import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
-import 'package:sixam_mart_store/common/widgets/custom_ink_well_widget.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/bogo_offer/controllers/bogo_offer_controller.dart';
 import 'package:sixam_mart_store/features/bogo_offer/domain/models/bogo_offer_model.dart';
 import 'package:sixam_mart_store/features/bogo_offer/screens/bogo_offer_setup_screen.dart';
@@ -69,6 +68,7 @@ class _BogoCampaignListScreenState extends State<BogoCampaignListScreen> {
         }
       },
       child: Scaffold(
+        backgroundColor: ProfileTokens.of(context).page,
         appBar: CustomAppBarWidget(title: 'bogo_offer_list'.tr, onTap: () {
           if(widget.fromNotification) {
             Get.offAllNamed(RouteHelper.getInitialRoute());
@@ -88,7 +88,7 @@ class _BogoCampaignListScreenState extends State<BogoCampaignListScreen> {
             controller: _scrollController,
             padding: const EdgeInsets.all(16),
             itemCount: offerList.length + 1,
-            separatorBuilder: (context, index) => const SizedBox(height: Dimensions.paddingSizeSmall),
+            separatorBuilder: (context, index) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               if(index == offerList.length) {
                 return bogoOfferController.isLoading ? const Center(child: Padding(
@@ -98,12 +98,7 @@ class _BogoCampaignListScreenState extends State<BogoCampaignListScreen> {
               }
               return _OfferCard(offer: offerList[index]);
             },
-          ) : Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const CustomAssetImageWidget(Images.bogoOfferIcon, height: 50, width: 50),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
-
-            Text('no_bogo_offer_found'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).hintColor)),
-          ]));
+          ) : ListView(children: [OfferEmptyState(image: Image.asset(Images.bogoOfferIcon, height: 42, width: 42), text: 'no_bogo_offer_found'.tr)]);
         }),
       ),
     );

@@ -314,6 +314,11 @@ class OrderController extends GetxController implements GetxService {
         Get.back();
       }
       getCurrentOrders();
+      if(status == AppConstants.delivered || status == AppConstants.canceled) {
+        /// these two leave the running orders for the history list, which is only read when the Orders screen opens - read it again now,
+        /// or the Orders tab keeps showing the old status until the seller pulls to refresh
+        getPaginatedOrders(1, false).catchError((Object e) => debugPrint('order history not refreshed: $e'));
+      }
       Get.find<ProfileController>().getProfile();
       showCustomSnackBar(responseModel.message, isError: false);
       if(!back) {

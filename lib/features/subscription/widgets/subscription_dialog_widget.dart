@@ -1,10 +1,10 @@
-import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
+import 'package:sixam_mart_store/common/widgets/app_dialog_widgets.dart';
 import 'package:sixam_mart_store/features/subscription/controllers/subscription_controller.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+/// The "Are you sure?" dialog of the subscription pages (cancel the plan, move to commission): same look as every other
+/// dialog in the app.
 class SubscriptionDialogWidget extends StatelessWidget {
   final String icon;
   final String? title;
@@ -16,60 +16,36 @@ class SubscriptionDialogWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusSmall)),
-      insetPadding: const EdgeInsets.all(30),
-      clipBehavior: Clip.antiAliasWithSaveLayer,
-      child: SizedBox(width: 500, child: Padding(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
+    return AppDialogShell(
+      maxWidth: 500,
+      child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
 
-          Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-            child: Image.asset(icon, width: 50, height: 50),
-          ),
+          AppDialogIconBubble(image: icon),
+          const SizedBox(height: 18),
 
-          title != null ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-            child: Text(
-              title!, textAlign: TextAlign.center,
-              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraLarge, color: Colors.red),
-            ),
-          ) : const SizedBox(),
-
-          Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-            child: Text(description, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge), textAlign: TextAlign.center),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeLarge),
+          AppDialogTexts(title: title, description: description),
+          const SizedBox(height: 24),
 
           GetBuilder<SubscriptionController>(builder: (subscriptionController) {
-            return  subscriptionController.isLoading ? const Center(child: CircularProgressIndicator()) : Row(children: [
+            return subscriptionController.isLoading ? const AppDialogBusy() : Row(children: [
 
-              Expanded(child: TextButton(
-                onPressed: () => Get.back(),
-                style: TextButton.styleFrom(
-                  backgroundColor: Theme.of(context).disabledColor.withValues(alpha: 0.3), minimumSize: const Size(1170, 40), padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusSmall)),
-                ),
-                child: Text(
-                  'no'.tr, textAlign: TextAlign.center,
-                  style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge!.color),
-                ),
+              Expanded(child: AppDialogButton(
+                label: 'no'.tr, kind: AppDialogButtonKind.quiet,
+                onTap: () => Get.back(),
               )),
-              const SizedBox(width: Dimensions.paddingSizeLarge),
+              const SizedBox(width: 12),
 
-              Expanded(child: CustomButtonWidget(
-                buttonText: 'yes'.tr,
-                onPressed: () => onYesPressed(),
-                height: 40,
+              Expanded(child: AppDialogButton(
+                label: 'yes'.tr,
+                onTap: () => onYesPressed(),
               )),
 
             ]);
           }),
 
         ]),
-      )),
+      ),
     );
   }
 }

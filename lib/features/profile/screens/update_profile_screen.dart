@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:sixam_mart_store/common/widgets/confirmation_dialog_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_popup_menu_button.dart';
-import 'package:sixam_mart_store/common/widgets/stroke_icon_widget.dart';
+import 'package:sixam_mart_store/common/widgets/form_design_widgets.dart';
 import 'package:sixam_mart_store/features/menu/widgets/profile_icons.dart';
 import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/profile/widgets/setting_widgets.dart';
@@ -13,7 +13,6 @@ import 'package:sixam_mart_store/features/profile/domain/models/profile_model.da
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/helper/custom_validator_helper.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
@@ -157,26 +156,13 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                 children: [
 
                   /// the details
-                  Container(
-                    decoration: BoxDecoration(
-                      color: t.card, borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow,
-                    ),
-                    padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+                  FormSectionCard(
+                    icon: Icons.person_rounded,
+                    title: 'basic_information'.tr,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                      Row(children: [
-                        Container(
-                          height: 36, width: 36,
-                          decoration: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(11), border: Border.all(color: t.tileBorder)),
-                          child: Center(child: StrokeIconWidget(ProfileIcons.user, size: 19, color: t.brandDark, strokeWidth: 2.1)),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text('basic_information'.tr, style: robotoBold.copyWith(fontSize: 16.5, color: t.text))),
-                      ]),
-                      const SizedBox(height: 24),
-
                       TextFieldWidget(
+                        softStyle: true,
                         hintText: 'first_name'.tr,
                         labelText: 'first_name'.tr,
                         controller: _firstNameController,
@@ -185,12 +171,12 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                         inputType: TextInputType.name,
                         capitalization: TextCapitalization.words,
                         required: true,
-                        showLabelText: true,
                         showTitle: false,
                       ),
-                      const SizedBox(height: Dimensions.paddingSizeLarge),
+                      const SizedBox(height: 18),
 
                       TextFieldWidget(
+                        softStyle: true,
                         hintText: 'last_name'.tr,
                         labelText: 'last_name'.tr,
                         controller: _lastNameController,
@@ -199,12 +185,12 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                         inputType: TextInputType.name,
                         capitalization: TextCapitalization.words,
                         required: true,
-                        showLabelText: true,
                         showTitle: false,
                       ),
-                      const SizedBox(height: Dimensions.paddingSizeLarge),
+                      const SizedBox(height: 18),
 
                       TextFieldWidget(
+                        softStyle: true,
                         hintText: 'phone'.tr,
                         labelText: 'phone'.tr,
                         controller: _phoneController,
@@ -212,44 +198,40 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                         inputType: TextInputType.phone,
                         inputAction: TextInputAction.done,
                         required: true,
-                        showLabelText: true,
                         showTitle: false,
                         isPhone: true,
                         onCountryChanged: (CountryCode countryCode) => _countryDialCode = countryCode.dialCode,
                         countryDialCode: _countryDialCode ?? Get.find<LocalizationController>().locale.countryCode,
                       ),
-                      const SizedBox(height: Dimensions.paddingSizeLarge),
+                      const SizedBox(height: 18),
 
-                      /// the e-mail is shown but cannot be changed: a quiet, locked box with a short explanation
-                      Stack(clipBehavior: Clip.none, children: [
-                        Container(
-                          height: 50, width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: t.neutralTileBg,
-                            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                            border: Border.all(color: t.neutralTileBorder, width: 1),
-                          ),
-                          padding: const EdgeInsets.only(left: 18, right: 14),
-                          child: Row(children: [
-                            Expanded(child: Text(
-                              _emailController.text, maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: robotoRegular.copyWith(color: t.textMuted, fontSize: Dimensions.fontSizeDefault),
-                            )),
-                            const SizedBox(width: 8),
-                            Icon(Icons.lock_outline_rounded, size: 18, color: t.textMuted),
-                          ]),
+                      /// the e-mail is shown but cannot be changed: a locked box with a short explanation
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8, left: 2),
+                        child: Text('email'.tr, style: robotoBold.copyWith(fontSize: 13.5, color: t.text.withValues(alpha: 0.85))),
+                      ),
+                      Container(
+                        height: 54, width: double.infinity,
+                        decoration: BoxDecoration(
+                          color: t.dark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEDF0EE),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: t.dark ? Colors.white.withValues(alpha: 0.10) : const Color(0xFFE3E9E5)),
                         ),
-
-                        Positioned(
-                          left: 10, top: -10,
-                          child: Container(
-                            decoration: BoxDecoration(color: t.card),
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            child: Text('email'.tr, style: robotoRegular.copyWith(color: t.textMuted, fontSize: Dimensions.fontSizeSmall)),
+                        padding: const EdgeInsets.only(left: 16, right: 14),
+                        child: Row(children: [
+                          Expanded(child: Text(
+                            _emailController.text, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: robotoRegular.copyWith(color: t.textMuted, fontSize: 15),
+                          )),
+                          const SizedBox(width: 8),
+                          Container(
+                            height: 30, width: 30,
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: t.neutralTileBg, border: Border.all(color: t.neutralTileBorder)),
+                            child: Icon(Icons.lock_outline_rounded, size: 16, color: t.textMuted),
                           ),
-                        ),
-                      ]),
-                      const SizedBox(height: 8),
+                        ]),
+                      ),
+                      const SizedBox(height: 10),
                       Padding(
                         padding: const EdgeInsets.only(left: 4),
                         child: Row(children: [
@@ -262,7 +244,7 @@ class _UpdateProfileScreenState extends State<UpdateProfileScreen> {
                   ),
 
                   if(_isOwner) ...[
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 6),
                     SettingSectionCard(t: t, title: 'account'.tr, rows: [
                       SettingRow(
                         t: t, icon: ProfileIcons.lock, title: 'change_password'.tr, trailing: SettingChevron(t: t),

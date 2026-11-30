@@ -6,6 +6,8 @@ import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
 import 'package:sixam_mart_store/features/bogo_offer/domain/models/bogo_offer_model.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/order/domain/models/order_details_model.dart';
 import 'package:sixam_mart_store/features/order_edit/widgets/quantity_button_widget.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
@@ -341,6 +343,7 @@ class _BogoItemDetailsBottomSheetState extends State<BogoItemDetailsBottomSheet>
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
     final double totalPrice = (_unitPrice + _variationPrice + _addOnPrice) * _quantity;
 
     return DraggableScrollableSheet(
@@ -351,8 +354,9 @@ class _BogoItemDetailsBottomSheetState extends State<BogoItemDetailsBottomSheet>
       builder: (context, scrollController) {
         return Container(
           decoration: BoxDecoration(
-            color: theme.cardColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusExtraLarge)),
+            color: t.card,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(top: BorderSide(color: t.cardBorder)),
           ),
           child: Column(children: [
 
@@ -374,30 +378,30 @@ class _BogoItemDetailsBottomSheetState extends State<BogoItemDetailsBottomSheet>
                 /// rises while the content sits at the top, and the content
                 /// scrolls once there is an overflow to scroll through.
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 child: Column(key: _contentKey, crossAxisAlignment: CrossAxisAlignment.start, children: [
 
                   _buildHeader(theme),
                   const SizedBox(height: Dimensions.paddingSizeDefault),
 
                   if(_item.description != null && _item.description!.isNotEmpty) ...[
-                    Text('description'.tr, style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                    Text('description'.tr, style: robotoBold.copyWith(fontSize: 16, color: t.text)),
                     const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                    Text(_item.description!, style: robotoRegular.copyWith(color: theme.hintColor)),
+                    Text(_item.description!, style: robotoRegular.copyWith(fontSize: 14, height: 1.45, color: t.textMuted)),
                     const SizedBox(height: Dimensions.paddingSizeDefault),
                   ],
 
                   if(_item.nutrition != null && _item.nutrition!.isNotEmpty) ...[
-                    Text('nutrition_details'.tr, style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                    Text('nutrition_details'.tr, style: robotoBold.copyWith(fontSize: 16, color: t.text)),
                     const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                    Text(_item.nutrition!.whereType<String>().join(', '), style: robotoRegular.copyWith(color: theme.hintColor)),
+                    Text(_item.nutrition!.whereType<String>().join(', '), style: robotoRegular.copyWith(fontSize: 14, height: 1.45, color: t.textMuted)),
                     const SizedBox(height: Dimensions.paddingSizeDefault),
                   ],
 
                   if(_item.allergies != null && _item.allergies!.isNotEmpty) ...[
-                    Text('allergic_ingredients'.tr, style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                    Text('allergic_ingredients'.tr, style: robotoBold.copyWith(fontSize: 16, color: t.text)),
                     const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                    Text(_item.allergies!.whereType<String>().join(', '), style: robotoRegular.copyWith(color: theme.hintColor)),
+                    Text(_item.allergies!.whereType<String>().join(', '), style: robotoRegular.copyWith(fontSize: 14, height: 1.45, color: t.textMuted)),
                     const SizedBox(height: Dimensions.paddingSizeDefault),
                   ],
 
@@ -423,22 +427,22 @@ class _BogoItemDetailsBottomSheetState extends State<BogoItemDetailsBottomSheet>
 
             Container(
               key: _footerKey,
-              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
               decoration: BoxDecoration(
-                color: theme.cardColor,
-                boxShadow: [BoxShadow(color: theme.shadowColor, spreadRadius: 0, blurRadius: 5)],
+                color: t.card,
+                border: Border(top: BorderSide(color: t.divider)),
               ),
               child: SafeArea(
                 top: false,
                 child: Column(children: [
                   Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Text('total'.tr, style: robotoMedium),
+                    Text('total'.tr, style: robotoMedium.copyWith(fontSize: 15, color: t.textMuted)),
                     Text(
                       PriceConverterHelper.convertPrice(totalPrice), textDirection: TextDirection.ltr,
-                      style: robotoMedium,
+                      style: robotoBold.copyWith(fontSize: 18, color: t.text),
                     ),
                   ]),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
+                  const SizedBox(height: 12),
                   CustomButtonWidget(buttonText: 'add_this_item'.tr, onPressed: _onAddPressed),
                 ]),
               ),
@@ -459,15 +463,15 @@ class _BogoItemDetailsBottomSheetState extends State<BogoItemDetailsBottomSheet>
 
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       ClipRRect(
-        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-        child: CustomImageWidget(image: _item.imageFullUrl ?? '', height: 80, width: 80, fit: BoxFit.cover),
+        borderRadius: BorderRadius.circular(16),
+        child: CustomImageWidget(image: _item.imageFullUrl ?? '', height: 84, width: 84, fit: BoxFit.cover),
       ),
-      const SizedBox(width: Dimensions.paddingSizeSmall),
+      const SizedBox(width: 14),
 
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(
           _item.name ?? '', maxLines: 2, overflow: TextOverflow.ellipsis,
-          style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge),
+          style: robotoBold.copyWith(fontSize: 17, height: 1.25, color: ProfileTokens.of(context).text),
         ),
         _RatingWidget(rating: _item.avgRating ?? 0, ratingCount: _item.ratingCount ?? 0),
         const SizedBox(height: Dimensions.paddingSizeExtraSmall),
@@ -483,7 +487,7 @@ class _BogoItemDetailsBottomSheetState extends State<BogoItemDetailsBottomSheet>
 
               Text(
                 PriceConverterHelper.convertPrice(priceWithDiscount), textDirection: TextDirection.ltr,
-                style: robotoSemiBold.copyWith(color: theme.primaryColor),
+                style: robotoBold.copyWith(fontSize: 16, color: theme.primaryColor),
               ),
             ]),
           ),
@@ -492,8 +496,9 @@ class _BogoItemDetailsBottomSheetState extends State<BogoItemDetailsBottomSheet>
           showVegBadge ? Container(
             padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeExtraSmall),
             decoration: BoxDecoration(
-              border: Border.all(color: theme.disabledColor.withAlpha(80), width: 1.5),
-              borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge),
+              color: ProfileTokens.of(context).neutralTileBg,
+              border: Border.all(color: ProfileTokens.of(context).neutralTileBorder),
+              borderRadius: BorderRadius.circular(20),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.end, children: [
               Image.asset(_item.veg == 1 ? Images.vegIcon : Images.nonVegIcon, height: 18, width: 18),
@@ -545,7 +550,7 @@ class _BogoItemDetailsBottomSheetState extends State<BogoItemDetailsBottomSheet>
   Widget _legacyHeader(ThemeData theme, String title) {
     return Padding(
       padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault, bottom: Dimensions.paddingSizeExtraSmall),
-      child: Text(title, style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge), maxLines: 1, overflow: TextOverflow.ellipsis),
+      child: Text(title, style: robotoBold.copyWith(fontSize: 16, color: ProfileTokens.of(context).text), maxLines: 1, overflow: TextOverflow.ellipsis),
     );
   }
 
@@ -553,24 +558,24 @@ class _BogoItemDetailsBottomSheetState extends State<BogoItemDetailsBottomSheet>
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
+        padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(children: [
           Icon(
             selected ? Icons.radio_button_checked : Icons.radio_button_off,
-            size: 18, color: selected ? theme.primaryColor : theme.hintColor,
+            size: 21, color: selected ? theme.primaryColor : ProfileTokens.of(context).chevron,
           ),
-          const SizedBox(width: Dimensions.paddingSizeSmall),
+          const SizedBox(width: 10),
 
           Expanded(
             child: Text(
               title, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
+              style: (selected ? robotoBold : robotoMedium).copyWith(fontSize: 14, color: selected ? ProfileTokens.of(context).text : ProfileTokens.of(context).textSecondary),
             ),
           ),
 
           price != null ? Text(
             PriceConverterHelper.convertPrice(price), textDirection: TextDirection.ltr,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
+            style: robotoMedium.copyWith(fontSize: 13.5, color: ProfileTokens.of(context).textMuted),
           ) : const SizedBox(),
         ]),
       ),
@@ -612,10 +617,10 @@ class _StickyHeaderState extends State<_StickyHeader> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = widget.theme;
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return Padding(
-      padding: const EdgeInsets.only(left: Dimensions.paddingSizeDefault, right: Dimensions.paddingSizeSmall),
+      padding: const EdgeInsets.only(left: 20, right: 12, top: 4),
       child: Row(children: [
         Expanded(
           child: AnimatedSwitcher(
@@ -624,28 +629,36 @@ class _StickyHeaderState extends State<_StickyHeader> {
               key: const ValueKey('title'),
               alignment: Alignment.centerLeft,
               child: Padding(
-                padding: const EdgeInsets.only(top: Dimensions.paddingSizeLarge),
+                padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   widget.itemName, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge),
+                  style: robotoBold.copyWith(fontSize: 17, color: t.text),
                 ),
               ),
             ) : Align(
               key: const ValueKey('handle'),
               alignment: Alignment.center,
-              child: Container(
-                height: 4, width: 40,
-                decoration: BoxDecoration(color: theme.disabledColor.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2)),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Container(
+                  height: 4, width: 40,
+                  decoration: BoxDecoration(color: t.dark ? Colors.white.withValues(alpha: 0.25) : const Color(0xFFCBD3CE), borderRadius: BorderRadius.circular(2)),
+                ),
               ),
             ),
           ),
         ),
 
         InkWell(
+          borderRadius: BorderRadius.circular(20),
           onTap: () => Navigator.pop(context),
           child: Padding(
-            padding: _showTitle ? const EdgeInsets.only(top: Dimensions.paddingSizeLarge) : EdgeInsets.zero,
-            child: Icon(Icons.close, size: 22, color: theme.hintColor),
+            padding: const EdgeInsets.all(8),
+            child: Container(
+              height: 28, width: 28, alignment: Alignment.center,
+              decoration: BoxDecoration(color: t.neutralTileBg, shape: BoxShape.circle, border: Border.all(color: t.neutralTileBorder)),
+              child: Icon(Icons.close_rounded, size: 17, color: t.neutralIcon),
+            ),
           ),
         ),
       ]),
@@ -672,30 +685,29 @@ class _FoodVariationGroupWidget extends StatelessWidget {
     final List<VariationValue> options = variation.variationValues ?? [];
     final int min = int.tryParse(variation.min ?? '') ?? 0;
     final int max = int.tryParse(variation.max ?? '') ?? 0;
+    final ProfileTokens t = ProfileTokens.of(context);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(18), border: Border.all(color: t.neutralTileBorder)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(variation.name ?? '', style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+          Expanded(child: Text(variation.name ?? '', style: robotoBold.copyWith(fontSize: 16, color: t.text))),
 
-          if(isRequired)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: 2),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.error.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              ),
-              child: Text('required'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.colorScheme.error)),
-            ),
+          if(isRequired) ...[
+            const SizedBox(width: 8),
+            OfferPill(text: 'required'.tr, kind: OfferPillKind.danger, fontSize: 11.5),
+          ],
         ]),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+        const SizedBox(height: 3),
 
         Text(
           isMultiSelect ? '${'select_minimum'.tr} $min ${'and_up_to'.tr} $max ${'options'.tr}' : 'select_one'.tr,
-          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
+          style: robotoRegular.copyWith(fontSize: 13, color: t.textMuted),
         ),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+        const SizedBox(height: 6),
 
         ...List.generate(options.length, (optionIndex) {
           final VariationValue option = options[optionIndex];
@@ -705,26 +717,26 @@ class _FoodVariationGroupWidget extends StatelessWidget {
           return InkWell(
             onTap: () => onToggleOption(groupIndex, optionIndex, isMultiSelect),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeExtraSmall),
+              padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(children: [
                 Icon(
                   isMultiSelect
                       ? (isSelected ? Icons.check_box : Icons.check_box_outline_blank)
                       : (isSelected ? Icons.radio_button_checked : Icons.radio_button_off),
-                  size: 18, color: isSelected ? theme.primaryColor : theme.hintColor,
+                  size: 21, color: isSelected ? theme.primaryColor : t.chevron,
                 ),
-                const SizedBox(width: Dimensions.paddingSizeSmall),
+                const SizedBox(width: 10),
 
                 Expanded(
                   child: Text(
                     option.level?.trim() ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
+                    style: (isSelected ? robotoBold : robotoMedium).copyWith(fontSize: 14, color: isSelected ? t.text : t.textSecondary),
                   ),
                 ),
 
                 Text(
                   PriceConverterHelper.convertPrice(optionPrice), textDirection: TextDirection.ltr,
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
+                  style: robotoMedium.copyWith(fontSize: 13.5, color: t.textMuted),
                 ),
               ]),
             ),
@@ -750,11 +762,16 @@ class _AddOnListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
+    final ProfileTokens t = ProfileTokens.of(context);
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(18), border: Border.all(color: t.neutralTileBorder)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('addons'.tr, style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
-        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+        Text('addons'.tr, style: robotoBold.copyWith(fontSize: 16, color: t.text)),
+        const SizedBox(height: 6),
 
         ...List.generate(addOns.length, (index) {
           final AddOns addOn = addOns[index];
@@ -770,27 +787,27 @@ class _AddOnListWidget extends StatelessWidget {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusSmall)),
                 onChanged: (_) => onToggle(index),
                 visualDensity: const VisualDensity(horizontal: -3, vertical: -3),
-                side: BorderSide(width: 2, color: theme.hintColor),
+                side: BorderSide(width: 1.5, color: t.chevron),
               ),
-              const SizedBox(width: Dimensions.paddingSizeSmall),
+              const SizedBox(width: 8),
 
               Expanded(
                 child: Text(
                   addOn.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: isActive ? robotoMedium : robotoRegular.copyWith(color: theme.hintColor),
+                  style: (isActive ? robotoBold : robotoMedium).copyWith(fontSize: 14, color: isActive ? t.text : t.textSecondary),
                 ),
               ),
 
               Text(
                 (addOn.price ?? 0) > 0 ? PriceConverterHelper.convertPrice(addOn.price) : 'free'.tr,
                 textDirection: TextDirection.ltr,
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor),
+                style: robotoMedium.copyWith(fontSize: 13.5, color: t.textMuted),
               ),
 
               if(isActive) ...[
                 const SizedBox(width: Dimensions.paddingSizeSmall),
                 QuantityButton(isIncrement: false, onTap: () => onSetQuantity(index, false)),
-                Text('$qty', style: robotoMedium),
+                Text('$qty', style: robotoBold.copyWith(color: t.text)),
                 QuantityButton(isIncrement: true, onTap: () => onSetQuantity(index, true)),
               ],
             ]),
@@ -817,7 +834,7 @@ class _RatingWidget extends StatelessWidget {
       Text(rating.toStringAsFixed(1), style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
       const SizedBox(width: 2),
 
-      Text('($ratingCount+)', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: theme.hintColor)),
+      Text('($ratingCount+)', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: ProfileTokens.of(context).textMuted)),
     ]);
   }
 }

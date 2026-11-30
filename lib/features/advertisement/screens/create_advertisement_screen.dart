@@ -15,6 +15,8 @@ import 'package:sixam_mart_store/features/advertisement/widgets/custom_check_box
 import 'package:sixam_mart_store/features/advertisement/widgets/dotted_video_border.dart';
 import 'package:sixam_mart_store/features/advertisement/widgets/preview_profile_promotion_widget.dart';
 import 'package:sixam_mart_store/features/advertisement/widgets/preview_video_dialog_widget.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
@@ -159,41 +161,36 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
   Widget build(BuildContext context) {
     return GetBuilder<AdvertisementController>(
       builder: (adsController) {
+        final ProfileTokens t = ProfileTokens.of(context);
+
         return Scaffold(
+          backgroundColor: t.page,
           appBar: CustomAppBarWidget(title: widget.adsDetailsModel != null ? widget.fromCopy! ? 'new_advertisement'.tr
               : 'update_advertisement'.tr : 'new_advertisement'.tr),
           body: Column(children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('category_info'.tr, style: robotoMedium),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
 
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 5)],
-                    ),
-                    padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+                  OfferSectionCard(
+                    title: 'category_info'.tr,
                     child: Form(
                       key: formKey,
                       child: Column(children: [
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
 
                         Container(
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                            color: Theme.of(context).cardColor,
-                            border: Border.all(color: Theme.of(context).disabledColor, width: 0.5),
+                            borderRadius: BorderRadius.circular(14),
+                            color: t.card,
+                            border: Border.all(color: t.neutralTileBorder),
                           ),
                           child: CustomDropdown<int>(
                             onChange: (int? value, int index) {
                               adsController.setAdsType(type: adsController.adsTypes[index]);
                             },
                             dropdownButtonStyle: DropdownButtonStyle(
-                              height: 45,
+                              height: 52,
                               padding: const EdgeInsets.symmetric(
                                 vertical: Dimensions.paddingSizeExtraSmall,
                                 horizontal: Dimensions.paddingSizeExtraSmall,
@@ -213,9 +210,10 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                           ),
                         ),
 
-                        const SizedBox(height: Dimensions.paddingSizeExtremeLarge),
+                        const SizedBox(height: 16),
 
                         InkWell(
+                          borderRadius: BorderRadius.circular(14),
                           onTap:()async{
 
                             DateTimeRange? dateTimeRange = await showDateRangePicker(
@@ -261,33 +259,21 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                             },
                           ),
                         ),
-                        const SizedBox(height: Dimensions.paddingSizeExtremeLarge),
+                        const SizedBox(height: 16),
 
                         Column(children: [
-                          SizedBox(
-                            height: 40,
-                            child: TabBar(
-                              tabAlignment: TabAlignment.start,
-                              controller: multiLanguageTabController,
-                              unselectedLabelColor:Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.5),
-                              indicatorColor: Theme.of(context).primaryColor,
-                              labelColor: Theme.of(context).textTheme.bodyMedium!.color,
-                              labelStyle: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge),
-                              labelPadding: EdgeInsets.zero,
-                              unselectedLabelStyle: robotoRegular,
-                              isScrollable : true,
-                              dividerHeight: 0.2,
-                              dividerColor: Theme.of(context).disabledColor.withValues(alpha: 0.5),
-                              tabs: tabList,
-                              onTap: (int ? value) {
-                                setState(() {});
-                              },
-                            ),
+                          OfferSlidingTabs(
+                            labels: _languageList!.map((language) => '${language.value}').toList(),
+                            selectedIndex: multiLanguageTabController!.index,
+                            onChanged: (int value) {
+                              multiLanguageTabController!.index = value;
+                              setState(() {});
+                            },
                           ),
-                          const SizedBox(height: Dimensions.paddingSizeDefault),
+                          const SizedBox(height: 16),
 
                           CustomTextFieldWidget(
-                            hintText: "${'title'.tr} (${_languageList![multiLanguageTabController!.index].value})".tr,
+                            hintText: "${'title'.tr} (${_languageList[multiLanguageTabController!.index].value})".tr,
                             labelText: "${'title'.tr} (${_languageList[multiLanguageTabController!.index].value})".tr,
                             inputType: TextInputType.text,
                             controller: titleController[multiLanguageTabController!.index],
@@ -297,7 +283,7 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                             validator: (value) => (value == null || value.isEmpty) ? "enter_title".tr : null,
                             required: true,
                           ),
-                          const SizedBox(height: Dimensions.paddingSizeLarge),
+                          const SizedBox(height: 14),
 
                           CustomTextFieldWidget(
                             hintText: "${'description'.tr} ${_languageList[multiLanguageTabController!.index].value}".tr,
@@ -314,33 +300,22 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                           ),
                         ]),
 
-                        const SizedBox(height: Dimensions.paddingSizeLarge),
+                        const SizedBox(height: 2),
                       ]),
                     ),
                   ),
 
-                  adsController.selectedAdsType == AdsType.store_promotion.name ? const SizedBox(height: Dimensions.paddingSizeLarge): const SizedBox(),
+                  adsController.selectedAdsType == AdsType.store_promotion.name ? const SizedBox(height: 14): const SizedBox(),
 
-                  adsController.selectedAdsType == AdsType.store_promotion.name
-                      ? Text('show_review_ratings'.tr, style: robotoMedium)
-                      : const SizedBox(),
-                  adsController.selectedAdsType == AdsType.store_promotion.name ? const SizedBox(height: Dimensions.paddingSizeSmall): const SizedBox(),
-
-                  adsController.selectedAdsType == AdsType.store_promotion.name ? Container(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeExtraSmall),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 5)],
-                    ),
-                    child: Row(mainAxisAlignment: MainAxisAlignment.start, children: [
+                  adsController.selectedAdsType == AdsType.store_promotion.name ? OfferSectionCard(
+                    title: 'show_review_ratings'.tr,
+                    child: Wrap(spacing: 16, runSpacing: 4, children: [
 
                       CustomCheckBox(
                         value: adsController.isReviewChecked,
                         title: 'review'.tr,
                         onTap: ()=> adsController.toggleReviewChecked(),
                       ),
-                      SizedBox(width: Get.size.width * 0.08),
 
 
                       CustomCheckBox(
@@ -352,23 +327,10 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                     ]),
                   ): const SizedBox(),
 
-                  const SizedBox(height: Dimensions.paddingSizeLarge),
+                  const SizedBox(height: 14),
 
-                  RichText(text: TextSpan(
-                    children: [
-                      TextSpan(text: 'upload_files'.tr, style: robotoMedium.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                      TextSpan(text: ' *'.tr, style: robotoMedium.copyWith(color: Colors.red)),
-                    ],
-                  )),
-                  const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                      boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 5)],
-                    ),
-                    padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault, horizontal: Dimensions.paddingSizeLarge),
+                  OfferSectionCard(
+                    title: 'upload_files'.tr, required: true,
                     child: Column(children: [
 
                       adsController.selectedAdsType == AdsType.video_promotion.name ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -393,17 +355,14 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
 
                             Positioned(
                               top: 10, right: 10,
-                              child: Container(
-                                padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall - 5),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context).cardColor,
-                                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                ),
-                                child: InkWell(
-                                  onTap: (){
-                                    adsController.pickVideoFile(true);
-                                  },
-                                  child: Icon(Icons.close, color: Theme.of(context).colorScheme.error),
+                              child: InkWell(
+                                onTap: (){
+                                  adsController.pickVideoFile(true);
+                                },
+                                child: Container(
+                                  height: 34, width: 34, alignment: Alignment.center,
+                                  decoration: BoxDecoration(color: t.card, shape: BoxShape.circle, border: Border.all(color: t.dangerBorder)),
+                                  child: Icon(Icons.close_rounded, size: 20, color: t.danger),
                                 ),
                               ),
                             ),
@@ -439,7 +398,7 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                             child: Text(
                               'video_ratio_text'.tr,
                               textAlign: TextAlign.center,
-                              style: robotoRegular.copyWith(color: Theme.of(context).disabledColor),
+                              style: robotoRegular.copyWith(fontSize: 12.5, color: t.textMuted),
                             ),
                           ),
                         ),
@@ -468,10 +427,14 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                             ),
 
                             adsController.pickedProfileImage != null || adsController.networkProfileImage != null ? Positioned(
-                              top: -10, right: -10,
-                              child: IconButton(
-                                onPressed: () => adsController.pickProfileImage(true),
-                                icon: const Icon(Icons.highlight_remove_rounded, color: Colors.red, size: 25),
+                              top: 6, right: 6,
+                              child: InkWell(
+                                onTap: () => adsController.pickProfileImage(true),
+                                child: Container(
+                                  height: 30, width: 30, alignment: Alignment.center,
+                                  decoration: BoxDecoration(color: t.card, shape: BoxShape.circle, border: Border.all(color: t.dangerBorder)),
+                                  child: Icon(Icons.close_rounded, color: t.danger, size: 18),
+                                ),
                               ),
                             ) : const SizedBox(),
                           ]),
@@ -493,7 +456,7 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                             child: Text(
                               'profile_ratio_text'.tr,
                               textAlign: TextAlign.center,
-                              style: robotoRegular.copyWith(color: Theme.of(context).disabledColor),
+                              style: robotoRegular.copyWith(fontSize: 12.5, color: t.textMuted),
                             ),
                           ),
                         ),
@@ -520,10 +483,14 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                             ),
 
                             adsController.pickedCoverImage != null || adsController.networkCoverImage != null ? Positioned(
-                              top: -10, right: -10,
-                              child: IconButton(
-                                onPressed: () => adsController.pickCoverImage(true),
-                                icon: const Icon(Icons.highlight_remove_rounded, color: Colors.red, size: 25),
+                              top: 6, right: 6,
+                              child: InkWell(
+                                onTap: () => adsController.pickCoverImage(true),
+                                child: Container(
+                                  height: 30, width: 30, alignment: Alignment.center,
+                                  decoration: BoxDecoration(color: t.card, shape: BoxShape.circle, border: Border.all(color: t.dangerBorder)),
+                                  child: Icon(Icons.close_rounded, color: t.danger, size: 18),
+                                ),
                               ),
                             ) : const SizedBox(),
                           ]),
@@ -543,7 +510,7 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                             child: Text(
                               'cover_ratio_text'.tr,
                               textAlign: TextAlign.center,
-                              style: robotoRegular.copyWith(color: Theme.of(context).disabledColor),
+                              style: robotoRegular.copyWith(fontSize: 12.5, color: t.textMuted),
                             ),
                           ),
                         ),
@@ -554,19 +521,21 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
               ),
             ),
 
-            SafeArea(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 5)],
-                ),
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+            Container(
+              decoration: BoxDecoration(color: t.card, border: Border(top: BorderSide(color: t.cardBorder))),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                padding: const EdgeInsets.all(16),
                 child: Row(children: [
 
                   Expanded(
                     child: CustomButtonWidget(
                       buttonText: 'reset'.tr,
-                      color: Theme.of(context).disabledColor,
+                      color: t.neutralTileBg,
+                      textColor: t.text,
+                      isBorder: true,
+                      borderColor: t.neutralTileBorder,
                       onPressed: () async {
                         await clearTitleDescription();
                         adsController.resetAllValues(shouldUpdate: true);
@@ -577,7 +546,7 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                       },
                     ),
                   ),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
+                  const SizedBox(width: 12),
 
                   Expanded(
                     child: CustomButtonWidget(
@@ -630,6 +599,7 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                     ),
                   ),
                 ]),
+                ),
               ),
             ),
 
@@ -653,11 +623,11 @@ class _CreateAdvertisementScreenState extends State<CreateAdvertisementScreen> w
                         color: Theme.of(context).primaryColor,
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                      child: Row(children: [
+                      child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.remove_red_eye_outlined, size: 14, color: Theme.of(context).cardColor),
                         const SizedBox(width: 2),
-                        Text('preview'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall)),
-                      ]),
+                        Text('preview'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Colors.white)),
+                      ])),
                     ),
                   )
                 ],

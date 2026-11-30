@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
 import 'package:sixam_mart_store/util/app_constants.dart';
@@ -73,6 +74,8 @@ class PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -80,7 +83,7 @@ class PaymentScreenState extends State<PaymentScreen> {
         Get.find<ProfileController>().trialWidgetShow(route: RouteHelper.payment);
       },
       child: Scaffold(
-        backgroundColor: Theme.of(context).primaryColor,
+        backgroundColor: t.page,
         appBar: CustomAppBarWidget(title: 'payment'.tr, onTap: () {
           _exitApp();
           Get.find<ProfileController>().trialWidgetShow(route: '');
@@ -91,7 +94,7 @@ class PaymentScreenState extends State<PaymentScreen> {
             child: Stack(
               children: [
                 _isLoading ? Center(
-                  child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor)),
+                  child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(t.brand)),
                 ) : const SizedBox.shrink(),
               ],
             ),

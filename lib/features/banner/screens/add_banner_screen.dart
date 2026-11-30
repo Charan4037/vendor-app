@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/models/config_model.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/features/store/controllers/store_controller.dart';
 import 'package:sixam_mart_store/features/banner/controllers/banner_controller.dart';
 import 'package:sixam_mart_store/features/banner/domain/models/store_banner_list_model.dart';
 import 'package:sixam_mart_store/helper/url_validator.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
@@ -78,63 +79,35 @@ class _AddBannerScreenState extends State<AddBannerScreen> with TickerProviderSt
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(title: _update ? 'update_banner'.tr : 'add_banner'.tr),
 
       body: GetBuilder<BannerController>(builder: (bannerController) {
         return GetBuilder<StoreController>(builder: (storeController) {
           return Column(children: [
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                child: Form(
-                  key: _formKey,
-                  child: SingleChildScrollView(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      RichText(text: TextSpan(
-                        children: [
-                          TextSpan(text: 'title'.tr, style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                          TextSpan(text: ' *'.tr, style: robotoMedium.copyWith(color: Colors.red)),
-                        ],
-                      )),
-                      const SizedBox(height: Dimensions.paddingSizeSmall),
+              child: Form(
+                key: _formKey,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                    Container(
-                      padding: const EdgeInsets.only(
-                        left: Dimensions.paddingSizeDefault, right: Dimensions.paddingSizeDefault,
-                        top: Dimensions.paddingSizeSmall, bottom: Dimensions.paddingSizeDefault,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.2)),
-                      ),
+                    OfferSectionCard(
+                      title: 'title'.tr, required: true,
                       child: Column(children: [
 
-                        SizedBox(
-                          height: 40,
-                          child: TabBar(
-                            tabAlignment: TabAlignment.start,
-                            controller: _tabController,
-                            indicatorColor: Theme.of(context).textTheme.bodyLarge?.color,
-                            indicatorWeight: 3,
-                            labelColor: Theme.of(context).textTheme.bodyLarge?.color,
-                            unselectedLabelColor: Theme.of(context).disabledColor,
-                            unselectedLabelStyle: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall),
-                            labelStyle: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault),
-                            labelPadding: const EdgeInsets.only(right: Dimensions.radiusDefault),
-                            isScrollable: true,
-                            indicatorSize: TabBarIndicatorSize.tab,
-                            dividerColor: Colors.transparent,
-                            tabs: _tabs,
-                            onTap: (int ? value) {
-                              setState(() {});
-                            },
-                          ),
+                        OfferSlidingTabs(
+                          labels: _languageList!.map((language) => '${language.value}').toList(),
+                          selectedIndex: _tabController!.index,
+                          onChanged: (int value) {
+                            _tabController!.index = value;
+                            setState(() {});
+                          },
                         ),
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: Dimensions.paddingSizeLarge),
-                          child: Divider(height: 0),
-                        ),
+                        const SizedBox(height: 16),
 
                         CustomTextFieldWidget(
                           hintText: 'enter_title'.tr,
@@ -142,7 +115,7 @@ class _AddBannerScreenState extends State<AddBannerScreen> with TickerProviderSt
                           controller: _titleController[_tabController!.index],
                           capitalization: TextCapitalization.words,
                           focusNode: _titleFocusNode[_tabController!.index],
-                          nextFocus: _tabController!.index == _languageList!.length-1 ? _urlFocusNode : _titleFocusNode[_tabController!.index+1],
+                          nextFocus: _tabController!.index == _languageList.length-1 ? _urlFocusNode : _titleFocusNode[_tabController!.index+1],
                           showTitle: false,
                           required: true,
                           validator: (value) {
@@ -155,22 +128,10 @@ class _AddBannerScreenState extends State<AddBannerScreen> with TickerProviderSt
 
                       ]),
                     ),
-                    const SizedBox(height: Dimensions.paddingSizeLarge),
+                    const SizedBox(height: 14),
 
-                    RichText(text: TextSpan(
-                      children: [
-                        TextSpan(text: 'redirection_url_link'.tr, style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                        TextSpan(text: ' *', style: robotoBold.copyWith(color: Colors.red)),
-                      ],
-                    )),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    Container(
-                      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.2)),
-                      ),
+                    OfferSectionCard(
+                      title: 'redirection_url_link'.tr, required: true,
                       child: CustomTextFieldWidget(
                         hintText: 'enter_url'.tr,
                         showLabelText: false,
@@ -179,6 +140,7 @@ class _AddBannerScreenState extends State<AddBannerScreen> with TickerProviderSt
                         inputType: TextInputType.url,
                         inputAction: TextInputAction.done,
                         required: true,
+                        prefixIcon: Icons.link_rounded,
                         validator: (value) {
                           if (value == null || value.trim().isEmpty) {
                             return 'enter_url'.tr;
@@ -189,84 +151,79 @@ class _AddBannerScreenState extends State<AddBannerScreen> with TickerProviderSt
                         },
                       ),
                     ),
-                    const SizedBox(height: Dimensions.paddingSizeLarge),
+                    const SizedBox(height: 14),
 
-                    RichText(text: TextSpan(
-                      children: [
-                        TextSpan(text: 'upload_banner'.tr, style: robotoBold.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
-                        TextSpan(text: ' *'.tr, style: robotoMedium.copyWith(color: Colors.red)),
-                      ],
-                    )),
-                    const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                    Container(
-                      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.5)),
-                      ),
+                    OfferSectionCard(
+                      title: 'upload_banner'.tr, required: true,
                       child: Column(children: [
 
                         DottedBorder(
                           options: RoundedRectDottedBorderOptions(
-                            color: Theme.of(context).disabledColor.withValues(alpha: 0.5),
-                            strokeWidth: 1,
-                            radius: const Radius.circular(Dimensions.radiusSmall),
+                            color: t.dark ? t.tileBorder : t.brand.withValues(alpha: 0.55),
+                            strokeWidth: 1.2,
+                            dashPattern: const [6, 4],
+                            radius: const Radius.circular(16),
                           ),
-                          child: SizedBox(
-                            height: 125, width: Get.width,
-                            child: Align(
-                              alignment: Alignment.center,
-                              child: Stack(children: [
+                          child: Container(
+                            height: 140, width: double.infinity,
+                            decoration: BoxDecoration(color: t.tileBg.withValues(alpha: t.dark ? 0.5 : 0.45), borderRadius: BorderRadius.circular(16)),
+                            child: Stack(children: [
 
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                                  child: storeController.rawLogo != null ? GetPlatform.isWeb ? Image.network(
-                                    storeController.rawLogo!.path, width: Get.width, height: 125, fit: BoxFit.cover,
-                                  ) : Image.file(
-                                    File(storeController.rawLogo?.path ?? ''), width: Get.width, height: 125, fit: BoxFit.cover,
-                                  ) : widget.storeBannerListModel == null ? SizedBox(width: context.width, height: 125) : CustomImageWidget(
-                                    image: widget.storeBannerListModel?.imageFullUrl ?? '',
-                                    height: 125, width: Get.width, fit: BoxFit.cover,
-                                  ),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: storeController.rawLogo != null ? GetPlatform.isWeb ? Image.network(
+                                  storeController.rawLogo!.path, width: double.infinity, height: 140, fit: BoxFit.cover,
+                                ) : Image.file(
+                                  File(storeController.rawLogo?.path ?? ''), width: double.infinity, height: 140, fit: BoxFit.cover,
+                                ) : widget.storeBannerListModel == null ? const SizedBox(width: double.infinity, height: 140) : CustomImageWidget(
+                                  image: widget.storeBannerListModel?.imageFullUrl ?? '',
+                                  height: 140, width: double.infinity, fit: BoxFit.cover,
                                 ),
+                              ),
 
-                                Positioned(
-                                  right: 0, left: 0, top: 0, bottom: 0,
-                                  child: InkWell(
-                                    onTap: () => storeController.pickImage(true, false),
-                                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                      if (storeController.rawLogo == null && (widget.storeBannerListModel?.imageFullUrl == null || widget.storeBannerListModel!.imageFullUrl!.isEmpty)) ...[
-                                        const Icon(Icons.cloud_upload, color: Colors.teal),
-                                        const SizedBox(height: Dimensions.paddingSizeSmall),
-                                        Text("drag_drop_file_or_browse_file".tr,
-                                          style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall),
+                              Positioned.fill(
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(16),
+                                  onTap: () => storeController.pickImage(true, false),
+                                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                    if (storeController.rawLogo == null && (widget.storeBannerListModel?.imageFullUrl == null || widget.storeBannerListModel!.imageFullUrl!.isEmpty)) ...[
+                                      Container(
+                                        height: 46, width: 46,
+                                        decoration: BoxDecoration(color: t.card, shape: BoxShape.circle, border: Border.all(color: t.tileBorder)),
+                                        child: Icon(Icons.cloud_upload_outlined, color: t.brandDark, size: 24),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                                        child: Text(
+                                          "drag_drop_file_or_browse_file".tr, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                                          style: robotoMedium.copyWith(color: t.textSecondary, fontSize: 13),
                                         ),
-                                      ],
-                                    ]),
-                                  ),
+                                      ),
+                                    ],
+                                  ]),
                                 ),
+                              ),
 
-                              ]),
-                            ),
+                            ]),
                           ),
                         ),
-                        const SizedBox(height: Dimensions.paddingSizeDefault),
+                        const SizedBox(height: 14),
 
                         Align(
                           alignment: Alignment.center,
                           child: Text(
-                            "banner_images_ration_3:1".tr,
-                            style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
+                            "banner_images_ration_3:1".tr, textAlign: TextAlign.center,
+                            style: robotoBold.copyWith(fontSize: 13, color: t.text),
                           ),
                         ),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                        const SizedBox(height: 4),
 
                         Align(
                           alignment: Alignment.center,
                           child: Text(
-                            "image_format_maximum_size_2mb".tr,
-                            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor.withValues(alpha: 0.5)),
+                            "image_format_maximum_size_2mb".tr, textAlign: TextAlign.center,
+                            style: robotoRegular.copyWith(fontSize: 12.5, color: t.textMuted),
                           ),
                         ),
 
@@ -277,38 +234,41 @@ class _AddBannerScreenState extends State<AddBannerScreen> with TickerProviderSt
                 ),
               ),
             ),
-          ),
 
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                child: CustomButtonWidget(
-                  isLoading: bannerController.isLoading,
-                  buttonText: _update ? 'update_banner'.tr : 'add_banner'.tr,
-                  onPressed: () {
-                    if (_formKey.currentState!.validate()) {
-                      if (!_update && storeController.rawLogo == null) {
-                        showCustomSnackBar('upload_a_banner'.tr);
-                      } else {
-                        List<Translation> translations = [];
-                        for(int index = 0; index < _languageList.length; index++) {
-                          translations.add(Translation(
-                            locale: _languageList[index].key, key: 'name',
-                            value: _titleController[index].text.trim().isNotEmpty ? _titleController[index].text.trim() : _titleController[0].text.trim(),
-                          ));
-                        }
-                        _storeBannerListModel?.id = _storeBannerListModel?.id;
-                        _storeBannerListModel?.translations = [];
-                        _storeBannerListModel?.translations!.addAll(translations);
-                        _storeBannerListModel?.defaultLink = _urlController.text.trim();
-                        if(_update){
-                          bannerController.updateBanner(banner: _storeBannerListModel, image: storeController.rawLogo);
-                        }else{
-                          bannerController.addBanner(banner: _storeBannerListModel, image: storeController.rawLogo!);
+            Container(
+              decoration: BoxDecoration(color: t.card, border: Border(top: BorderSide(color: t.cardBorder))),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: CustomButtonWidget(
+                    isLoading: bannerController.isLoading,
+                    buttonText: _update ? 'update_banner'.tr : 'add_banner'.tr,
+                    onPressed: () {
+                      if (_formKey.currentState!.validate()) {
+                        if (!_update && storeController.rawLogo == null) {
+                          showCustomSnackBar('upload_a_banner'.tr);
+                        } else {
+                          List<Translation> translations = [];
+                          for(int index = 0; index < _languageList.length; index++) {
+                            translations.add(Translation(
+                              locale: _languageList[index].key, key: 'name',
+                              value: _titleController[index].text.trim().isNotEmpty ? _titleController[index].text.trim() : _titleController[0].text.trim(),
+                            ));
+                          }
+                          _storeBannerListModel?.id = _storeBannerListModel?.id;
+                          _storeBannerListModel?.translations = [];
+                          _storeBannerListModel?.translations!.addAll(translations);
+                          _storeBannerListModel?.defaultLink = _urlController.text.trim();
+                          if(_update){
+                            bannerController.updateBanner(banner: _storeBannerListModel, image: storeController.rawLogo);
+                          }else{
+                            bannerController.addBanner(banner: _storeBannerListModel, image: storeController.rawLogo!);
+                          }
                         }
                       }
-                    }
-                  },
+                    },
+                  ),
                 ),
               ),
             ),

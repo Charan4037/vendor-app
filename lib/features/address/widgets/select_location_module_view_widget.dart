@@ -12,6 +12,7 @@ import 'package:sixam_mart_store/features/address/domain/models/zone_model.dart'
 import 'package:sixam_mart_store/features/address/widgets/permission_dialog_widget.dart';
 import 'package:sixam_mart_store/features/address/widgets/pickup_zone_widget.dart';
 import 'package:sixam_mart_store/features/address/widgets/zone_selection_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart_store/helper/validate_check.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
@@ -60,17 +61,20 @@ class _SelectLocationAndModuleViewWidgetState extends State<SelectLocationAndMod
         }
       }
 
+      final ProfileTokens t = ProfileTokens.of(context);
+
       bool isRentalModule = widget.fromView && addressController.moduleList != null && addressController.selectedModuleIndex != -1 &&
           addressController.moduleList![addressController.selectedModuleIndex!].moduleType == 'rental';
 
       return Container(
         decoration: widget.fromView ? BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-          boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 5, spreadRadius: 1)],
+          color: t.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: t.cardBorder),
+          boxShadow: t.cardShadow,
         ) : null,
         height: widget.fromView ? null : context.height,
-        padding: widget.fromView ? const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeDefault) : EdgeInsets.zero,
+        padding: widget.fromView ? const EdgeInsets.all(16) : EdgeInsets.zero,
         child: SizedBox(child: Padding(
           padding: EdgeInsets.all(widget.fromView ? 0 : Dimensions.paddingSizeSmall),
           child: SingleChildScrollView(
@@ -133,8 +137,8 @@ class _SelectLocationAndModuleViewWidgetState extends State<SelectLocationAndMod
         height: widget.fromView ? 150 : (context.height * 0.87),
         width: MediaQuery.of(context).size.width,
         decoration: widget.fromView ? BoxDecoration(
-          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-          border: Border.all(width: 1, color: Theme.of(context).primaryColor),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(width: 1.4, color: Theme.of(context).primaryColor),
         ) : null,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
@@ -196,15 +200,19 @@ class _SelectLocationAndModuleViewWidgetState extends State<SelectLocationAndMod
                   }
                 },
                 child: Container(
-                  height: widget.fromView ? 30 : 40, width: 200,
+                  height: widget.fromView ? 34 : 44, width: 200,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+                    borderRadius: BorderRadius.circular(12),
                     color: Theme.of(context).cardColor,
-                    boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 5, spreadRadius: 1)],
+                    boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2))],
                   ),
-                  padding: const EdgeInsets.only(left: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   alignment: Alignment.centerLeft,
-                  child: Text('search'.tr, style: robotoRegular.copyWith(color: Theme.of(context).hintColor)),
+                  child: Row(children: [
+                    Icon(Icons.search_rounded, size: 18, color: Theme.of(context).hintColor),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text('search'.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoRegular.copyWith(color: Theme.of(context).hintColor))),
+                  ]),
                 ),
               ),
             ),
@@ -221,7 +229,7 @@ class _SelectLocationAndModuleViewWidgetState extends State<SelectLocationAndMod
                 child: Container(
                   width: 30, height: 30,
                   margin: const EdgeInsets.only(right: Dimensions.paddingSizeDefault),
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 5, offset: Offset(0, 2))]),
                   child: Icon(Icons.fullscreen, color: Theme.of(context).primaryColor, size: 20),
                 ),
               ),
@@ -236,7 +244,7 @@ class _SelectLocationAndModuleViewWidgetState extends State<SelectLocationAndMod
                 child: Container(
                   padding: EdgeInsets.all(widget.fromView ? Dimensions.paddingSizeExtraSmall : Dimensions.paddingSizeSmall),
                   margin: const EdgeInsets.only(right: Dimensions.paddingSizeDefault),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(50), color: Colors.white),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(50), color: Colors.white, boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 5, offset: Offset(0, 2))]),
                   child: Icon(Icons.my_location_outlined, color: Theme.of(context).primaryColor, size: widget.fromView ? 20 : 25),
                 ),
               ),
@@ -247,8 +255,9 @@ class _SelectLocationAndModuleViewWidgetState extends State<SelectLocationAndMod
               child: Container(
                 margin: const EdgeInsets.only(right: Dimensions.paddingSizeDefault),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+                  borderRadius: BorderRadius.circular(14),
                   color: Theme.of(context).cardColor,
+                  boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2))],
                 ),
                 padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [

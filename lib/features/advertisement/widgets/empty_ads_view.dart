@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_asset_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
@@ -13,6 +14,7 @@ class EmptyAdsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
 
     bool isAdsEmpty = false;
 
@@ -25,53 +27,44 @@ class EmptyAdsView extends StatelessWidget {
       }
     }
 
-    return !isAdsEmpty ? SizedBox(
-      height: Get.height * 0.7, width: Get.width,
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+    final Widget icon = CustomAssetImageWidget(Images.adsListImage, height: 44, width: 44);
 
-        const CustomAssetImageWidget(Images.adsListImage, height: 70, width: 70),
-        const SizedBox(height: Dimensions.paddingSizeSmall),
+    return !isAdsEmpty ? SingleChildScrollView(
+      child: OfferEmptyState(image: icon, text: 'no_data_available'.tr),
+    ) : SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(0, 40, 0, 20),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
 
-        Text('no_data_available'.tr, style: robotoRegular.copyWith(color: Theme.of(context).disabledColor)),
-
-      ]),
-    ) : SizedBox(height: Get.height * 0.7,
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-
-        const CustomAssetImageWidget(Images.adsListImage, height: 70, width: 70,),
-        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-        Text('advertisement_list'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
-        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-        Text(
-          'uh_oh_You_didnt_created_any_advertisement_yet'.tr,
-          textAlign: TextAlign.center,
-          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).disabledColor),
-        ),
-        const SizedBox(height: Dimensions.paddingSizeExtremeLarge),
-
-        CustomButtonWidget(
-          margin: EdgeInsets.symmetric(horizontal: context.width*0.2),
-          buttonText: 'create_ads'.tr,
-          onPressed: (){
-            Get.toNamed(RouteHelper.getCreateAdvertisementRoute());
-          },
-        ),
-        const SizedBox(height: Dimensions.paddingSizeExtremeLarge),
-
-        const Divider(),
-        const SizedBox(height: Dimensions.paddingSizeExtremeLarge),
-
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-          child: Text(
-            'by_creating_advertisement'.tr,
-            textAlign: TextAlign.center,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor),
+          OfferEmptyState(
+            image: icon,
+            text: 'advertisement_list'.tr,
+            subText: 'uh_oh_You_didnt_created_any_advertisement_yet'.tr,
+            action: SizedBox(
+              width: 260,
+              child: CustomButtonWidget(
+                buttonText: 'create_ads'.tr,
+                onPressed: (){
+                  Get.toNamed(RouteHelper.getCreateAdvertisementRoute());
+                },
+              ),
+            ),
           ),
-        ),
-      ]),
+
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(18), border: Border.all(color: t.neutralTileBorder)),
+              child: Text(
+                'by_creating_advertisement'.tr,
+                textAlign: TextAlign.center,
+                style: robotoRegular.copyWith(fontSize: 13, height: 1.45, color: t.textMuted),
+              ),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 }

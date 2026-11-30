@@ -1,6 +1,7 @@
+import 'package:sixam_mart_store/features/auth/widgets/flow_widgets.dart';
 import 'package:sixam_mart_store/features/forgot_password/controllers/forgot_password_controller.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
@@ -22,26 +23,40 @@ class _ForgetPassScreenState extends State<ForgetPassScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(title: 'forgot_password'.tr),
       body: SafeArea(child: Center(child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-        child: Center(child: SizedBox(width: 1170, child: Column(children: [
+        padding: const EdgeInsets.all(16),
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: Column(children: [
 
-          Text('please_enter_email'.tr, style: robotoRegular, textAlign: TextAlign.center),
-          const SizedBox(height: 50),
+          FlowCard(
+            radius: 20,
+            padding: const EdgeInsets.fromLTRB(18, 24, 18, 22),
+            child: Column(children: [
 
-          CustomTextFieldWidget(
-            controller: _emailController,
-            inputType: TextInputType.emailAddress,
-            inputAction: TextInputAction.done,
-            hintText: 'enter_email'.tr,
-            labelText: 'email'.tr,
-            prefixImage: Images.mail,
-            onSubmit: (text) => GetPlatform.isWeb ? _forgetPass() : null,
+              const FlowIconTile(icon: Icons.lock_reset_rounded, size: 68, round: true),
+              const SizedBox(height: 16),
+
+              Text('please_enter_email'.tr, style: robotoMedium.copyWith(fontSize: 15, height: 1.45, color: t.textSecondary), textAlign: TextAlign.center),
+              const SizedBox(height: 24),
+
+              CustomTextFieldWidget(
+                controller: _emailController,
+                inputType: TextInputType.emailAddress,
+                inputAction: TextInputAction.done,
+                hintText: 'enter_email'.tr,
+                labelText: 'email'.tr,
+                prefixImage: Images.mail,
+                onSubmit: (text) => GetPlatform.isWeb ? _forgetPass() : null,
+              ),
+
+            ]),
           ),
-          const SizedBox(height: Dimensions.paddingSizeLarge),
+          const SizedBox(height: 20),
 
           GetBuilder<ForgotPasswordController>(builder: (forgotPasswordController) {
             return CustomButtonWidget(
@@ -51,7 +66,7 @@ class _ForgetPassScreenState extends State<ForgetPassScreen> {
             );
           }),
 
-        ]))),
+        ])),
       ))),
     );
   }

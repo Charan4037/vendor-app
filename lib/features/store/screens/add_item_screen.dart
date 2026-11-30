@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/models/config_model.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
-import 'package:sixam_mart_store/common/widgets/custom_asset_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_card.dart';
 import 'package:sixam_mart_store/common/widgets/custom_drop_down_button.dart.dart';
@@ -41,7 +41,6 @@ import 'package:sixam_mart_store/helper/data_parser_helper.dart';
 import 'package:sixam_mart_store/helper/validate_check.dart';
 import 'package:sixam_mart_store/util/debouncer.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
 class AddItemScreen extends StatefulWidget {
@@ -848,14 +847,19 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     return Scaffold(
+      backgroundColor: t.page,
       appBar: CustomAppBarWidget(title: _update ? 'update_item'.tr : 'add_item'.tr),
 
       floatingActionButton: Get.find<SplashController>().configModel!.openAiStatus! ? Padding(
         padding: const EdgeInsets.only(bottom: 70),
-        child: FloatingActionButton(
+        child: FloatingActionButton.extended(
           heroTag: 'add_item_fab',
-          child: CustomAssetImageWidget(Images.useAi),
+          backgroundColor: const Color(0xFF1D3F8F), foregroundColor: Colors.white, elevation: 4,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          icon: const Icon(Icons.auto_awesome, size: 20),
+          label: Text('Use AI', style: robotoBold.copyWith(fontSize: 14.5, color: Colors.white)),
           onPressed: () {
             Get.bottomSheet(
               isScrollControlled: true, useRootNavigator: true,
@@ -1006,7 +1010,7 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
               return (storeController.attributeList != null && categoryController.categoryList != null) || _update ? Column(children: [
 
                 Padding(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
                   child: ValueListenableBuilder<int>(
                     valueListenable: selectedSection,
                     builder: (context, value, _) {
@@ -1027,7 +1031,7 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
 
                 Expanded(child: SingleChildScrollView(
                   controller: _sectionScrollController,
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 96),
                   child: ValueListenableBuilder<int>(
                     valueListenable: selectedSection,
                     builder: (context, value, _) {
@@ -1120,10 +1124,11 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
 
                 // button
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeLarge),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 5)]
+                    color: t.card,
+                    border: Border(top: BorderSide(color: t.cardBorder)),
+                    boxShadow: t.dark ? null : const [BoxShadow(color: Color(0x1214201A), blurRadius: 12, offset: Offset(0, -3))],
                   ),
                   child: Row(
                     children: [
@@ -1134,10 +1139,10 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
                             storeController: storeController,
                             categoryController: categoryController
                           )),
-                          textColor: Theme.of(context).disabledColor,
-                          color: Theme.of(context).disabledColor.withAlpha(20),
-                          borderColor: Theme.of(context).disabledColor.withAlpha(100),
-                          isBorder: true
+                          textColor: t.textSecondary,
+                          color: t.neutralTileBg,
+                          borderColor: t.neutralTileBorder,
+                          isBorder: true, radius: 14, height: 52
                         )
                       ),
                       SizedBox(width: Dimensions.paddingSizeSmall),
@@ -1149,6 +1154,7 @@ class _AddItemScreenState extends State<AddItemScreen> with TickerProviderStateM
                             return CustomButtonWidget(
                               buttonText: value == 2 ? (_update ? 'update'.tr : 'submit'.tr) : 'next'.tr,
                               isLoading: value == 2 && storeController.isLoading,
+                              radius: 14, height: 52,
                               onPressed: () => _handlePrimaryAction(
                                 storeController: storeController,
                                 categoryController: categoryController
@@ -2255,40 +2261,42 @@ class _GeneralInfoWidget extends StatelessWidget {
               }
             }),
             child: Container(
-              padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                color:  Theme.of(context).disabledColor.withAlpha(20)
+                borderRadius: BorderRadius.circular(16),
+                color: ProfileTokens.of(context).page,
+                border: Border.all(color: ProfileTokens.of(context).cardBorder),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
+                /// one pill per language
                 SizedBox(
-                  height: 40,
+                  height: 42,
                   child: TabBar(
                     tabAlignment: TabAlignment.start,
                     controller: _tabController,
-                    indicatorColor: Theme.of(context).primaryColor,
-                    indicatorWeight: 3,
-                    labelColor: Theme.of(context).primaryColor,
-                    unselectedLabelColor: Theme.of(context).disabledColor,
-                    unselectedLabelStyle: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall),
-                    labelStyle: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).primaryColor),
-                    labelPadding: const EdgeInsets.only(right: Dimensions.radiusDefault),
+                    indicator: BoxDecoration(
+                      color: ProfileTokens.of(context).card, borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: ProfileTokens.of(context).tileBorder),
+                    ),
+                    labelColor: ProfileTokens.of(context).brand,
+                    unselectedLabelColor: ProfileTokens.of(context).textMuted,
+                    unselectedLabelStyle: robotoMedium.copyWith(fontSize: 13.5),
+                    labelStyle: robotoBold.copyWith(fontSize: 13.5),
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 16),
                     isScrollable: true,
                     indicatorSize: TabBarIndicatorSize.tab,
                     dividerColor: Colors.transparent,
+                    overlayColor: WidgetStateProperty.all(Colors.transparent),
                     tabs: _tabs,
                     onTap: (int ? value) {
                       setState(() {});
                     }
                   )
                 ),
-                const Padding(
-                  padding: EdgeInsets.only(bottom: Dimensions.paddingSizeLarge),
-                  child: Divider(height: 0)
-                ),
+                const SizedBox(height: 14),
 
-                Text('insert_language_wise_item_name_and_description'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor)),
+                Text('insert_language_wise_item_name_and_description'.tr, style: robotoRegular.copyWith(fontSize: 13, height: 1.35, color: ProfileTokens.of(context).textMuted)),
                 const SizedBox(height: Dimensions.paddingSizeLarge),
 
 

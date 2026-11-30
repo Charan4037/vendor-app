@@ -1,6 +1,6 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
 class MinMaxTimePickerWidget extends StatefulWidget {
@@ -18,11 +18,14 @@ class _MinMaxTimePickerWidgetState extends State<MinMaxTimePickerWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     return Container(
-      width: 70, height: 100,
+      height: 100,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        border: Border.all(color: Theme.of(context).disabledColor, width: 0.5),
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+        color: t.neutralTileBg,
+        border: Border.all(color: t.neutralTileBorder),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: CarouselSlider.builder(
         options: CarouselOptions(
@@ -44,11 +47,14 @@ class _MinMaxTimePickerWidgetState extends State<MinMaxTimePickerWidget> {
         itemBuilder: (context, index, _) {
           return Container(
             decoration: BoxDecoration(
-              color: selectedIndex == index ? Theme.of(context).primaryColor.withValues(alpha: 0.1) : Colors.transparent,
+              color: selectedIndex == index ? t.tileBg : Colors.transparent,
             ),
-            child: Center(child: Text(
-              widget.times[index].toString(),
-              style: selectedIndex == index ? robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge) : robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
+            child: Center(child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                widget.times[index].toString(), maxLines: 1,
+                style: selectedIndex == index ? robotoBold.copyWith(fontSize: 18, color: t.brandDark) : robotoRegular.copyWith(fontSize: 13, color: t.textMuted),
+              ),
             )),
           );
         },

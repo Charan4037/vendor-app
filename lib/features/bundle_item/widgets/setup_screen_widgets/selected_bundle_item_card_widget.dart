@@ -13,7 +13,7 @@ class _SelectedBundleItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
     final Item item = selectedItem.item;
 
     final String addOnSummary = selectedItem.addOnSummary;
@@ -27,40 +27,40 @@ class _SelectedBundleItemCard extends StatelessWidget {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
           ClipRRect(
-            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-            child: CustomImageWidget(image: item.imageFullUrl ?? '', height: 40, width: 40, fit: BoxFit.cover),
+            borderRadius: BorderRadius.circular(12),
+            child: CustomImageWidget(image: item.imageFullUrl ?? '', height: 46, width: 46, fit: BoxFit.cover),
           ),
-          const SizedBox(width: Dimensions.paddingSizeSmall),
+          const SizedBox(width: 12),
 
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
             Text(
               item.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
+              style: robotoBold.copyWith(fontSize: 14, color: t.text),
             ),
 
             if(subtitleParts.isNotEmpty)
               Text(
                 subtitleParts.join(' | '), maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: theme.hintColor),
+                style: robotoRegular.copyWith(fontSize: 12, color: t.textMuted),
               ),
 
             if(addOnSummary.isNotEmpty)
               Text(
                 '${'add_on'.tr} : $addOnSummary',
                 maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: theme.hintColor),
+                style: robotoRegular.copyWith(fontSize: 12, color: t.textMuted),
               ),
           ])),
 
         ]),
-        const SizedBox(height: Dimensions.paddingSizeSmall),
+        const SizedBox(height: 10),
 
         Row(children: [
 
           Expanded(child: Text(
             PriceConverterHelper.convertPrice(selectedItem.lineTotal),
-            style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault),
+            style: robotoBold.copyWith(fontSize: 15, color: t.brandDark),
           )),
 
           _RemoveButton(onTap: onRemove),
@@ -78,19 +78,21 @@ class _RemoveButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
+    final BorderRadius radius = BorderRadius.circular(12);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-      ),
+    return Material(
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-        child: Padding(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-          child: Icon(Icons.delete_outline, size: 18, color: theme.colorScheme.error),
+        borderRadius: radius,
+        child: Container(
+          height: 36, width: 36,
+          decoration: BoxDecoration(
+            color: t.danger.withValues(alpha: 0.1), borderRadius: radius,
+            border: Border.all(color: t.dangerBorder),
+          ),
+          child: Icon(Icons.delete_outline_rounded, size: 19, color: t.danger),
         ),
       ),
     );

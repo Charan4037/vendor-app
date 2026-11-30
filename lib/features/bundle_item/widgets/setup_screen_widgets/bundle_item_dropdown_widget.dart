@@ -24,6 +24,7 @@ class _BundleItemDropdownOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     final List<BundleCatalogueItem>? itemList = bundleItemController.bundleItems;
     final List<BundleCatalogueItem> filteredItems = itemList == null ? [] : searchQuery.isEmpty
         ? itemList
@@ -43,41 +44,44 @@ class _BundleItemDropdownOverlay extends StatelessWidget {
         followerAnchor: showAbove ? Alignment.bottomLeft : Alignment.topLeft,
         offset: Offset(0, showAbove ? -4 : 4),
         child: Material(
-          elevation: 6,
-          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-          color: theme.cardColor,
+          elevation: t.dark ? 0 : 8,
+          shadowColor: Colors.black.withValues(alpha: 0.25),
+          borderRadius: BorderRadius.circular(18),
+          color: t.card,
           child: Container(
             width: width,
             constraints: BoxConstraints(maxHeight: maxHeight),
-            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: t.cardBorder)),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
 
               TextField(
                 controller: searchController,
                 autofocus: false,
                 onChanged: onSearchChanged,
-                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault),
+                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: t.text),
                 decoration: InputDecoration(
                   hintText: 'search_by_item_name'.tr,
-                  hintStyle: robotoRegular.copyWith(color: theme.hintColor),
-                  prefixIcon: Icon(Icons.search, color: theme.hintColor, size: 20),
+                  hintStyle: robotoRegular.copyWith(color: t.textMuted),
+                  prefixIcon: Icon(Icons.search_rounded, color: t.textMuted, size: 21),
+                  filled: true, fillColor: t.neutralTileBg,
                   isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge * 2),
-                    borderSide: BorderSide(color: theme.disabledColor.withValues(alpha: 0.3)),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: t.neutralTileBorder),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge * 2),
-                    borderSide: BorderSide(color: theme.disabledColor.withValues(alpha: 0.3)),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: t.neutralTileBorder),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge * 2),
-                    borderSide: BorderSide(color: theme.primaryColor),
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: t.brand, width: 1.4),
                   ),
                 ),
               ),
-              const SizedBox(height: Dimensions.paddingSizeLarge),
+              const SizedBox(height: 12),
 
               Flexible(
                 child: itemList == null ? const Padding(
@@ -85,12 +89,12 @@ class _BundleItemDropdownOverlay extends StatelessWidget {
                   child: Center(child: SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))),
                 ) : filteredItems.isEmpty ? Padding(
                   padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault),
-                  child: Text('no_item_found'.tr, style: robotoRegular.copyWith(color: theme.hintColor)),
+                  child: Text('no_item_found'.tr, textAlign: TextAlign.center, style: robotoMedium.copyWith(color: t.textMuted)),
                 ) : ListView.separated(
                   padding: EdgeInsets.zero,
                   controller: scrollController,
                   itemCount: filteredItems.length,
-                  separatorBuilder: (context, index) => const SizedBox(height: Dimensions.paddingSizeSmall),
+                  separatorBuilder: (context, index) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final BundleCatalogueItem row = filteredItems[index];
                     final Item item = row.item;
@@ -105,31 +109,33 @@ class _BundleItemDropdownOverlay extends StatelessWidget {
                     return Opacity(
                       opacity: isAvailable ? 1 : 0.5,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                          border: Border.all(color: theme.disabledColor.withValues(alpha: 0.2), width: 1),
+                          color: isAlreadyAdded ? t.tileBg : null,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: isAlreadyAdded ? t.tileBorder : t.cardBorder, width: 1),
                         ),
                         child: ListTile(
                           dense: true,
                           enabled: isAvailable,
                           contentPadding: EdgeInsets.zero,
                           leading: ClipRRect(
-                            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                            child: CustomImageWidget(image: item.imageFullUrl ?? '', height: 40, width: 40, fit: BoxFit.cover),
+                            borderRadius: BorderRadius.circular(10),
+                            child: CustomImageWidget(image: item.imageFullUrl ?? '', height: 42, width: 42, fit: BoxFit.cover),
                           ),
                           title: Text(
                             item.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeDefault),
+                            style: robotoBold.copyWith(fontSize: 14.5, color: t.text),
                           ),
                           subtitle: Text(
                             isAvailable ? (item.storeCategoryName ?? '') : 'currently_unavailable'.tr,
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
                             style: robotoRegular.copyWith(
                               fontSize: Dimensions.fontSizeSmall,
-                              color: isAvailable ? theme.hintColor : theme.colorScheme.error,
+                              color: isAvailable ? t.textMuted : t.danger,
                             ),
                           ),
-                          trailing: isAlreadyAdded ? Icon(Icons.check_circle_outline, color: theme.primaryColor, size: 18) : null,
+                          trailing: isAlreadyAdded ? Icon(Icons.check_circle_rounded, color: t.brand, size: 20) : null,
                           onTap: isAvailable ? () => onItemTap(context, row) : null,
                         ),
                       ),

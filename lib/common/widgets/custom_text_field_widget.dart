@@ -41,6 +41,7 @@ class CustomTextFieldWidget extends StatefulWidget {
   final int? maxLength;
   final bool hideEnableText;
   final Function? onEditingComplete;
+  final bool softStyle;
 
   const CustomTextFieldWidget({
     super.key,
@@ -78,6 +79,7 @@ class CustomTextFieldWidget extends StatefulWidget {
     this.maxLength,
     this.hideEnableText = false,
     this.onEditingComplete,
+    this.softStyle = false,
   });
 
   @override
@@ -102,6 +104,7 @@ class CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
 
+        if(widget.softStyle && widget.labelText != null) _softLabel(context, widget.labelText!, widget.required),
         widget.showTitle ? Text(widget.hintText, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)) : const SizedBox(),
         SizedBox(height: widget.showTitle ? Dimensions.paddingSizeExtraSmall : 0),
 
@@ -128,35 +131,22 @@ class CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
           inputFormatters: widget.inputType == TextInputType.phone ? <TextInputFormatter>[FilteringTextInputFormatter.allow(RegExp('[0-9+]'))]
               : widget.isAmount ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))] : widget.isNumber ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9]'))] : null,
           decoration: InputDecoration(
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-              borderSide: BorderSide(style: widget.showBorder ? BorderStyle.solid : BorderStyle.none, color: Theme.of(context).disabledColor.withValues(alpha: 0.5)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-              borderSide: BorderSide(style: widget.showBorder ? BorderStyle.solid : BorderStyle.none, color: Theme.of(context).disabledColor.withValues(alpha: 0.5)),
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-              borderSide: BorderSide(style: widget.showBorder ? BorderStyle.solid : BorderStyle.none, color: Theme.of(context).disabledColor.withValues(alpha: 0.5)),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-              borderSide: BorderSide(style: widget.showBorder ? BorderStyle.solid : BorderStyle.none, color: Theme.of(context).colorScheme.error),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-              borderSide: BorderSide(style: widget.showBorder ? BorderStyle.solid : BorderStyle.none, color: Theme.of(context).colorScheme.error),
-            ),
+            enabledBorder: _border(context, _lineColor(context), 1),
+            focusedBorder: _border(context, widget.showBorder ? Theme.of(context).primaryColor : Colors.transparent, 1.6),
+            border: _border(context, _lineColor(context), 1),
+            disabledBorder: _border(context, _lineColor(context).withValues(alpha: 0.6), 1),
+            errorBorder: _border(context, Theme.of(context).colorScheme.error, 1),
+            focusedErrorBorder: _border(context, Theme.of(context).colorScheme.error, 1.6),
+            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: widget.maxLines > 1 ? 14 : 15),
             isDense: true,
             hintText: widget.hintText,
-            fillColor: Theme.of(context).cardColor,
-            hintStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).disabledColor),
+            fillColor: widget.softStyle ? _softFill(context, widget.focusNode?.hasFocus ?? false, widget.isEnabled) : widget.isEnabled ? Theme.of(context).cardColor : Color.alphaBlend(Theme.of(context).disabledColor.withValues(alpha: 0.1), Theme.of(context).cardColor),
+            hintStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault + 1, color: Theme.of(context).disabledColor.withValues(alpha: widget.softStyle ? 0.8 : 1)),
             filled: true,
             labelStyle : widget.showLabelText ? robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).disabledColor) : null,
             errorStyle: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
 
-            label: widget.showLabelText ? Text.rich(TextSpan(children: [
+            label: (widget.showLabelText && !widget.softStyle) ? Text.rich(TextSpan(children: [
 
               TextSpan(text: widget.labelText ?? '', style: robotoRegular.copyWith(fontSize: widget.labelTextSize ?? Dimensions.fontSizeLarge, color: Theme.of(context).disabledColor.withValues(alpha: .75))),
 
@@ -193,8 +183,8 @@ class CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
               ),
 
               Container(
-                height: 20, width: 2,
-                color: Theme.of(context).disabledColor,
+                height: 20, width: 1,
+                color: Theme.of(context).disabledColor.withValues(alpha: 0.6),
               ),
             ]),
             ) : widget.prefixImage != null && widget.prefixIcon == null ? Padding(
@@ -216,6 +206,38 @@ class CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
 
       ],
     );
+  }
+
+  Color _lineColor(BuildContext context) => widget.softStyle ? (Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.10) : const Color(0xFFE3E9E5)) : widget.borderColor ?? (Theme.of(context).brightness == Brightness.dark ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFCBD3CE));
+
+  OutlineInputBorder _border(BuildContext context, Color color, double width) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(14),
+    borderSide: widget.showBorder ? BorderSide(color: color, width: width) : BorderSide.none,
+  );
+
+
+  /// "Soft" look for the edit pages: the label sits above the field, the field is a soft filled box and turns white with a green outline
+  /// while you type.
+  Widget _softLabel(BuildContext context, String text, bool required) {
+    final Color color = Theme.of(context).textTheme.bodyLarge?.color ?? Colors.black;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, left: 2),
+      child: Text.rich(TextSpan(children: [
+        TextSpan(text: text, style: robotoBold.copyWith(fontSize: 13.5, color: color.withValues(alpha: 0.85))),
+        if(required) TextSpan(text: ' *', style: robotoBold.copyWith(fontSize: 13.5, color: Theme.of(context).colorScheme.error)),
+      ])),
+    );
+  }
+
+  Color _softFill(BuildContext context, bool focused, bool enabled) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    if(!enabled) {
+      return dark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFEDF0EE);
+    }
+    if(focused) {
+      return Theme.of(context).cardColor;
+    }
+    return dark ? Colors.white.withValues(alpha: 0.07) : const Color(0xFFF3F6F4);
   }
 
   void _toggle() {

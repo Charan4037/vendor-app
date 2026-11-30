@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_text_field_widget.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
-import 'package:sixam_mart_store/util/styles.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
 
 class RejectAdminRequestBottomSheet extends StatefulWidget {
   final ValueChanged<String> onSubmit;
@@ -24,41 +23,23 @@ class _RejectAdminRequestBottomSheetState extends State<RejectAdminRequestBottom
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return SingleChildScrollView(
-      child: Container(
-        width: context.width,
-        padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: const BorderRadius.only(
-            topLeft: Radius.circular(Dimensions.radiusExtraLarge), topRight: Radius.circular(Dimensions.radiusExtraLarge),
-          ),
-        ),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('rejection_reason'.tr, style: robotoSemiBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
-          const SizedBox(height: Dimensions.paddingSizeDefault),
-    
-          CustomTextFieldWidget(
-            controller: _reasonController,
-            hintText: 'write_the_reason_for_rejection'.tr,
-            maxLines: 4,
-            maxLength: 255,
-            inputType: TextInputType.multiline,
-            inputAction: TextInputAction.newline,
-            capitalization: TextCapitalization.sentences,
-          ),
-          const SizedBox(height: Dimensions.paddingSizeLarge),
-    
-          CustomButtonWidget(
-            buttonText: 'submit'.tr,
-            onPressed: () {
-              Get.back();
-              widget.onSubmit(_reasonController.text.trim());
-            },
-          ),
-        ]),
+    return OfferSheetFrame(
+      title: 'rejection_reason'.tr,
+      footer: CustomButtonWidget(
+        buttonText: 'submit'.tr,
+        onPressed: () {
+          Get.back();
+          widget.onSubmit(_reasonController.text.trim());
+        },
+      ),
+      child: CustomTextFieldWidget(
+        controller: _reasonController,
+        hintText: 'write_the_reason_for_rejection'.tr,
+        maxLines: 4,
+        maxLength: 255,
+        inputType: TextInputType.multiline,
+        inputAction: TextInputAction.newline,
+        capitalization: TextCapitalization.sentences,
       ),
     );
   }

@@ -11,10 +11,11 @@ import 'package:sixam_mart_store/features/advertisement/screens/create_advertise
 import 'package:sixam_mart_store/features/advertisement/widgets/ads_item.dart';
 import 'package:sixam_mart_store/features/advertisement/widgets/confirmation_bottom_sheet.dart';
 import 'package:sixam_mart_store/common/widgets/network_video_preview_widget.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
 import 'package:sixam_mart_store/helper/string_extensions.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
@@ -39,6 +40,8 @@ class _AdvertisementDetailsScreenState extends State<AdvertisementDetailsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return GetBuilder<AdvertisementController>(builder: (advertisementController) {
       return PopScope(
         canPop: Navigator.canPop(context),
@@ -50,6 +53,7 @@ class _AdvertisementDetailsScreenState extends State<AdvertisementDetailsScreen>
           }
         },
         child: Scaffold(
+          backgroundColor: t.page,
           appBar: CustomAppBarWidget(
             title: "ads_details".tr,
             onTap: (){
@@ -73,16 +77,11 @@ class _AdvertisementDetailsScreenState extends State<AdvertisementDetailsScreen>
                       : advertisementController.advertisementDetailsModel!.status == 'approved' && advertisementController.advertisementDetailsModel!.active == 0 ? 'expired'
                       : advertisementController.advertisementDetailsModel!.status;
 
-                  return SingleChildScrollView(child: Column(children: [
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(children: [
 
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 5)],
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault, horizontal: Dimensions.paddingSizeDefault),
-                      margin: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeDefault, horizontal: Dimensions.paddingSizeSmall),
+                    OfferSurface(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
 
@@ -90,40 +89,17 @@ class _AdvertisementDetailsScreenState extends State<AdvertisementDetailsScreen>
                             Expanded(
                               child: Text('${'ads_id'.tr} #${advertisementController.advertisementDetailsModel?.id}',
                                 overflow: TextOverflow.ellipsis,
-                                style: robotoBold.copyWith(
-                                  fontSize: Dimensions.fontSizeLarge,
-                                  color: Theme.of(context).textTheme.bodyLarge!.color?.withValues(alpha: 0.9),
-                                  decoration: TextDecoration.none,
-                                ),
+                                style: robotoBold.copyWith(fontSize: 18, color: t.text, decoration: TextDecoration.none),
                               ),
                             ),
+                            const SizedBox(width: 8),
 
-                            Container(
-                              decoration: BoxDecoration(
-                                color: status == 'approved' ? Colors.green.withValues(alpha: 0.2)
-                                    : status == 'running' ? Colors.indigo.withValues(alpha: 0.2)
-                                    : status == 'expired' ? Theme.of(context).disabledColor.withValues(alpha: 0.2)
-                                    : status == 'denied' ? Colors.red.withValues(alpha: 0.2)
-                                    : Colors.blue.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 3, horizontal: Dimensions.paddingSizeExtraSmall),
-                              child: Text(
-                                status!.tr,
-                                style: robotoRegular.copyWith(
-                                  color: status == 'approved' ? Colors.green
-                                      : status == 'running' ? Colors.indigo
-                                      : status == 'expired' ? Theme.of(context).disabledColor
-                                      : status == 'denied' ? Colors.red
-                                      : Colors.blue,
-                                ),
-                              ),
-                            ),
+                            OfferPill(text: status!.tr, kind: offerPillKindOf(status), dot: status == 'running'),
                           ]),
 
-                          const SizedBox(height:Dimensions.paddingSizeDefault),
-                          Divider(height: 0.5,color: Theme.of(context).hintColor.withValues(alpha: 0.5),),
-                          const SizedBox(height:Dimensions.paddingSizeDefault),
+                          const SizedBox(height: 14),
+                          Divider(height: 1, thickness: 1, color: t.divider),
+                          const SizedBox(height: 14),
 
                           AdsCard(
                             img: Images.calender,
@@ -132,7 +108,7 @@ class _AdvertisementDetailsScreenState extends State<AdvertisementDetailsScreen>
                               .isoUtcStringToLocalDate(advertisementController.advertisementDetailsModel?.createdAt ?? "")),
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           ),
-                          const SizedBox(height:Dimensions.paddingSizeExtraSmall + 2),
+                          const SizedBox(height: 12),
 
                           AdsCard(
                             img: Images.calender,
@@ -140,159 +116,156 @@ class _AdvertisementDetailsScreenState extends State<AdvertisementDetailsScreen>
                             subTitle: '${DateConverterHelper.stringToLocalDateOnly(advertisementController.advertisementDetailsModel?.startDate ??"")} - ${DateConverterHelper.stringToLocalDateOnly(advertisementController.advertisementDetailsModel?.endDate ??"")}',
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           ),
-                          const SizedBox(height:Dimensions.paddingSizeExtraSmall + 2),
+                          const SizedBox(height: 12),
 
                           AdsCard(
                             img: Images.adsType,
                             title: 'ads_type'.tr,
                             subTitle: "${advertisementController.advertisementDetailsModel?.addType?.tr}".toTitleCase().replaceAll('_', ' '),
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            subtitleTextStyle : robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall + 1),
                           ),
-                          const SizedBox(height:Dimensions.paddingSizeExtraSmall + 2),
+                          const SizedBox(height: 12),
 
                           AdsCard(
                             img: Images.paymentStatus,
                             title: 'payment_status'.tr,
                             subTitle: advertisementController.advertisementDetailsModel?.isPaid == 1 ? "paid".tr : "unpaid".tr,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            subtitleTextStyle : robotoMedium.copyWith(
-                              color: advertisementController.advertisementDetailsModel?.isPaid == 1 ? Colors.green : Theme.of(context).colorScheme.error,
-                              fontSize: Dimensions.fontSizeSmall + 1,
+                            subtitleTextStyle : robotoBold.copyWith(
+                              color: advertisementController.advertisementDetailsModel?.isPaid == 1 ? t.brandDark : t.danger,
+                              fontSize: 13.5,
                             ),
                           ),
 
                         ],
                       ),
                     ),
+                    const SizedBox(height: 14),
 
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).cardColor,
-                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                        boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 5)],
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeLarge, horizontal: Dimensions.paddingSizeDefault),
-                      margin: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall, horizontal: Dimensions.paddingSizeSmall),
+                    OfferSurface(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                        Text("ads_title".tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall,),
+                        Text("ads_title".tr, style: robotoBold.copyWith(fontSize: 16, color: t.text)),
+                        const SizedBox(height: 4),
 
                         Text("${advertisementController.advertisementDetailsModel?.title}",
-                          style: robotoRegular.copyWith(color: Theme.of(context).hintColor),
-                          textAlign: TextAlign.justify,
+                          style: robotoRegular.copyWith(fontSize: 14, height: 1.45, color: t.textMuted),
                           maxLines: 10,
                         ),
-                        const SizedBox(height: Dimensions.paddingSizeLarge,),
+                        const SizedBox(height: 16),
 
 
-                        Text("description".tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                        Text("description".tr, style: robotoBold.copyWith(fontSize: 16, color: t.text)),
+                        const SizedBox(height: 4),
 
                         Text("${advertisementController.advertisementDetailsModel?.description}",
-                          style: robotoRegular.copyWith(color: Theme.of(context).hintColor),
-                          textAlign: TextAlign.justify, maxLines: 100,
+                          style: robotoRegular.copyWith(fontSize: 14, height: 1.45, color: t.textMuted),
+                          maxLines: 100,
                         ),
-                        const SizedBox(height: Dimensions.paddingSizeLarge),
+                        const SizedBox(height: 16),
 
-                        advertisementController.advertisementDetailsModel?.cancellationNote != null ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text("denied_note".tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).colorScheme.error)),
-                          const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                        advertisementController.advertisementDetailsModel?.cancellationNote != null ? Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: t.dark ? t.danger.withValues(alpha: 0.16) : const Color(0xFFFEF2F2),
+                              borderRadius: BorderRadius.circular(16), border: Border.all(color: t.dangerBorder),
+                            ),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text("denied_note".tr, style: robotoBold.copyWith(fontSize: 14.5, color: t.danger)),
+                              const SizedBox(height: 4),
 
-                          Text("${advertisementController.advertisementDetailsModel?.cancellationNote}",
-                            style: robotoRegular.copyWith(color: Theme.of(context).hintColor),
-                            textAlign: TextAlign.justify, maxLines: 100,
+                              Text("${advertisementController.advertisementDetailsModel?.cancellationNote}",
+                                style: robotoRegular.copyWith(fontSize: 14, height: 1.4, color: t.danger),
+                                maxLines: 100,
+                              ),
+                            ]),
                           ),
-                          const SizedBox(height: Dimensions.paddingSizeLarge),
-                        ]) : const SizedBox(),
+                        ) : const SizedBox(),
 
-                        advertisementController.advertisementDetailsModel?.pauseNote != null ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text("pause_note_title".tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault)),
-                          const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                        advertisementController.advertisementDetailsModel?.pauseNote != null ? Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: t.badgeWarnBg.withValues(alpha: t.dark ? 1 : 0.6),
+                              borderRadius: BorderRadius.circular(16), border: Border.all(color: t.planAccent.withValues(alpha: t.dark ? 0.4 : 0.55)),
+                            ),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text("pause_note_title".tr, style: robotoBold.copyWith(fontSize: 14.5, color: t.badgeWarnText)),
+                              const SizedBox(height: 4),
 
-                          Text("${advertisementController.advertisementDetailsModel?.pauseNote}",
-                            style: robotoRegular.copyWith(color: Theme.of(context).hintColor),
-                            textAlign: TextAlign.justify, maxLines: 100,
+                              Text("${advertisementController.advertisementDetailsModel?.pauseNote}",
+                                style: robotoRegular.copyWith(fontSize: 14, height: 1.4, color: t.badgeWarnText),
+                                maxLines: 100,
+                              ),
+                            ]),
                           ),
-                          const SizedBox(height: Dimensions.paddingSizeLarge),
-                        ]) : const SizedBox(),
+                        ) : const SizedBox(),
 
                         advertisementController.advertisementDetailsModel?.addType == AdsType.video_promotion.name ?
-                        Text("video".tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault,)): const SizedBox(),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+                        Text("video".tr, style: robotoBold.copyWith(fontSize: 16, color: t.text)): const SizedBox(),
+                        const SizedBox(height: 8),
 
-                        advertisementController.advertisementDetailsModel?.addType == AdsType.video_promotion.name ? NetworkVideoPreviewWidget(
-                          videoFile: advertisementController.advertisementDetailsModel?.videoAttachmentFullUrl ?? "",
-                        ) : AspectRatio(
-                          aspectRatio: 20/9,
-                          child: Row(children: [
+                        advertisementController.advertisementDetailsModel?.addType == AdsType.video_promotion.name ? ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: NetworkVideoPreviewWidget(
+                            videoFile: advertisementController.advertisementDetailsModel?.videoAttachmentFullUrl ?? "",
+                          ),
+                        ) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
+                          Expanded(flex: 2,
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                            Expanded(flex: 2,
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                                Text("profile_image".tr, style: robotoBold, maxLines: 1, overflow: TextOverflow.ellipsis),
-
-                                AspectRatio(
-                                  aspectRatio: 5/4.5,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                    ),
-                                    margin: const EdgeInsets.only(top: Dimensions.paddingSizeSmall, right: Dimensions.paddingSizeDefault),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                      child: InkWell(
-                                        onTap: (){
-                                          openImageDialog(context, advertisementController.advertisementDetailsModel?.profileImageFullUrl ?? '');
-                                        },
-                                        child: CustomImageWidget(image: "${advertisementController.advertisementDetailsModel?.profileImageFullUrl}", fit: BoxFit.cover),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-
-                              ],),
-                            ),
-                            const SizedBox(width: Dimensions.paddingSizeDefault),
-
-
-                            Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                              Text("cover_image".tr, style: robotoBold),
+                              Text("profile_image".tr, style: robotoBold.copyWith(fontSize: 14, color: t.text), maxLines: 1, overflow: TextOverflow.ellipsis),
+                              const SizedBox(height: 8),
 
                               AspectRatio(
-                                aspectRatio: 20/12,
-                                child: Container(
-                                  margin: const EdgeInsets.only(
-                                      top: Dimensions.paddingSizeSmall,
-                                      right: Dimensions.paddingSizeDefault
+                                aspectRatio: 5/4.5,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: InkWell(
+                                    onTap: (){
+                                      openImageDialog(context, advertisementController.advertisementDetailsModel?.profileImageFullUrl ?? '');
+                                    },
+                                    child: CustomImageWidget(image: "${advertisementController.advertisementDetailsModel?.profileImageFullUrl}", fit: BoxFit.cover),
                                   ),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                    child: InkWell(
-                                      onTap: (){
-                                        openImageDialog(context, advertisementController.advertisementDetailsModel?.coverImageFullUrl ?? '');
-                                      },
-                                      child: CustomImageWidget(image: "${advertisementController.advertisementDetailsModel?.coverImageFullUrl}",
-                                        fit: BoxFit.cover,
-                                      ),
-                                    )),
                                 ),
                               ),
 
-                            ]))
-                          ]),
-                        ),
+                            ],),
+                          ),
+                          const SizedBox(width: 12),
+
+
+                          Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+                            Text("cover_image".tr, style: robotoBold.copyWith(fontSize: 14, color: t.text), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            const SizedBox(height: 8),
+
+                            AspectRatio(
+                              aspectRatio: 20/12,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: InkWell(
+                                  onTap: (){
+                                    openImageDialog(context, advertisementController.advertisementDetailsModel?.coverImageFullUrl ?? '');
+                                  },
+                                  child: CustomImageWidget(image: "${advertisementController.advertisementDetailsModel?.coverImageFullUrl}",
+                                    fit: BoxFit.cover,
+                                  ),
+                                )),
+                            ),
+
+                          ]))
+                        ]),
 
 
                       ]),
                     ),
-                    // const SizedBox(height: 80)
                   ]),
                               );
                 }
@@ -300,20 +273,17 @@ class _AdvertisementDetailsScreenState extends State<AdvertisementDetailsScreen>
             ),
 
             advertisementController.advertisementDetailsModel != null ? Container(
-              height: 100,
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                boxShadow: [BoxShadow(color: Theme.of(context).disabledColor.withValues(alpha: 0.2), blurRadius: 10)],
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
+              decoration: BoxDecoration(color: t.card, border: Border(top: BorderSide(color: t.cardBorder))),
+              padding: const EdgeInsets.all(16),
               child: SafeArea(
+                top: false,
                 child: Row(
                   children: [
                     Expanded(
                       child: CustomButtonWidget(
                         buttonText: "edit_ads".tr,
-                        fontSize: Dimensions.fontSizeDefault,
-                        icon: Icons.edit,
+                        fontSize: 15,
+                        icon: Icons.edit_outlined,
                         onPressed: (){
                           Get.to(()=> CreateAdvertisementScreen(adsDetailsModel: advertisementController.advertisementDetailsModel));
                         },
@@ -322,14 +292,16 @@ class _AdvertisementDetailsScreenState extends State<AdvertisementDetailsScreen>
 
 
                     advertisementController.advertisementDetailsModel?.status == 'pending' ?
-                    const SizedBox(width: Dimensions.paddingSizeDefault): const SizedBox(),
+                    const SizedBox(width: 12): const SizedBox(),
 
 
                     advertisementController.advertisementDetailsModel?.status == 'pending' ? Expanded(
                       child: CustomButtonWidget(
                         buttonText: "delete_ads".tr,
-                        color: Theme.of(context).primaryColor.withValues(alpha: 0.07),
-                        fontSize: Dimensions.fontSizeDefault,
+                        color: t.dark ? t.danger.withValues(alpha: 0.16) : const Color(0xFFFEF2F2),
+                        fontSize: 15,
+                        isBorder: true,
+                        borderColor: t.dangerBorder,
                         onPressed: (){
                           showCustomBottomSheet(child: ConfirmationBottomSheet(
                             image: Images.deleteDialogIcon, title: "confirm_delete_dialog_title",
@@ -344,9 +316,9 @@ class _AdvertisementDetailsScreenState extends State<AdvertisementDetailsScreen>
                             },
                           ));
                         },
-                        icon: Icons.delete_outline,
-                        iconColor: Theme.of(context).textTheme.bodyMedium!.color,
-                        textColor: Theme.of(context).textTheme.bodySmall?.color?.withValues(alpha: 0.8),
+                        icon: Icons.delete_outline_rounded,
+                        iconColor: t.danger,
+                        textColor: t.danger,
                       ),
                     ): const SizedBox(),
                   ],
@@ -362,12 +334,17 @@ class _AdvertisementDetailsScreenState extends State<AdvertisementDetailsScreen>
   void openImageDialog(BuildContext context, String imageUrl) => showDialog(
     context: context,
     builder: (BuildContext context) {
+      final ProfileTokens t = ProfileTokens.of(context);
+
       return Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Dimensions.radiusLarge)),
+        backgroundColor: t.card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: t.cardBorder)),
+        clipBehavior: Clip.antiAlias,
         child: Stack(children: [
 
           ClipRRect(
-            borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
+            borderRadius: BorderRadius.circular(24),
             child: PhotoView(
               tightMode: true,
               imageProvider: NetworkImage(imageUrl),
@@ -375,10 +352,14 @@ class _AdvertisementDetailsScreenState extends State<AdvertisementDetailsScreen>
             ),
           ),
 
-          Positioned(top: 0, right: 0, child: IconButton(
-            splashRadius: 5,
-            onPressed: () => Get.back(),
-            icon: Icon(Icons.cancel, color: Theme.of(context).colorScheme.error),
+          Positioned(top: 8, right: 8, child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => Get.back(),
+            child: Container(
+              height: 34, width: 34, alignment: Alignment.center,
+              decoration: BoxDecoration(color: t.card.withValues(alpha: 0.94), shape: BoxShape.circle, border: Border.all(color: t.cardBorder)),
+              child: Icon(Icons.close_rounded, color: t.text, size: 20),
+            ),
           )),
 
         ]),

@@ -1,10 +1,11 @@
 import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_tool_tip_widget.dart';
+import 'package:sixam_mart_store/features/coupon/widgets/offer_ui_widgets.dart';
 import 'package:sixam_mart_store/features/happy_hour/domain/models/happy_hour_model.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/helper/happy_hour_helper.dart';
 import 'package:sixam_mart_store/helper/responsive_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -18,157 +19,148 @@ class HappyHourCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     /// The card opens the details screen; the action button keeps its own tap,
     /// so pressing it runs the action instead of navigating away from it.
-    return InkWell(
+    return OfferSurface(
+      padding: const EdgeInsets.all(12),
       onTap: onTap,
-      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-      child: Container(
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 8, offset: Offset(0, 3))],
-      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
         Stack(children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+            borderRadius: BorderRadius.circular(14),
             child: CustomImageWidget(
               image: '${happyHourModel.imageFullUrl}',
               height: ResponsiveHelper.isDesktop(context) ? 200 : 140,
-              width: Dimensions.webMaxWidth, fit: BoxFit.cover,
+              width: double.infinity, fit: BoxFit.cover,
             ),
           ),
 
           (happyHourModel.isRunningNow ?? false) ? Positioned(
-            top: Dimensions.paddingSizeSmall, left: Dimensions.paddingSizeSmall,
+            top: 10, left: 10,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
                 color: const Color(0xff019463),
-                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+                borderRadius: BorderRadius.circular(20),
               ),
-              child: Text(
-                'running_now'.tr,
-                style: robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: Colors.white),
-              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(height: 7, width: 7, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+                const SizedBox(width: 6),
+                Text(
+                  'running_now'.tr,
+                  style: robotoBold.copyWith(fontSize: 11.5, color: Colors.white),
+                ),
+              ]),
             ),
           ) : const SizedBox(),
         ]),
-        SizedBox(height: Dimensions.paddingSizeSmall),
+        const SizedBox(height: 12),
 
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
 
-            Expanded(child: Text(
-              happyHourModel.title ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),
-            )),
-            SizedBox(width: Dimensions.paddingSizeSmall),
+          Expanded(child: Text(
+            happyHourModel.title ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: robotoBold.copyWith(fontSize: 15.5, height: 1.25, color: t.text),
+          )),
+          const SizedBox(width: 8),
 
-            happyHourModel.enrollmentState != null ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: _getStatusColor(context).$1,
-                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              ),
-              child: Text(
-                happyHourModel.enrollmentState!.tr,
-                style: robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: _getStatusColor(context).$2),
-              ),
-            ) : const SizedBox(),
+          happyHourModel.enrollmentState != null ? OfferPill(
+            text: happyHourModel.enrollmentState!.tr, kind: offerPillKindOf(happyHourModel.enrollmentState), fontSize: 11.5,
+          ) : const SizedBox(),
 
-          ]),
-          const SizedBox(height: Dimensions.paddingSizeExtraSmall),
+        ]),
+        const SizedBox(height: 6),
 
-          Text(
-            '${'discount'.tr}: ${_getDiscount()}',
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).colorScheme.error),
-          ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
+        Row(children: [
+          Icon(Icons.local_offer_outlined, size: 15, color: t.brandDark),
+          const SizedBox(width: 5),
+          Expanded(child: Text(
+            '${'discount'.tr}: ${_getDiscount()}', maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: robotoBold.copyWith(fontSize: 13.5, color: t.brandDark),
+          )),
+        ]),
+        const SizedBox(height: 10),
 
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
 
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-              Row(children: [
+            Row(children: [
 
-                Icon(Icons.calendar_today, size: 12, color: Theme.of(context).hintColor),
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                Text(
-                  _getRepeatText(),
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
+              Icon(Icons.calendar_today_outlined, size: 13, color: t.textMuted),
+              const SizedBox(width: 5),
+              Flexible(child: Text(
+                _getRepeatText(), maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: robotoMedium.copyWith(fontSize: 12.5, color: t.textMuted),
+              )),
+
+              /// A weekly rule does not say which days on its own, so they
+              /// hang off an info icon instead of widening the card.
+              HappyHourHelper.hasWeeklyDays(happyHourModel) ? Padding(
+                padding: const EdgeInsets.only(left: 5),
+                child: CustomToolTip(
+                  message: HappyHourHelper.weeklyDays(happyHourModel),
+                  child: Icon(Icons.info_outline_rounded, size: 15, color: t.brand),
                 ),
+              ) : const SizedBox(),
+              const SizedBox(width: 10),
 
-                /// A weekly rule does not say which days on its own, so they
-                /// hang off an info icon instead of widening the card.
-                HappyHourHelper.hasWeeklyDays(happyHourModel) ? Padding(
-                  padding: const EdgeInsets.only(left: Dimensions.paddingSizeExtraSmall),
-                  child: CustomToolTip(
-                    message: HappyHourHelper.weeklyDays(happyHourModel),
-                    child: Icon(Icons.info_outline, size: 14, color: Colors.blueAccent),
-                  ),
-                ) : const SizedBox(),
-                const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                /// A custom schedule keeps its times per occurrence, so there is
-                /// no single window to show here.
-                if(_getTimeRange().isNotEmpty) ...[
-                  Icon(Icons.access_time, size: 12, color: Theme.of(context).hintColor),
-                  const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                  Flexible(child: Text(
-                    _getTimeRange(), maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
-                  )),
-                ],
-
-              ]),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-              Row(children: [
-
-                Icon(Icons.date_range, size: 12, color: Theme.of(context).hintColor),
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
+              /// A custom schedule keeps its times per occurrence, so there is
+              /// no single window to show here.
+              if(_getTimeRange().isNotEmpty) ...[
+                Icon(Icons.access_time_rounded, size: 13, color: t.textMuted),
+                const SizedBox(width: 5),
                 Flexible(child: Text(
-                  _getDateRange(), maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
+                  _getTimeRange(), maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: robotoMedium.copyWith(fontSize: 12.5, color: t.textMuted),
                 )),
+              ],
 
-              ]),
+            ]),
+            const SizedBox(height: 6),
 
-            ])),
-            const SizedBox(width: Dimensions.paddingSizeSmall),
+            Row(children: [
 
-            /// The spinner sits where the button is, so this card is the only
-            /// one that waits and it swaps straight to its new action.
-            isActionLoading ? Container(
-              height: 24, width: 60, alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: _buttonColor(context).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              ),
-              child: SizedBox(
-                height: 14, width: 14,
-                child: CircularProgressIndicator(strokeWidth: 2, color: _buttonColor(context)),
-              ),
-            ) : CustomButtonWidget(
-              margin: EdgeInsets.all(0),
-              buttonText: _actionKey.tr,
-              radius: Dimensions.radiusSmall,
-              fontSize: Dimensions.fontSizeSmall, height: 24, width: 70,
-              color: _buttonColor(context),
-              onPressed: onActionPressed,
-              takeMinimumWidth: true,
+              Icon(Icons.date_range_outlined, size: 13, color: t.textMuted),
+              const SizedBox(width: 5),
+              Flexible(child: Text(
+                _getDateRange(), maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: robotoMedium.copyWith(fontSize: 12.5, color: t.textMuted),
+              )),
+
+            ]),
+
+          ])),
+          const SizedBox(width: 10),
+
+          /// The spinner sits where the button is, so this card is the only
+          /// one that waits and it swaps straight to its new action.
+          isActionLoading ? Container(
+            height: 36, width: 84, alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: _buttonColor(context).withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
             ),
-
-          ]),
+            child: SizedBox(
+              height: 16, width: 16,
+              child: CircularProgressIndicator(strokeWidth: 2, color: _buttonColor(context)),
+            ),
+          ) : CustomButtonWidget(
+            margin: const EdgeInsets.all(0),
+            buttonText: _actionKey.tr,
+            radius: 12,
+            fontSize: 13, height: 36, width: 84,
+            color: _buttonColor(context),
+            onPressed: onActionPressed,
+            takeMinimumWidth: true,
+          ),
 
         ]),
 
       ]),
-      ),
     );
   }
 
@@ -179,8 +171,6 @@ class HappyHourCardWidget extends StatelessWidget {
   String _getTimeRange() => HappyHourHelper.timeRange(happyHourModel);
 
   String _getDateRange() => HappyHourHelper.dateRange(happyHourModel);
-
-  (Color bg, Color textColor) _getStatusColor(BuildContext context) => HappyHourHelper.statusColor(context, happyHourModel.enrollmentState);
 
   String get _actionKey => HappyHourHelper.actionKey(happyHourModel);
 

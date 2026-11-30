@@ -30,6 +30,8 @@ import 'package:sixam_mart_store/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_text_field_widget.dart';
 import 'package:sixam_mart_store/features/auth/widgets/custom_time_picker_widget.dart';
+import 'package:sixam_mart_store/features/auth/widgets/flow_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/auth/widgets/pass_view_widget.dart';
 import 'package:sixam_mart_store/features/address/widgets/select_location_module_view_widget.dart';
 
@@ -112,6 +114,8 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
     return GetBuilder<AuthController>(builder: (authController) {
       return GetBuilder<AddressController>(builder: (addressController) {
 
+        final ProfileTokens t = ProfileTokens.of(context);
+
         if(addressController.storeAddress != null && _languageList!.isNotEmpty){
           _addressController[0].text = addressController.storeAddress.toString();
         }
@@ -129,6 +133,7 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
             }
           },
           child: Scaffold(
+            backgroundColor: t.page,
 
             appBar: CustomAppBarWidget(title: 'vendor_registration'.tr, elevation: 0, onTap: () async {
               if(authController.storeStatus == 0.6 && firstTime){
@@ -170,32 +175,28 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                         key: _formKeyLogin,
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-                          Text('vendor_name'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                          Text('vendor_name'.tr, style: robotoBold.copyWith(fontSize: 17, color: t.text)),
                           const SizedBox(height: Dimensions.paddingSizeDefault),
 
                           Container(
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                              boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 5, spreadRadius: 1)],
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeDefault),
+                            decoration: _cardDecoration(),
+                            padding: const EdgeInsets.all(16),
                             child: Column(children: [
 
                               SizedBox(
-                                height: 40,
+                                height: 42,
                                 child: Align(
                                   alignment: Alignment.centerLeft,
                                   child: TabBar(
                                     tabAlignment: TabAlignment.start,
                                     controller: _tabController,
-                                    indicatorColor: Theme.of(context).primaryColor,
-                                    indicatorWeight: 3,
-                                    labelColor: Theme.of(context).primaryColor,
-                                    unselectedLabelColor: Theme.of(context).disabledColor,
-                                    unselectedLabelStyle: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall),
-                                    labelStyle: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).primaryColor),
-                                    labelPadding: const EdgeInsets.only(right: Dimensions.radiusDefault),
+                                    indicator: BoxDecoration(color: t.tileBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.tileBorder)),
+                                    dividerColor: Colors.transparent,
+                                    labelColor: t.brandDark,
+                                    unselectedLabelColor: t.textMuted,
+                                    unselectedLabelStyle: robotoMedium.copyWith(fontSize: 14),
+                                    labelStyle: robotoBold.copyWith(fontSize: 14),
+                                    labelPadding: const EdgeInsets.symmetric(horizontal: 14),
                                     isScrollable: true,
                                     indicatorSize: TabBarIndicatorSize.tab,
                                     tabs: _tabs,
@@ -205,10 +206,7 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                                   ),
                                 ),
                               ),
-                              const Padding(
-                                padding: EdgeInsets.only(bottom: Dimensions.paddingSizeLarge),
-                                child: Divider(height: 0),
-                              ),
+                              const SizedBox(height: 16),
 
                               CustomTextFieldWidget(
                                 hintText: 'write_vendor_name'.tr,
@@ -226,7 +224,7 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                           ),
                           const SizedBox(height: Dimensions.paddingSizeLarge),
 
-                          Text('zone_and_address'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                          Text('zone_and_address'.tr, style: robotoBold.copyWith(fontSize: 17, color: t.text)),
                           const SizedBox(height: Dimensions.paddingSizeDefault),
 
                           addressController.zoneList != null ? SelectLocationAndModuleViewWidget(
@@ -266,8 +264,8 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                                     height: 50,
                                     decoration: BoxDecoration(
                                       color: Theme.of(context).cardColor,
-                                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                      border: Border.all(color: Theme.of(context).disabledColor, width: 0.5),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: t.dark ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFCBD3CE)),
                                     ),
                                     padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
                                     child: Row(children: [
@@ -314,7 +312,7 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.start, children: [
 
                           Row(children: [
-                            Text('owner_information'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                            Text('owner_information'.tr, style: robotoBold.copyWith(fontSize: 17, color: t.text)),
                             const SizedBox(width: Dimensions.paddingSizeSmall),
 
                             CustomToolTip(
@@ -326,12 +324,8 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                           const SizedBox(height: Dimensions.paddingSizeDefault),
 
                           Container(
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                              boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.1), spreadRadius: 1, blurRadius: 10, offset: const Offset(0, 1))],
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeDefault),
+                            decoration: _cardDecoration(),
+                            padding: const EdgeInsets.all(16),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
                               CustomTextFieldWidget(
@@ -385,16 +379,12 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                           ),
                           const SizedBox(height: Dimensions.paddingSizeLarge),
 
-                          Text('account_information'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                          Text('account_information'.tr, style: robotoBold.copyWith(fontSize: 17, color: t.text)),
                           const SizedBox(height: Dimensions.paddingSizeDefault),
 
                           Container(
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                              boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.1), spreadRadius: 1, blurRadius: 10, offset: const Offset(0, 1))],
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeDefault),
+                            decoration: _cardDecoration(),
+                            padding: const EdgeInsets.all(16),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
                               CustomTextFieldWidget(
@@ -460,16 +450,12 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                           ),
                           const SizedBox(height: Dimensions.paddingSizeLarge),
 
-                          Text('additional_data'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                          Text('additional_data'.tr, style: robotoBold.copyWith(fontSize: 17, color: t.text)),
                           const SizedBox(height: Dimensions.paddingSizeDefault),
 
                           Container(
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                              boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.1), spreadRadius: 1, blurRadius: 10, offset: const Offset(0, 1))],
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeDefault),
+                            decoration: _cardDecoration(),
+                            padding: const EdgeInsets.all(16),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               CustomTextFieldWidget(
                                 hintText: 'taxpayer_identification_number_tin'.tr,
@@ -500,8 +486,8 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                                     height: 50,
                                     decoration: BoxDecoration(
                                       color: Theme.of(context).cardColor,
-                                      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                                      border: Border.all(color: Theme.of(context).disabledColor, width: 0.5),
+                                      borderRadius: BorderRadius.circular(14),
+                                      border: Border.all(color: t.dark ? Colors.white.withValues(alpha: 0.18) : const Color(0xFFCBD3CE)),
                                     ),
                                     padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
                                     child: Row(children: [
@@ -531,16 +517,12 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                           // const SizedBox(height: Dimensions.paddingSizeDefault),
 
                           Container(
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                              boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.1), spreadRadius: 1, blurRadius: 10, offset: const Offset(0, 1))],
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeDefault),
+                            decoration: _cardDecoration(),
+                            padding: const EdgeInsets.all(16),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('license_documents'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                              Text('license_documents'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: t.text)),
 
-                              Text('vehicle_doc_format'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor)),
+                              Text('vehicle_doc_format'.tr, style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: t.textMuted)),
                               const SizedBox(height: Dimensions.paddingSizeLarge),
 
                               authController.tinFiles!.isEmpty ? InkWell(
@@ -552,13 +534,13 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                                       radius: const Radius.circular(Dimensions.radiusDefault),
                                       dashPattern: const [8, 4],
                                       strokeWidth: 1,
-                                      color: Get.isDarkMode ? Colors.white.withValues(alpha: 0.2) : const Color(0xFFE5E5E5),
+                                      color: t.neutralTileBorder,
                                     ),
                                     child: Container(
                                       height: double.infinity,
                                       width: double.infinity,
                                       decoration: BoxDecoration(
-                                        color: Get.isDarkMode ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFFAFAFA),
+                                        color: t.neutralTileBg,
                                         borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
                                       ),
                                       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -568,9 +550,9 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                                         RichText(
                                           textAlign: TextAlign.center,
                                           text: TextSpan(children: [
-                                            TextSpan(text: 'click_to_upload'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: Colors.blue)),
+                                            TextSpan(text: 'click_to_upload'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: t.brand)),
                                             const TextSpan(text: '\n'),
-                                            TextSpan(text: 'or_drag_and_drop'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.7))),
+                                            TextSpan(text: 'or_drag_and_drop'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: t.textMuted)),
                                           ]),
                                         ),
                                       ]),
@@ -584,7 +566,7 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                                     radius: const Radius.circular(Dimensions.radiusDefault),
                                     dashPattern: const [8, 4],
                                     strokeWidth: 1,
-                                    color: const Color(0xFFE5E5E5),
+                                    color: t.neutralTileBorder,
                                   ),
                                   child: SizedBox(
                                     width: double.infinity,
@@ -593,7 +575,7 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                                         padding: const EdgeInsets.only(left: Dimensions.paddingSizeDefault),
                                         height: 120,
                                         width: double.infinity,
-                                        decoration: BoxDecoration(color: const Color(0xFFFAFAFA), borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
+                                        decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(Dimensions.radiusDefault)),
                                         child: Row(children: [
                                           Flexible(
                                             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -821,7 +803,7 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
 
                         Padding(
                           padding: const EdgeInsets.only(top: Dimensions.paddingSizeLarge, bottom: Dimensions.paddingSizeExtremeLarge),
-                          child: Center(child: Text('choose_your_business_plan'.tr, style: robotoBold)),
+                          child: Center(child: Text('choose_your_business_plan'.tr, textAlign: TextAlign.center, style: robotoBold.copyWith(fontSize: 19, color: t.text))),
                         ),
 
                         Padding(
@@ -847,16 +829,22 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
 
                         authController.businessIndex == 0 ? Padding(
                           padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                          child: Text(
-                            "${'vendor_will_pay'.tr} ${Get.find<SplashController>().configModel!.adminCommission}% ${'commission_to'.tr} ${Get.find<SplashController>().configModel!.businessName} ${'from_each_order_You_will_get_access_of_all'.tr}",
-                            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.7)), textAlign: TextAlign.justify, textScaler: const TextScaler.linear(1.1),
+                          child: FlowCard(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              "${'vendor_will_pay'.tr} ${Get.find<SplashController>().configModel!.adminCommission}% ${'commission_to'.tr} ${Get.find<SplashController>().configModel!.businessName} ${'from_each_order_You_will_get_access_of_all'.tr}",
+                              style: robotoRegular.copyWith(fontSize: 14.5, height: 1.5, color: t.textSecondary),
+                            ),
                           ),
                         ) : Column(children: [
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeLarge),
-                            child: Text(
-                              'run_vendor_by_purchasing_subscription_packages'.tr,
-                              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.7)), textAlign: TextAlign.justify, textScaler: const TextScaler.linear(1.1),
+                            child: FlowCard(
+                              padding: const EdgeInsets.all(16),
+                              child: Text(
+                                'run_vendor_by_purchasing_subscription_packages'.tr,
+                                style: robotoRegular.copyWith(fontSize: 14.5, height: 1.5, color: t.textSecondary),
+                              ),
                             ),
                           ),
                           const SizedBox(height: Dimensions.paddingSizeLarge),
@@ -900,11 +888,8 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
 
               SafeArea(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 5, spreadRadius: 1)],
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: t.card, border: Border(top: BorderSide(color: t.cardBorder))),
                   child: CustomButtonWidget(
                     buttonText: (authController.storeStatus == 0.1 || authController.storeStatus == 0.6) ? 'next'.tr : 'submit'.tr,
                     isLoading: authController.isLoading,
@@ -1048,33 +1033,34 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
   Widget _buildStepProgress(double storeStatus) {
     const int stepCount = 3;
     final int currentIndex = storeStatus >= 0.9 ? 2 : storeStatus >= 0.6 ? 1 : 0;
+    final ProfileTokens t = ProfileTokens.of(context);
 
     return Container(
-      padding: EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        boxShadow: [BoxShadow(color: Color(0x0d000000), spreadRadius: 0, blurRadius: 10, offset: const Offset(0, 4))],
-      ),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+      decoration: BoxDecoration(color: t.card, border: Border(bottom: BorderSide(color: t.cardBorder))),
       child: Row(children: List.generate(stepCount, (int index) {
         return Expanded(child: Container(
-          height: 4,
-          margin: EdgeInsets.only(right: index == stepCount - 1 ? 0 : 3),
-          color: index <= currentIndex
-              ? Theme.of(context).primaryColor
-              : Theme.of(context).primaryColor.withValues(alpha: 0.20),
+          height: 6,
+          margin: EdgeInsets.only(right: index == stepCount - 1 ? 0 : 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(6),
+            color: index <= currentIndex ? t.brand : t.tileBg,
+          ),
         ));
       })),
     );
   }
 
+  BoxDecoration _cardDecoration() {
+    final ProfileTokens t = ProfileTokens.of(context);
+    return BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(18), border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow);
+  }
+
   Widget _buildVendorLogo(AuthController authController) {
     return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.1), spreadRadius: 1, blurRadius: 10, offset: const Offset(0, 1))],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeDefault),
+      decoration: _cardDecoration(),
+      padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
       Row(children: [
@@ -1095,7 +1081,7 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
               File(authController.pickedLogo!.path), width: 120, height: 120, fit: BoxFit.cover,
             ) : SizedBox(
               width: 120, height: 120,
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 120, child: Column(mainAxisSize: MainAxisSize.min, children: [
 
                 Icon(CupertinoIcons.photo_camera_solid, size: 30, color: Theme.of(context).disabledColor.withValues(alpha: 0.6)),
 
@@ -1115,7 +1101,7 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                   ),
                 ),
 
-              ]),
+              ]))),
             ),
           ),
         ),
@@ -1155,12 +1141,8 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
 
   Widget _buildVendorCover(AuthController authController) {
     return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.1), spreadRadius: 1, blurRadius: 10, offset: const Offset(0, 1))],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeDefault),
+      decoration: _cardDecoration(),
+      padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
       Row(children: [
@@ -1186,7 +1168,7 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                 File(authController.pickedCover!.path), width: double.infinity, height: double.infinity, fit: BoxFit.cover,
               ) : SizedBox(
                 width: double.infinity, height: double.infinity,
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 220, child: Column(mainAxisSize: MainAxisSize.min, children: [
 
                 Icon(CupertinoIcons.photo_camera_solid, size: 30, color: Theme.of(context).disabledColor.withValues(alpha: 0.6)),
 
@@ -1204,7 +1186,7 @@ class _StoreRegistrationScreenState extends State<StoreRegistrationScreen> with 
                   ),
                 ),
 
-              ]),
+              ]))),
             ),
             ),
           ),

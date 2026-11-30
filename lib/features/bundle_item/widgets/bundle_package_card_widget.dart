@@ -17,89 +17,119 @@ class _BundlePackageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
     final double basePrice = bundle.basePrice ?? 0;
     final double finalPrice = bundle.price;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-      child: Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-        decoration: BoxDecoration(
-          color: theme.cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-          boxShadow: [BoxShadow(color: Colors.grey[Get.isDarkMode ? 800 : 200]!, blurRadius: 8, offset: const Offset(0, 3))],
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: t.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: t.cardBorder),
+            boxShadow: t.cardShadow,
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
-          Row(children: [
-            Expanded(child: Text(
-              bundle.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault),
-            )),
+            Row(children: [
+              Expanded(child: Text(
+                bundle.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: robotoBold.copyWith(fontSize: 16, color: t.text),
+              )),
+              const SizedBox(width: 8),
 
-            /// Status and window folded into one label by the server — rendered,
-            /// not recomputed.
-            if((bundle.visibilityStatus ?? '').isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(right: Dimensions.paddingSizeSmall),
-                child: Text(
-                  bundle.visibilityStatus!.tr,
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: theme.hintColor),
+              CustomPopupMenuButton(
+                items: [
+                  MenuItem('edit'.tr, Icons.edit, 0, theme.primaryColor),
+                  MenuItem('delete'.tr, Icons.delete, 1, theme.colorScheme.error),
+                ],
+                onSelected: (value) => value == 0 ? onEdit() : onDelete(),
+                child: Container(
+                  height: 34, width: 34,
+                  decoration: BoxDecoration(
+                    color: t.neutralTileBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: t.neutralTileBorder),
+                  ),
+                  child: Icon(Icons.more_vert_rounded, size: 19, color: t.neutralIcon),
                 ),
               ),
+            ]),
+            const SizedBox(height: 12),
 
-            CustomPopupMenuButton(
-              items: [
-                MenuItem('edit'.tr, Icons.edit, 0, theme.primaryColor),
-                MenuItem('delete'.tr, Icons.delete, 1, theme.colorScheme.error),
+            Row(children: [
+
+              _ThumbnailStrip(
+                images: bundle.cardImages,
+                totalCount: bundle.isShowingOwnThumbnail ? 1 : (bundle.itemCount ?? bundle.itemImages.length),
+                maxVisible: _visibleThumbnails,
+              ),
+              const SizedBox(width: 12),
+
+              Expanded(child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 2,
+                children: [
+                  Text(
+                    PriceConverterHelper.convertPrice(finalPrice),
+                    style: robotoBold.copyWith(fontSize: 16, color: t.brandDark),
+                  ),
+
+                  /// Only worth showing when the bundle actually saves the customer
+                  /// something — an undiscounted package would print the same figure twice.
+                  if(basePrice > finalPrice)
+                    Text(
+                      PriceConverterHelper.convertPrice(basePrice),
+                      style: robotoRegular.copyWith(
+                        fontSize: 13, color: t.textMuted,
+                        decoration: TextDecoration.lineThrough, decorationColor: t.textMuted,
+                      ),
+                    ),
+                ],
+              )),
+
+              /// Status and window folded into one label by the server — rendered,
+              /// not recomputed.
+              if((bundle.visibilityStatus ?? '').isNotEmpty) ...[
+                const SizedBox(width: 8),
+                Flexible(child: _StatusPill(status: bundle.visibilityStatus!)),
               ],
-              onSelected: (value) => value == 0 ? onEdit() : onDelete(),
-              child: Container(
-                height: 30, width: 30,
-                decoration: BoxDecoration(
-                  color: theme.disabledColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                  border: Border.all(color: theme.disabledColor.withValues(alpha: 0.05)),
-                ),
-                child: Icon(Icons.more_vert, size: 18, color: theme.textTheme.bodyLarge?.color?.withValues(alpha: 0.7)),
-              ),
-            ),
-          ]),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
 
-          Row(children: [
-
-            _ThumbnailStrip(
-              images: bundle.cardImages,
-              totalCount: bundle.isShowingOwnThumbnail ? 1 : (bundle.itemCount ?? bundle.itemImages.length),
-              maxVisible: _visibleThumbnails,
-            ),
-            const SizedBox(width: Dimensions.paddingSizeSmall),
-
-            Text(
-              PriceConverterHelper.convertPrice(finalPrice),
-              style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault),
-            ),
-            const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-
-            /// Only worth showing when the bundle actually saves the customer
-            /// something — an undiscounted package would print the same figure twice.
-            if(basePrice > finalPrice)
-              Text(
-                PriceConverterHelper.convertPrice(basePrice),
-                style: robotoRegular.copyWith(
-                  fontSize: Dimensions.fontSizeSmall,
-                  color: theme.hintColor,
-                  decoration: TextDecoration.lineThrough,
-                  decorationColor: theme.hintColor,
-                ),
-              ),
+            ]),
 
           ]),
-
-        ]),
+        ),
       ),
+    );
+  }
+}
+
+/// The server's status label as a soft pill: green when running, blue when scheduled, grey when ended, red otherwise.
+class _StatusPill extends StatelessWidget {
+  final String status;
+  const _StatusPill({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+    final Color color = switch(status) {
+      'running' => t.dark ? const Color(0xFF5FD08D) : const Color(0xFF1F7A45),
+      'scheduled' => t.dark ? const Color(0xFF9DB1FF) : const Color(0xFF3556C9),
+      'ended' => t.textMuted,
+      _ => t.danger,
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Text(status.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 11.5, color: color)),
     );
   }
 }
@@ -111,7 +141,7 @@ class _ThumbnailStrip extends StatelessWidget {
   final int totalCount;
   final int maxVisible;
 
-  static const double _size = 30;
+  static const double _size = 34;
 
   /// How far each circle is tucked under the one before it.
   static const double _overlap = 10;
@@ -121,6 +151,7 @@ class _ThumbnailStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ProfileTokens t = ProfileTokens.of(context);
 
     /// A bundle with no thumbnail of its own still gets one circle, so the row
     /// reads as "no picture" rather than as the strip having failed to render.
@@ -141,19 +172,20 @@ class _ThumbnailStrip extends StatelessWidget {
         return Positioned(
           left: step * index,
           child: Material(
+            color: Colors.transparent,
             borderRadius: BorderRadius.circular(_size / 2),
             child: Container(
               height: _size, width: _size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: theme.disabledColor.withAlpha(50),
-                border: isCounter ? null : Border.all(color: theme.cardColor, width: 1.5),
+                color: isCounter ? t.tileBg : theme.disabledColor.withAlpha(50),
+                border: Border.all(color: isCounter ? t.tileBorder : t.card, width: 1.5),
               ),
               alignment: Alignment.center,
               clipBehavior: Clip.antiAlias,
               child: isCounter ? Text(
                 '+$hiddenCount',
-                style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall),
+                style: robotoBold.copyWith(fontSize: 11, color: t.brandDark),
               ) : ClipOval(child: CustomImageWidget(image: shown[index], height: _size, width: _size, fit: BoxFit.fill)),
             ),
           ),

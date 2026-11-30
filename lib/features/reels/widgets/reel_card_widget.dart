@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/common/widgets/confirmation_dialog_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
-import 'package:sixam_mart_store/common/widgets/custom_ink_well_widget.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/reels/controllers/reels_controller.dart';
 import 'package:sixam_mart_store/features/reels/domain/models/reel_model.dart';
+import 'package:sixam_mart_store/features/reels/widgets/reel_status_pill_widget.dart';
 import 'package:sixam_mart_store/helper/route_helper.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/images.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
+/// One reel in the list: a white rounded card with the thumbnail on the left, the reel number and a status pill, the description,
+/// and a soft panel with views / likes / store visits. The three dots open the actions (view, edit, switch on / off, delete).
 class ReelCardWidget extends StatelessWidget {
   final Reel reel;
   final VoidCallback? onTap;
@@ -24,232 +27,147 @@ class ReelCardWidget extends StatelessWidget {
     return count.toString();
   }
 
-  Color _statusColor(BuildContext context) {
-    switch (reel.reelStatusLabel) {
-      case 'live':
-        return Colors.green;
-      case 'upcoming':
-        return Colors.blue;
-      case 'expired':
-        return Colors.red;
-      case 'deactivated':
-        return Theme.of(context).disabledColor;
-      default:
-        return Theme.of(context).disabledColor;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final Color statusColor = _statusColor(context);
+    final ProfileTokens t = ProfileTokens.of(context);
+    final BorderRadius radius = BorderRadius.circular(18);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        color: Theme.of(context).cardColor,
-        border: Border.all(color: Theme.of(context).disabledColor.withValues(alpha: 0.2)),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).shadowColor.withValues(alpha: 0.05),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: CustomInkWellWidget(
-        onTap: onTap!,
-        radius: Dimensions.radiusDefault,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(
-                left: Dimensions.paddingSizeSmall,
-                top: Dimensions.paddingSizeSmall,
-                bottom: Dimensions.paddingSizeSmall,
-                right: Dimensions.paddingSizeExtraSmall,
-              ),
-              child: _buildThumbnail(context),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildHeaderRow(context, statusColor),
-                    const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                    Text(
-                      reel.description ?? '',
-                      style: robotoRegular.copyWith(
-                        fontSize: Dimensions.fontSizeSmall,
-                        color: Theme.of(context).textTheme.bodyMedium?.color,
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(color: t.card, borderRadius: radius, border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildThumbnail(context, t),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHeaderRow(context, t),
+                      const SizedBox(height: 6),
+                      Text(
+                        reel.description ?? '',
+                        style: robotoRegular.copyWith(fontSize: 13, height: 1.35, color: t.textSecondary),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Divider(thickness: 1, color: Theme.of(context).disabledColor.withAlpha(100),),
-
-                    _buildStatsRow(context),
-                  ],
+                      const SizedBox(height: 10),
+                      _buildStatsRow(context, t),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildThumbnail(BuildContext context) {
+  Widget _buildThumbnail(BuildContext context, ProfileTokens t) {
     return ClipRRect(
-      borderRadius: const BorderRadius.all(Radius.circular(Dimensions.radiusSmall)),
+      borderRadius: BorderRadius.circular(14),
       child: reel.thumbnailFullUrl != null && reel.thumbnailFullUrl!.isNotEmpty
-          ? CustomImageWidget(image: reel.thumbnailFullUrl!, width: 100, height: 120, fit: BoxFit.cover)
-          : _buildPlaceholder(context),
+          ? CustomImageWidget(image: reel.thumbnailFullUrl!, width: 88, height: 128, fit: BoxFit.cover)
+          : Container(
+              width: 88,
+              height: 128,
+              color: t.neutralTileBg,
+              child: Icon(Icons.play_circle_outline_rounded, size: 34, color: t.neutralIcon.withValues(alpha: 0.5)),
+            ),
     );
   }
 
-  Widget _buildPlaceholder(BuildContext context) {
-    return Container(
-      width: 100,
-      height: 120,
-      color: Theme.of(context).disabledColor.withValues(alpha: 0.15),
-      child: Icon(
-        Icons.play_circle_outline,
-        size: 36,
-        color: Theme.of(context).disabledColor.withValues(alpha: 0.5),
-      ),
-    );
-  }
-
-  Widget _buildHeaderRow(BuildContext context, Color statusColor) {
+  Widget _buildHeaderRow(BuildContext context, ProfileTokens t) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Row(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
-              Text(
-                'reel_id'.tr,
-                style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: 'reel_id'.tr, style: robotoMedium.copyWith(fontSize: 13, color: t.textMuted)),
+                  TextSpan(text: ' #${reel.id ?? ''}', style: robotoBold.copyWith(fontSize: 14, color: t.text)),
+                ]),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              Text(
-                ' #${reel.id ?? ''}',
-                style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall),
-              ),
-
-              const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-              Container(
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(Dimensions.radiusLarge),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  vertical: 3,
-                  horizontal: Dimensions.paddingSizeSmall,
-                ),
-                child: Text(
-                  (reel.reelStatusLabel ?? '').tr,
-                  style: robotoMedium.copyWith(
-                    fontSize: Dimensions.fontSizeExtraSmall,
-                    color: statusColor,
-                  ),
-                ),
-              ),
+              ReelStatusPillWidget(status: reel.reelStatusLabel),
             ],
           ),
         ),
         PopupMenuButton<String>(
-          shape: RoundedRectangleBorder(
-            borderRadius: const BorderRadius.all(Radius.circular(Dimensions.radiusDefault)),
-            side: BorderSide(color: Theme.of(context).hintColor.withValues(alpha: 0.1)),
-          ),
           onSelected: (value) => _handleMenuAction(context, value),
+          padding: EdgeInsets.zero,
           itemBuilder: (BuildContext context) {
             return _getMenuItems().map((item) {
               return PopupMenuItem<String>(
                 value: item['value'],
-                height: 40,
+                height: 42,
                 child: Row(children: [
-                  Text(
+                  Expanded(child: Text(
                     (item['label'] as String).tr,
-                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
-                  ),
-
-                  Spacer(),
-                  const SizedBox(width: Dimensions.paddingSizeSmall),
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: robotoMedium.copyWith(fontSize: 13.5),
+                  )),
+                  const SizedBox(width: 12),
                   item['icon']
                 ]),
               );
             }).toList();
           },
-          child: const Icon(Icons.more_vert_sharp, size: 24),
+          child: Container(
+            height: 30, width: 30,
+            margin: const EdgeInsets.only(left: 4),
+            decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(10)),
+            child: Icon(Icons.more_vert_rounded, size: 18, color: t.neutralIcon),
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildStatsRow(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        _statItem(
-          context,
-          icon: Icons.remove_red_eye_outlined,
-          label: 'views'.tr,
-          value: _formatCount(reel.totalViews ?? 0),
-        ),
-        Container(
-          height: 30, width: 2, color: Theme.of(context).disabledColor.withValues(alpha: 0.3),
-        ),
-
-        _statItem(
-          context,
-          icon: Icons.favorite_border,
-          label: 'likes'.tr,
-          value: _formatCount(reel.totalLikes ?? 0),
-        ),
-        Container(
-          height: 30, width: 2, color: Theme.of(context).disabledColor.withValues(alpha: 0.3),
-        ),
-
-        _statItem(
-          context,
-          icon: Icons.store_mall_directory_outlined,
-          label: 'visits'.tr,
-          value: _formatCount(reel.totalStoreVisits ?? 0),
-        ),
-      ],
+  Widget _buildStatsRow(BuildContext context, ProfileTokens t) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        children: [
+          Expanded(child: _statItem(t, icon: Icons.remove_red_eye_outlined, label: 'views'.tr, value: _formatCount(reel.totalViews ?? 0))),
+          Container(height: 26, width: 1, color: t.neutralTileBorder),
+          Expanded(child: _statItem(t, icon: Icons.favorite_border_rounded, label: 'likes'.tr, value: _formatCount(reel.totalLikes ?? 0))),
+          Container(height: 26, width: 1, color: t.neutralTileBorder),
+          Expanded(child: _statItem(t, icon: Icons.store_mall_directory_outlined, label: 'visits'.tr, value: _formatCount(reel.totalStoreVisits ?? 0))),
+        ],
+      ),
     );
   }
 
-  Widget _statItem(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required String value,
-  }) {
+  Widget _statItem(ProfileTokens t, {required IconData icon, required String label, required String value}) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
+        FittedBox(fit: BoxFit.scaleDown, child: Text(value, maxLines: 1, style: robotoBold.copyWith(fontSize: 14, color: t.text))),
+        const SizedBox(height: 1),
         Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 13, color: Theme.of(context).disabledColor),
+            Icon(icon, size: 11, color: t.textMuted),
             const SizedBox(width: 3),
-            Text(
-              label,
-              style: robotoRegular.copyWith(
-                fontSize: Dimensions.fontSizeExtraSmall,
-                color: Theme.of(context).disabledColor,
-              ),
-            ),
+            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: robotoRegular.copyWith(fontSize: 10.5, color: t.textMuted)))),
           ],
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: robotoBold.copyWith(fontSize: Dimensions.fontSizeSmall),
         ),
       ],
     );
@@ -342,19 +260,14 @@ class ReelCardWidget extends StatelessWidget {
         Get.find<ReelsController>().changeReelStatus(reel.id!, 1);
         break;
       case 'delete':
-        Get.dialog(AlertDialog(
-          title: Text('delete_reel'.tr, style: robotoBold),
-          content: Text('are_you_sure_you_want_to_delete_this_reel'.tr, style: robotoRegular),
-          actions: [
-            TextButton(onPressed: () => Get.back(), child: Text('cancel'.tr)),
-            TextButton(
-              onPressed: () {
-                Get.back();
-                Get.find<ReelsController>().deleteReel(reel.id!);
-              },
-              child: Text('delete'.tr, style: robotoMedium.copyWith(color: Colors.red)),
-            ),
-          ],
+        Get.dialog(ConfirmationDialogWidget(
+          icon: Images.deleteDialogIcon,
+          title: 'delete_reel'.tr,
+          description: 'are_you_sure_you_want_to_delete_this_reel'.tr,
+          onYesPressed: () {
+            Get.back();
+            Get.find<ReelsController>().deleteReel(reel.id!);
+          },
         ));
         break;
     }

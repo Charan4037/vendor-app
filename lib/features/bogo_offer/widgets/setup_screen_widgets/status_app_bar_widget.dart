@@ -18,7 +18,7 @@ class _StatusAppBarWidget extends StatelessWidget implements PreferredSizeWidget
           child: Text(
             offerId != null ? '${'bogo_offer'.tr} #$offerId' : 'bogo_offer'.tr,
             maxLines: 1, overflow: TextOverflow.ellipsis,
-            style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge, fontWeight: FontWeight.w600, color: theme.textTheme.bodyLarge!.color),
+            style: robotoBold.copyWith(fontSize: 18, height: 1.2, color: theme.textTheme.bodyLarge!.color),
           ),
         ),
         const SizedBox(width: Dimensions.paddingSizeSmall),
@@ -26,20 +26,21 @@ class _StatusAppBarWidget extends StatelessWidget implements PreferredSizeWidget
       ]),
       centerTitle: true,
       leading: IconButton(
-        icon: const Icon(Icons.arrow_back_ios),
+        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
         color: theme.textTheme.bodyLarge!.color,
         onPressed: onBackPressed ?? () => Navigator.pop(context),
       ),
       backgroundColor: theme.cardColor,
-      surfaceTintColor: theme.cardColor,
-      shadowColor: theme.hintColor.withValues(alpha: 0.5),
-      elevation: 2,
-      scrolledUnderElevation: 2,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.black.withValues(alpha: Get.isDarkMode ? 0.0 : 0.10),
+      shape: Border(bottom: BorderSide(color: Get.isDarkMode ? Colors.white.withValues(alpha: 0.1) : const Color(0xFFE3E9E5))),
+      elevation: 1,
+      scrolledUnderElevation: 1,
     );
   }
 
   @override
-  Size get preferredSize => Size(1170, GetPlatform.isDesktop ? 70 : 50);
+  Size get preferredSize => Size(1170, GetPlatform.isDesktop ? 70 : 60);
 }
 
 class _StatusPill extends StatelessWidget {
@@ -48,20 +49,6 @@ class _StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final Color color = switch(status) {
-      BogoOfferStatus.approved => theme.secondaryHeaderColor,
-      BogoOfferStatus.rejected => theme.colorScheme.error,
-      _ => theme.disabledColor,
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-      ),
-      child: Text(status.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: color)),
-    );
+    return OfferPill(text: status.tr, kind: offerPillKindOf(status), fontSize: 11.5);
   }
 }

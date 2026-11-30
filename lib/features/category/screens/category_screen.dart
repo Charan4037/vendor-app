@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:sixam_mart_store/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
 import 'package:sixam_mart_store/features/category/controllers/category_controller.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/category/domain/models/category_model.dart';
 import 'package:sixam_mart_store/features/category/screens/add_my_category_screen.dart';
 import 'package:sixam_mart_store/features/category/screens/assign_my_category_screen.dart';
@@ -68,15 +69,18 @@ class _CategoryScreenState extends State<CategoryScreen> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     return Scaffold(
+      backgroundColor: t.page,
 
       appBar: CustomAppBarWidget(title: 'categories'.tr),
 
       floatingActionButton: _showMyCategory && _isMyCategory ? FloatingActionButton(
         heroTag: 'category_fab',
-        backgroundColor: Theme.of(context).primaryColor,
+        backgroundColor: t.brand,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         onPressed: () => Get.to(() => const AddMyCategoryScreen()),
-        child: const Icon(Icons.add, color: Colors.white),
+        child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
       ) : null,
 
       body: NestedScrollView(
@@ -195,68 +199,81 @@ class _SplashAwareTabButtonDelegate extends SliverPersistentHeaderDelegate {
     required this.showMyCategory,
   });
 
-  static const double _height = 55.0;
+  static const double _heightWithTabs = 72.0;
 
   @override
-  double get minExtent => _height;
+  double get minExtent => showMyCategory ? _heightWithTabs : 0;
 
   @override
-  double get maxExtent => _height;
+  double get maxExtent => showMyCategory ? _heightWithTabs : 0;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
+    /// without "My Category" there is nothing to switch between, so no tabs are drawn
+    if(!showMyCategory) {
+      return const SizedBox.shrink();
+    }
+
+    final List<String> labels = ['main_category'.tr, 'my_category'.tr];
+
     return Container(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-      child: Row(mainAxisAlignment: MainAxisAlignment.start, children: [
-        _TabButton(
-          label: 'main_category'.tr,
-          isSelected: !isMyCategory,
-          onTap: () => tabController.animateTo(0),
+      color: t.page,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(color: t.segmentTrack, borderRadius: BorderRadius.circular(18)),
+        child: AnimatedBuilder(
+          animation: tabController.animation!,
+          builder: (context, _) {
+            final double position = tabController.animation!.value;   // 0 .. 1, moves with the swipe
+
+            return Stack(children: [
+
+              /// the chip under the chosen tab
+              Align(
+                alignment: Alignment(-1 + 2 * position, 0),
+                child: FractionallySizedBox(
+                  widthFactor: 0.5, heightFactor: 1,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: t.brand, borderRadius: BorderRadius.circular(14),
+                      boxShadow: t.segmentChipShadow,
+                    ),
+                  ),
+                ),
+              ),
+
+              Row(children: [
+                for(int i = 0; i < 2; i++)
+                  Expanded(child: Semantics(
+                    button: true, selected: (position.round() == i), label: labels[i],
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => tabController.animateTo(i),
+                      child: Center(child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Text(
+                          labels[i], maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: (position.round() == i ? robotoBold : robotoMedium).copyWith(
+                            fontSize: 14, color: Color.lerp(t.textSecondary, Colors.white, (1 - (position - i).abs()).clamp(0.0, 1.0)),
+                          ),
+                        ),
+                      )),
+                    ),
+                  )),
+              ]),
+
+            ]);
+          },
         ),
-        if(showMyCategory) ...[
-          const SizedBox(width: Dimensions.paddingSizeSmall),
-          _TabButton(
-            label: 'my_category'.tr,
-            isSelected: isMyCategory,
-            onTap: () => tabController.animateTo(1),
-          ),
-        ]
-      ]),
+      ),
     );
   }
 
   @override
   bool shouldRebuild(covariant _SplashAwareTabButtonDelegate oldDelegate) => true;
-}
-
-class _TabButton extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _TabButton({required this.label, required this.isSelected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeSmall),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: isSelected ? Theme.of(context).primaryColor : Theme.of(context).disabledColor.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(Dimensions.radiusExtraLarge),
-        ),
-        child: Text(
-          label,
-          style: isSelected ? robotoMedium.copyWith(color: Theme.of(context).cardColor, fontSize: Dimensions.fontSizeSmall)
-              : robotoRegular.copyWith( fontSize: Dimensions.fontSizeSmall),
-        ),
-      ),
-    );
-  }
 }
 
 class _MainCategoryTab extends StatelessWidget {
@@ -281,74 +298,112 @@ class _MainCategoryTab extends StatelessWidget {
             ? categories.isNotEmpty
             ? ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           itemCount: categories.length,
           itemBuilder: (context, index) {
             return Padding(
-              padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-              child: InkWell(
-                onTap: () {
-                  Get.to(() => CategoryProductScreen(
-                    categoryId: categories![index].id!,
-                    categoryName: categories[index].name ?? '',
-                  ));
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-                    boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 5)],
-                  ),
-                  child: Row(children: [
-
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                      child: CustomImageWidget(
-                        image: '${categories![index].imageFullUrl}',
-                        height: 60, width: 65, fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(categories[index].name?.trim() ?? '', style: robotoMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-                        Text(
-                          (categories[index].childesCount ?? 0) > 0
-                              ? '${categories[index].childesCount} ${'sub_category'.tr}'
-                              : 'no_sub_category'.tr,
-                          style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
-                        ),
-                      ]),
-                    ),
-                    const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: Dimensions.paddingSizeExtraSmall),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
-                      ),
-                      child: Text(
-                        (categories[index].productsCount ?? 0) > 0
-                            ? '${categories[index].productsCount} ${categoryController.isServiceModule ? 'services'.tr : 'items'.tr}'
-                            : (categoryController.isServiceModule ? 'no_service_available'.tr : 'no_item_available'.tr),
-                        style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
-                      ),
-                    ),
-
-                  ]),
-                ),
-              ),
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _MainCategoryItem(category: categories![index], isService: categoryController.isServiceModule),
             );
           },
         )
-            : Center(child: Text('no_category_found'.tr))
+            : ListView(physics: const AlwaysScrollableScrollPhysics(), children: [_CategoryEmpty(text: 'no_category_found'.tr)])
             : const Center(child: CircularProgressIndicator()),
       );
     });
+  }
+}
+
+/// A category of the shop's main list: its picture, the name, how many sub categories it has and how many items are in it.
+class _MainCategoryItem extends StatelessWidget {
+  final CategoryModel category;
+  final bool isService;
+  const _MainCategoryItem({required this.category, required this.isService});
+
+  @override
+  Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+    final int count = category.productsCount ?? 0;
+
+    return Material(
+      color: t.card, borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Get.to(() => CategoryProductScreen(categoryId: category.id!, categoryName: category.name ?? '')),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow),
+          child: Row(children: [
+
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: CustomImageWidget(image: '${category.imageFullUrl}', height: 64, width: 64, fit: BoxFit.cover),
+            ),
+            const SizedBox(width: 14),
+
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(category.name?.trim() ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 15.5, height: 1.25, color: t.text)),
+              const SizedBox(height: 4),
+              Text(
+                (category.childesCount ?? 0) > 0 ? '${category.childesCount} ${'sub_category'.tr}' : 'no_sub_category'.tr,
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: robotoRegular.copyWith(fontSize: 13, color: t.textMuted),
+              ),
+              const SizedBox(height: 8),
+              _CountPill(text: count > 0 ? '$count ${isService ? 'services'.tr : 'items'.tr}' : (isService ? 'no_service_available'.tr : 'no_item_available'.tr), active: count > 0),
+            ])),
+            const SizedBox(width: 8),
+
+            Icon(Icons.chevron_right_rounded, size: 26, color: t.chevron),
+
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// "12 Items": a small pill, green when there are items and grey when there are none.
+class _CountPill extends StatelessWidget {
+  final String text;
+  final bool active;
+  const _CountPill({required this.text, required this.active});
+
+  @override
+  Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: active ? t.tileBg : t.neutralTileBg, borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: active ? t.tileBorder : t.neutralTileBorder),
+      ),
+      child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 12, color: active ? t.brandDark : t.textMuted)),
+    );
+  }
+}
+
+class _CategoryEmpty extends StatelessWidget {
+  final String text;
+  const _CategoryEmpty({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 90, 32, 40),
+      child: Column(children: [
+        Container(
+          height: 84, width: 84,
+          decoration: BoxDecoration(color: t.tileBg, shape: BoxShape.circle, border: Border.all(color: t.tileBorder, width: 1.5)),
+          child: Icon(Icons.category_outlined, size: 38, color: t.brandDark),
+        ),
+        const SizedBox(height: 18),
+        Text(text, textAlign: TextAlign.center, style: robotoBold.copyWith(fontSize: 17, color: t.text)),
+      ]),
+    );
   }
 }
 
@@ -370,7 +425,7 @@ class _MyCategoryTab extends StatelessWidget {
         onRefresh: () => controller.getMyCategoryList(search: searchController.text),
         child: items.isNotEmpty ? ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
           itemCount: items.length + 2,
           itemBuilder: (context, index) {
             if (index == 0) {
@@ -378,23 +433,21 @@ class _MyCategoryTab extends StatelessWidget {
             }
             if (index == 1) {
               return Padding(
-                padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-                child: Text('available_category'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge)),
+                padding: const EdgeInsets.only(bottom: 12, top: 4),
+                child: Text('available_category'.tr, style: robotoBold.copyWith(fontSize: 17, color: ProfileTokens.of(context).text)),
               );
             }
             return Padding(
-              padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
+              padding: const EdgeInsets.only(bottom: 12),
               child: _MyCategoryItem(category: items[index - 2], controller: controller),
             );
           },
         ) : ListView(
           physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
             const _CategoryInfoBanner(),
-            SizedBox(
-              height: MediaQuery.of(context).size.height * 0.4,
-              child: Center(child: Text('no_category_found'.tr)),
-            ),
+            _CategoryEmpty(text: 'no_category_found'.tr),
           ],
         ),
       );
@@ -407,28 +460,30 @@ class _CategoryInfoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     final bool isServiceModule = Get.find<CategoryController>().isServiceModule;
+
     return Container(
-      margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeDefault),
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF8E7),
-        borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-        border: Border.all(color: const Color(0xFFFFE082), width: 1),
+        color: t.badgeWarnBg.withValues(alpha: t.dark ? 1 : 0.6),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: t.planAccent.withValues(alpha: t.dark ? 0.4 : 0.55)),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
         Container(
-          height: 28, width: 28,
-          decoration: const BoxDecoration(color: Color(0xFFFFA726), shape: BoxShape.circle),
-          child: const Icon(Icons.info_outline, color: Colors.white, size: 18),
+          height: 30, width: 30,
+          decoration: BoxDecoration(color: t.planAccent, shape: BoxShape.circle),
+          child: Icon(Icons.info_outline_rounded, color: t.dark ? const Color(0xFF3A2A06) : Colors.white, size: 18),
         ),
-        const SizedBox(width: Dimensions.paddingSizeSmall),
+        const SizedBox(width: 12),
 
         Expanded(
           child: Text(
             isServiceModule ? 'my_service_list_note'.tr : 'my_category_list_note'.tr,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: const Color(0xFF7A5C00)),
+            style: robotoMedium.copyWith(fontSize: 13, height: 1.4, color: t.badgeWarnText),
           ),
         ),
       ]),
@@ -443,67 +498,52 @@ class _MyCategoryItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+    final ProfileTokens t = ProfileTokens.of(context);
+
+    return Material(
+      color: t.card, borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+      borderRadius: BorderRadius.circular(20),
       onTap: () => Get.to(() => MyCategoryProductScreen(
         categoryId: category.id!,
         categoryName: category.name ?? '',
       )),
       child: Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-          boxShadow: const [BoxShadow(color: Colors.black12, spreadRadius: 0, blurRadius: 5)],
-        ),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: t.cardBorder), boxShadow: t.cardShadow),
         child: Row(children: [
 
           ClipRRect(
-            borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+            borderRadius: BorderRadius.circular(16),
             child: CustomImageWidget(
               image: category.imageFullUrl ?? '',
-              height: 60, width: 65, fit: BoxFit.cover,
+              height: 64, width: 64, fit: BoxFit.cover,
             ),
           ),
-          const SizedBox(width: Dimensions.paddingSizeSmall),
+          const SizedBox(width: 14),
 
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(category.name ?? '', style: robotoMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(category.name ?? '', style: robotoBold.copyWith(fontSize: 15.5, height: 1.25, color: t.text), maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 4),
-
-              Row(children: [
-                Text(
-                  'ID #${category.id}',
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeExtraSmall),
-                  child: Text('|', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor)),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeSmall, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).disabledColor.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                  ),
-                  child: Text(
-                    '${category.productsCount ?? 0} ${controller.isServiceModule ? 'services'.tr : 'items'.tr}',
-                    style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor),
-                  ),
-                ),
-              ]),
+              Text('ID #${category.id}', style: robotoRegular.copyWith(fontSize: 13, color: t.textMuted)),
+              const SizedBox(height: 8),
+              _CountPill(
+                text: '${category.productsCount ?? 0} ${controller.isServiceModule ? 'services'.tr : 'items'.tr}',
+                active: (category.productsCount ?? 0) > 0,
+              ),
             ]),
           ),
+          const SizedBox(width: 6),
 
           Container(
             height: 40, width: 40,
             decoration: BoxDecoration(
-              color: Theme.of(context).disabledColor.withAlpha(30),
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              color: t.neutralTileBg,
+              shape: BoxShape.circle,
             ),
             child: PopupMenuButton<String>(
-              icon: Icon(Icons.more_vert, color: Theme.of(context).primaryColor),
+              icon: Icon(Icons.more_vert_rounded, color: t.neutralIcon),
               iconSize: 24,
               padding: EdgeInsets.zero,
               menuPadding: EdgeInsets.zero,
@@ -584,6 +624,7 @@ class _MyCategoryItem extends StatelessWidget {
           ),
 
         ]),
+      ),
       ),
     );
   }

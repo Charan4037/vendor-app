@@ -7,6 +7,7 @@ import 'package:sixam_mart_store/common/widgets/custom_image_widget.dart';
 import 'package:sixam_mart_store/common/widgets/custom_snackbar_widget.dart';
 import 'package:sixam_mart_store/features/category/controllers/category_controller.dart';
 import 'package:sixam_mart_store/features/category/domain/models/assignable_food_model.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/helper/price_converter_helper.dart';
 import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
@@ -127,10 +128,11 @@ class _AssignMyCategoryScreenState extends State<AssignMyCategoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     return GetBuilder<CategoryController>(builder: (ctrl) {
         final List<AssignableFood>? foods = ctrl.assignableFoodList;
         if (foods == null) {
-          return const Center(child: CircularProgressIndicator());
+          return Center(child: CircularProgressIndicator(color: t.brand));
         }
 
         return AnimatedPadding(
@@ -142,8 +144,8 @@ class _AssignMyCategoryScreenState extends State<AssignMyCategoryScreen> {
               maxHeight: MediaQuery.of(context).size.height * 0.92,
             ),
             child: Material(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(Dimensions.radiusExtraLarge)),
+              color: t.page,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
               clipBehavior: Clip.antiAlias,
               child: Column(children: [
 
@@ -174,28 +176,32 @@ class _AssignMyCategoryScreenState extends State<AssignMyCategoryScreen> {
                       foods.isEmpty ? SliverFillRemaining(
                         hasScrollBody: false,
                         child: Padding(
-                          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+                          padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.inventory_2_outlined, size: 56, color: Theme.of(context).disabledColor.withValues(alpha: 0.4)),
-                              const SizedBox(height: Dimensions.paddingSizeDefault),
+                              Container(
+                                height: 84, width: 84,
+                                decoration: BoxDecoration(color: t.tileBg, shape: BoxShape.circle, border: Border.all(color: t.tileBorder, width: 1.5)),
+                                child: Icon(Icons.inventory_2_outlined, size: 38, color: t.brandDark),
+                              ),
+                              const SizedBox(height: 18),
                               Text(
                                 'all_items_assigned_title'.tr,
                                 textAlign: TextAlign.center,
-                                style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor),
+                                style: robotoBold.copyWith(fontSize: 17, color: t.text),
                               ),
-                              const SizedBox(height: Dimensions.paddingSizeSmall),
+                              const SizedBox(height: 6),
                               Text(
                                 'all_items_assigned_subtitle'.tr,
                                 textAlign: TextAlign.center,
-                                style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).disabledColor),
+                                style: robotoRegular.copyWith(fontSize: 13.5, height: 1.4, color: t.textMuted),
                               ),
                             ],
                           ),
                         ),
                       ) : SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, Dimensions.paddingSizeSmall, Dimensions.paddingSizeDefault, Dimensions.paddingSizeDefault),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                         sliver: SliverList(
                           delegate: SliverChildBuilderDelegate(
                             (context, index) {
@@ -204,7 +210,7 @@ class _AssignMyCategoryScreenState extends State<AssignMyCategoryScreen> {
                                   padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeSmall),
                                   child: Center(
                                     child: CircularProgressIndicator(
-                                      valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
+                                      valueColor: AlwaysStoppedAnimation<Color>(t.brand),
                                     ),
                                   ),
                                 );
@@ -215,7 +221,7 @@ class _AssignMyCategoryScreenState extends State<AssignMyCategoryScreen> {
                               final bool alreadyAssigned = food.isAssigned == true;
 
                               return Padding(
-                                padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
+                                padding: const EdgeInsets.only(bottom: 10),
                                 child: _AssignItemCard(
                                   food: food,
                                   alreadyAssigned: alreadyAssigned,
@@ -256,21 +262,23 @@ class _BottomSheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
+
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, Dimensions.paddingSizeSmall, Dimensions.paddingSizeDefault, 0),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
         child: Column(children: [
 
           Container(
-            height: 5,
-            width: 48,
+            height: 4,
+            width: 40,
             decoration: BoxDecoration(
-              color: Theme.of(context).disabledColor.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
+              color: t.neutralTileBorder,
+              borderRadius: BorderRadius.circular(4),
             ),
           ),
-          const SizedBox(height: Dimensions.paddingSizeSmall),
+          const SizedBox(height: 12),
 
           Row(children: [
 
@@ -279,7 +287,7 @@ class _BottomSheetHeader extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge),
+                style: robotoBold.copyWith(fontSize: 19, color: t.text),
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -288,18 +296,20 @@ class _BottomSheetHeader extends StatelessWidget {
 
             InkWell(
               onTap: () => Get.back(),
-              borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-              child: Padding(
-                padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                child: Icon(Icons.close, color: Theme.of(context).hintColor),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                height: 40, width: 40,
+                decoration: BoxDecoration(color: t.neutralTileBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: t.neutralTileBorder)),
+                child: Icon(Icons.close_rounded, size: 20, color: t.neutralIcon),
               ),
             ),
 
           ]),
+          const SizedBox(height: 2),
 
           Text(
             'assign_unassigned_items'.tr,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).hintColor),
+            style: robotoRegular.copyWith(fontSize: 13.5, color: t.textMuted),
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -318,31 +328,34 @@ class _TopMessagesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     final bool isServiceModule = Get.find<CategoryController>().isServiceModule;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, Dimensions.paddingSizeDefault, Dimensions.paddingSizeDefault, 0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Column(children: [
 
         _MessageCard(
-          icon: Icons.info,
-          iconColor: const Color(0xFFFFB233),
-          backgroundColor: const Color(0xFFFFF7E8),
+          icon: Icons.info_outline_rounded,
+          iconColor: t.planAccent,
+          backgroundColor: t.badgeWarnBg.withValues(alpha: t.dark ? 1 : 0.6),
+          borderColor: t.planAccent.withValues(alpha: t.dark ? 0.4 : 0.55),
           child: Text(
             isServiceModule ? 'assign_service_note'.tr : 'assign_category_note'.tr,
-            style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, height: 1.5, color: Theme.of(context).textTheme.bodyLarge!.color),
+            style: robotoMedium.copyWith(fontSize: 13, height: 1.4, color: t.badgeWarnText),
           ),
         ),
-        const SizedBox(height: Dimensions.paddingSizeDefault),
+        const SizedBox(height: 12),
         if (uncategorised.isNotEmpty && unassignedCount > 0) _MessageCard(
-          icon: Icons.warning_rounded,
-          iconColor: const Color(0xFFFF4D4F),
-          backgroundColor: const Color(0xFFFFE8E8),
+          icon: Icons.warning_amber_rounded,
+          iconColor: t.danger,
+          backgroundColor: t.danger.withValues(alpha: t.dark ? 0.14 : 0.07),
+          borderColor: t.dangerBorder,
           child: RichText(
             text: TextSpan(
-              style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeDefault, height: 1.5, color: Theme.of(context).textTheme.bodyLarge!.color),
+              style: robotoRegular.copyWith(fontSize: 13, height: 1.4, color: t.textSecondary),
               children: [
                 TextSpan(text: '${'there_are'.tr} '),
-                TextSpan(text: '$unassignedCount ${(isServiceModule ? 'services'.tr : 'items'.tr).toLowerCase()}', style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge!.color)),
+                TextSpan(text: '$unassignedCount ${(isServiceModule ? 'services'.tr : 'items'.tr).toLowerCase()}', style: robotoBold.copyWith(fontSize: 13, color: t.text)),
                 TextSpan(text: ' ${isServiceModule ? 'unassigned_services_message'.tr : 'unassigned_items_message'.tr}'),
               ],
             ),
@@ -358,22 +371,24 @@ class _MessageCard extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
   final Color backgroundColor;
+  final Color borderColor;
   final Widget child;
-  const _MessageCard({required this.icon, required this.iconColor, required this.backgroundColor, required this.child});
+  const _MessageCard({required this.icon, required this.iconColor, required this.backgroundColor, required this.borderColor, required this.child});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: borderColor),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
         Icon(icon, color: iconColor, size: 22),
-        const SizedBox(width: Dimensions.paddingSizeSmall),
+        const SizedBox(width: 12),
 
         Expanded(child: child),
 
@@ -395,7 +410,7 @@ class _SearchHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     return Container(
-      color: Theme.of(context).scaffoldBackgroundColor,
+      color: ProfileTokens.of(context).page,
       child: child,
     );
   }
@@ -414,9 +429,10 @@ class _SearchAndListHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ProfileTokens t = ProfileTokens.of(context);
     final bool isServiceModule = Get.find<CategoryController>().isServiceModule;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeDefault, Dimensions.paddingSizeSmall, Dimensions.paddingSizeDefault, 0),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       child: Column(children: [
 
         TextField(
@@ -427,26 +443,30 @@ class _SearchAndListHeader extends StatelessWidget {
             hintText: isServiceModule ? 'search_by_service_name'.tr : 'search_by_item_name'.tr,
             hintStyle: robotoRegular.copyWith(color: Theme.of(context).hintColor),
             prefixIcon: Icon(Icons.search, color: Theme.of(context).hintColor),
-            contentPadding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             filled: true,
-            fillColor: Theme.of(context).cardColor,
+            fillColor: t.card,
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(30),
-              borderSide: BorderSide(color: Theme.of(context).disabledColor.withValues(alpha: 0.25)),
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: t.neutralTileBorder),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(30),
-              borderSide: BorderSide(color: Theme.of(context).primaryColor),
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide(color: t.brand, width: 1.6),
             ),
           ),
         ),
-        const SizedBox(height: Dimensions.paddingSizeDefault),
+        const SizedBox(height: 10),
 
         Row(children: [
 
-          Expanded(child: Text(isServiceModule ? 'service_list'.tr : 'item_list'.tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge))),
+          Expanded(child: Text(isServiceModule ? 'service_list'.tr : 'item_list'.tr, style: robotoBold.copyWith(fontSize: 17, color: t.text))),
 
-          Text('$selectedCount ${'selected'.tr}', style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).textTheme.bodyLarge!.color)),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: selectedCount > 0 ? t.tileBg : t.neutralTileBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: selectedCount > 0 ? t.tileBorder : t.neutralTileBorder)),
+            child: Text('$selectedCount ${'selected'.tr}', style: robotoBold.copyWith(fontSize: 12, color: selectedCount > 0 ? t.brandDark : t.textMuted)),
+          ),
 
         ]),
 
@@ -469,8 +489,7 @@ class _AssignItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color primaryColor = Theme.of(context).primaryColor;
-    final Color disabledColor = Theme.of(context).disabledColor;
+    final ProfileTokens t = ProfileTokens.of(context);
 
     Color cardColor;
     Color borderColor;
@@ -479,23 +498,23 @@ class _AssignItemCard extends StatelessWidget {
     Color checkColor;
 
     if (alreadyAssigned) {
-      cardColor = Theme.of(context).disabledColor.withValues(alpha: 0.07);
-      borderColor = disabledColor.withValues(alpha: 0.2);
+      cardColor = t.neutralTileBg;
+      borderColor = t.neutralTileBorder;
       shadow = null;
-      checkIcon = Icons.check_box;
-      checkColor = disabledColor;
+      checkIcon = Icons.check_box_rounded;
+      checkColor = t.textMuted;
     } else if (userSelected) {
-      cardColor = Theme.of(context).cardColor;
-      borderColor = disabledColor.withValues(alpha: 0.16);
-      shadow = const [BoxShadow(color: Colors.black12, blurRadius: 6, spreadRadius: 0)];
-      checkIcon = Icons.check_box;
-      checkColor = primaryColor;
+      cardColor = t.tileBg;
+      borderColor = t.brand;
+      shadow = null;
+      checkIcon = Icons.check_box_rounded;
+      checkColor = t.brand;
     } else {
-      cardColor = Theme.of(context).cardColor;
-      borderColor = disabledColor.withValues(alpha: 0.16);
-      shadow = const [BoxShadow(color: Colors.black12, blurRadius: 6, spreadRadius: 0)];
-      checkIcon = Icons.check_box_outline_blank;
-      checkColor = disabledColor;
+      cardColor = t.card;
+      borderColor = t.cardBorder;
+      shadow = t.cardShadow;
+      checkIcon = Icons.check_box_outline_blank_rounded;
+      checkColor = t.chevron;
     }
 
     return GestureDetector(
@@ -503,32 +522,32 @@ class _AssignItemCard extends StatelessWidget {
       child: MouseRegion(
         cursor: alreadyAssigned ? SystemMouseCursors.forbidden : SystemMouseCursors.click,
         child: Container(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: cardColor,
-            borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
-            border: Border.all(color: borderColor),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: borderColor, width: userSelected ? 1.5 : 1),
             boxShadow: shadow,
           ),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
 
           Opacity(
-            opacity: alreadyAssigned ? 0.45 : 1.0,
+            opacity: alreadyAssigned ? 0.5 : 1.0,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
+              borderRadius: BorderRadius.circular(14),
               child: food.imageFullUrl != null
                   ? CustomImageWidget(image: food.imageFullUrl!, height: 70, width: 70, fit: BoxFit.cover)
                   : Container(
                       height: 70, width: 70,
                       decoration: BoxDecoration(
-                        color: disabledColor.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(Dimensions.radiusMedium),
+                        color: t.neutralTileBg,
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                      child: Icon(Icons.shopping_bag_outlined, color: disabledColor),
+                      child: Icon(Icons.shopping_bag_outlined, color: t.textMuted),
                     ),
             ),
           ),
-          const SizedBox(width: Dimensions.paddingSizeSmall),
+          const SizedBox(width: 12),
 
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -536,8 +555,8 @@ class _AssignItemCard extends StatelessWidget {
               Text(
                 'ID #${food.id}',
                 style: robotoRegular.copyWith(
-                  fontSize: Dimensions.fontSizeSmall,
-                  color: alreadyAssigned ? disabledColor : Theme.of(context).hintColor,
+                  fontSize: 12.5,
+                  color: t.textMuted,
                 ),
               ),
               const SizedBox(height: 2),
@@ -545,8 +564,8 @@ class _AssignItemCard extends StatelessWidget {
               Text(
                 food.name ?? '',
                 style: robotoBold.copyWith(
-                  fontSize: Dimensions.fontSizeDefault,
-                  color: alreadyAssigned ? disabledColor : null,
+                  fontSize: 15,
+                  color: alreadyAssigned ? t.textMuted : t.text,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -555,22 +574,22 @@ class _AssignItemCard extends StatelessWidget {
 
               FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
+                alignment: AlignmentDirectional.centerStart,
                 child: RichText(
                   maxLines: 1,
                   text: TextSpan(
                     children:[
                       TextSpan(
                       text: '${'price'.tr} : ${PriceConverterHelper.convertPrice(food.price)}',
-                      style: robotoRegular.copyWith(
-                        fontSize: Dimensions.fontSizeDefault,
-                        color: alreadyAssigned ? disabledColor : Theme.of(context).hintColor,
+                      style: robotoMedium.copyWith(
+                        fontSize: 13.5,
+                        color: alreadyAssigned ? t.textMuted : t.textSecondary,
                       )),
                       food.variationsCount! > 0 ? TextSpan(
                         text: ' |  ${'variation'.tr} : ${food.variationsCount}',
                         style: robotoRegular.copyWith(
-                          fontSize: Dimensions.fontSizeDefault,
-                          color: alreadyAssigned ? disabledColor : Theme.of(context).hintColor,
+                          fontSize: 13.5,
+                          color: t.textMuted,
                         )) : const TextSpan(),
                     ],
                   ),
@@ -579,6 +598,7 @@ class _AssignItemCard extends StatelessWidget {
 
             ]),
           ),
+          const SizedBox(width: 6),
 
           Icon(checkIcon, color: checkColor, size: 26),
 
@@ -605,8 +625,8 @@ class _BottomActionBar extends StatelessWidget {
         MediaQuery.of(context).padding.bottom + Dimensions.paddingSizeSmall,
       ),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, -2))],
+        color: ProfileTokens.of(context).card,
+        border: Border(top: BorderSide(color: ProfileTokens.of(context).cardBorder)),
       ),
       child: Row(children: [
 
@@ -615,6 +635,7 @@ class _BottomActionBar extends StatelessWidget {
             buttonText: 'reset'.tr,
             transparent: true,
             isBorder: true,
+            borderColor: ProfileTokens.of(context).brand,
             height: 50,
             onPressed: onReset,
           ),

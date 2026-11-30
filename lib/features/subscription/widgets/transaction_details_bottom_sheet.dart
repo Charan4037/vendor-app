@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/features/auth/widgets/flow_widgets.dart';
+import 'package:sixam_mart_store/features/menu/widgets/profile_tokens.dart';
 import 'package:sixam_mart_store/features/subscription/domain/models/subscription_transaction_model.dart';
 import 'package:sixam_mart_store/helper/date_converter_helper.dart';
 import 'package:sixam_mart_store/helper/price_converter_helper.dart';
 import 'package:sixam_mart_store/util/app_constants.dart';
-import 'package:sixam_mart_store/util/dimensions.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
 class TransactionDetailsBottomSheet extends StatelessWidget {
@@ -13,116 +14,70 @@ class TransactionDetailsBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(Dimensions.radiusExtraLarge),
-          topRight: Radius.circular(Dimensions.radiusExtraLarge),
-        ),
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+    final ProfileTokens t = ProfileTokens.of(context);
+    final String status = transactions.planType == 'renew' ? 'renewed'.tr : transactions.planType == 'new_plan' ? 'migrated'.tr : transactions.planType == 'free_trial' ? 'free_trial'.tr : 'purchased'.tr;
 
-        Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Theme.of(context).disabledColor.withValues(alpha: 0.07),
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(Dimensions.radiusExtraLarge),
-              topRight: Radius.circular(Dimensions.radiusExtraLarge),
-            ),
+    return FlowSheet(
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+        child: SafeArea(top: false, child: Column(mainAxisSize: MainAxisSize.min, children: [
+
+          const FlowIconTile(icon: Icons.check_rounded, size: 64, round: true),
+          const SizedBox(height: 14),
+
+          Text('${'transaction_successful'.tr}!', textAlign: TextAlign.center, style: robotoBold.copyWith(fontSize: 20, height: 1.25, color: t.text)),
+          const SizedBox(height: 4),
+
+          Text('${'for'.tr} ${transactions.package!.packageName} ${'package'.tr}', textAlign: TextAlign.center, style: robotoMedium.copyWith(fontSize: 14, color: t.textMuted)),
+          const SizedBox(height: 12),
+
+          FlowPill(label: '${'purchase_status'.tr} : $status'),
+
+          if((transactions.store?.name ?? '').isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(transactions.store!.name!, textAlign: TextAlign.center, style: robotoBold.copyWith(fontSize: 16, color: t.text)),
+          ],
+          const SizedBox(height: 8),
+
+          Text.rich(
+            textAlign: TextAlign.center,
+            TextSpan(children: [
+              TextSpan(text: 'thank_you_for_transaction_with'.tr, style: robotoRegular.copyWith(color: t.textMuted, fontSize: 13.5, height: 1.45)),
+              TextSpan(text: ' ${AppConstants.appName} ', style: robotoBold.copyWith(color: t.brandDark, fontSize: 13.5)),
+              TextSpan(text: '${'in'.tr} ${transactions.package!.packageName} ${'package'.tr}', style: robotoRegular.copyWith(color: t.textMuted, fontSize: 13.5, height: 1.45)),
+            ]),
           ),
-          child: Column(children: [
+          const SizedBox(height: 18),
 
-            const SizedBox(height: Dimensions.paddingSizeLarge),
+          FlowCard(
+            radius: 18,
+            padding: const EdgeInsets.all(16),
+            shadow: false,
+            color: t.neutralTileBg,
+            borderColor: t.neutralTileBorder,
+            child: Column(children: [
 
-            Container(
-              height: 5, width: 50,
-              decoration: BoxDecoration(
-                color: Theme.of(context).disabledColor.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              ),
-            ),
-            const SizedBox(height: Dimensions.paddingSizeDefault),
+              FlowInfoRow(label: 'transaction_id'.tr, value: transactions.id!),
+              Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1, color: t.divider)),
 
-            Column(children: [
+              FlowInfoRow(label: 'package_name'.tr, value: transactions.package?.packageName ?? ''),
+              Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1, color: t.divider)),
 
-              Text('${'transaction_successful'.tr}!', style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).textTheme.bodyLarge!.color?.withValues(alpha: 0.6))),
+              FlowInfoRow(label: 'time'.tr, value: DateConverterHelper.utcToDate(transactions.createdAt!)),
+              Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1, color: t.divider)),
 
-              Text('${'for'.tr} ${transactions.package!.packageName} ${'package'.tr}', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
+              FlowInfoRow(label: 'validity'.tr, value: '${transactions.validity} ${'days'.tr}'),
+              Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1, color: t.divider)),
 
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Text('${'purchase_status'.tr} : ', style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall)),
-                Text(
-                  transactions.planType == 'renew' ? 'renewed'.tr : transactions.planType == 'new_plan' ? 'migrated'.tr : transactions.planType == 'free_trial' ? 'free_trial'.tr : 'purchased'.tr,
-                  style: robotoBold.copyWith(color: Theme.of(context).primaryColor),
-                ),
-              ]),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-
-              Text(transactions.store?.name ?? '', style: robotoBold.copyWith(fontSize: 15)),
-              const SizedBox(height: Dimensions.paddingSizeSmall),
-
-              RichText(
-                textAlign: TextAlign.center,
-                text: TextSpan(children: [
-                  TextSpan(text: 'thank_you_for_transaction_with'.tr, style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall)),
-                  TextSpan(text: ' ${AppConstants.appName} ', style: robotoBold.copyWith(color: Theme.of(context).primaryColor)),
-                  TextSpan(text: '${'in'.tr} ${transactions.package!.packageName} ${'package'.tr}', style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall)),
-                ]),
-              ),
+              FlowInfoRow(label: 'amount'.tr, value: PriceConverterHelper.convertPrice(transactions.paidAmount), bold: true),
 
             ]),
-            const SizedBox(height: 40),
-
-          ]),
-        ),
-
-        Flexible(
-          child: Padding(
-            padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('transaction_id'.tr, style: robotoRegular),
-                  Text(transactions.id!, style: robotoRegular),
-                ]),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('package_name'.tr, style: robotoRegular),
-                  Text(transactions.package?.packageName ?? '', style: robotoRegular),
-                ]),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('time'.tr, style: robotoRegular),
-                  Text(DateConverterHelper.utcToDate(transactions.createdAt!), style: robotoRegular),
-                ]),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('validity'.tr, style: robotoRegular),
-                  Text('${transactions.validity} ${'days'.tr}', style: robotoRegular),
-                ]),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('amount'.tr, style: robotoRegular),
-                  Text(PriceConverterHelper.convertPrice(transactions.paidAmount), style: robotoRegular),
-                ]),
-                const SizedBox(height: 40),
-
-              ]),
-            ),
           ),
-        ),
+          const SizedBox(height: 16),
 
-      ]),
+        ])),
+      ),
     );
   }
 }
