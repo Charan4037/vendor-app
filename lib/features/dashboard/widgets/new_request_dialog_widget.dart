@@ -12,7 +12,9 @@ import 'package:sixam_mart_store/features/order/controllers/order_controller.dar
 import 'package:sixam_mart_store/features/order/domain/models/order_details_model.dart';
 import 'package:sixam_mart_store/features/order/domain/models/order_model.dart';
 import 'package:sixam_mart_store/features/order/helper/eta_helper.dart';
+import 'package:sixam_mart_store/features/order/helper/order_countdown.dart';
 import 'package:sixam_mart_store/features/order/helper/order_status_actions.dart';
+import 'package:sixam_mart_store/features/order/widgets/live_countdown_widget.dart';
 import 'package:sixam_mart_store/features/order/widgets/cancellation_dialogue_widget.dart';
 import 'package:sixam_mart_store/features/order/widgets/order_action_buttons_widget.dart';
 import 'package:sixam_mart_store/features/order/widgets/order_card_items_widget.dart';
@@ -44,8 +46,8 @@ import 'package:sixam_mart_store/util/styles.dart';
 ///   ( Swipe to accept order  >>> )          <- stay at the bottom
 ///   [ Cancel ]
 ///
-/// The seller has to answer: there is no cross, the back button does nothing and the alarm rings (no timer, nothing is rejected by
-/// itself) until the order is accepted or rejected - or until it is no longer waiting (the customer cancelled it), when the page stops
+/// The seller has to answer: there is no cross, the back button does nothing and the alarm rings (nothing is rejected by
+/// itself; a 3-minute "Accept within mm:ss" countdown sits above the swipe bar) until the order is accepted or rejected - or until it is no longer waiting (the customer cancelled it), when the page stops
 /// ringing and offers "View order". Swiping to accept asks for the preparation time in a dialog (kitchens) and then moves the order
 /// straight to Cooking; Reject asks for the reason. The order is read from the server when the page opens; until it arrives (or if it
 /// cannot be read, e.g. no network) the page offers "View order", so the vendor is never left without a way in.
@@ -55,8 +57,10 @@ class NewRequestDialogWidget extends StatefulWidget {
   final int orderId;
   /// False in tests (no sound).
   final bool alarm;
+  /// The clock the accept countdown reads (a fixed one in tests).
+  final DateTime Function()? now;
 
-  const NewRequestDialogWidget({super.key, required this.orderId, this.alarm = true});
+  const NewRequestDialogWidget({super.key, required this.orderId, this.alarm = true, this.now});
 
   /// How often the page asks the server whether the order is still waiting (the customer may cancel it, or another phone may answer).
   static const Duration checkEvery = Duration(seconds: 8);
@@ -377,7 +381,7 @@ class _NewRequestDialogWidgetState extends State<NewRequestDialogWidget> with Si
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 16, 6),
                     child: Row(children: [
-                      _SmallBell(animation: _pulse, color: c.green),
+                      _SmallBell(animation: _pulse, color: _pageBlue(c)),
                       const SizedBox(width: 10),
                       Expanded(child: Text('new_order_arrived'.tr, maxLines: 1, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 20, color: c.text))),
                       if(!canAccept)
@@ -425,10 +429,17 @@ class _NewRequestDialogWidgetState extends State<NewRequestDialogWidget> with Si
                       boxShadow: c.dark ? null : const [BoxShadow(color: Color(0x14101814), blurRadius: 14, offset: Offset(0, -4))],
                     ),
                     child: canAccept
-                        ? _SlideToAccept(
-                            key: const ValueKey('new_order_accept'),
-                            label: 'swipe_to_accept'.tr, colors: c, busy: _accepting, onAccepted: _accept,
-                          )
+                        ? Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            /// the 3 minutes the seller has to answer, counting down right above the bar
+                            if(OrderCountdown.acceptDeadline(order) != null) ...[
+                              _AcceptCountdown(key: const ValueKey('accept_countdown'), deadline: OrderCountdown.acceptDeadline(order)!, colors: c, now: widget.now),
+                              const SizedBox(height: 12),
+                            ],
+                            _SlideToAccept(
+                              key: const ValueKey('new_order_accept'),
+                              label: 'swipe_to_accept'.tr, colors: c, busy: _accepting, onAccepted: _accept,
+                            ),
+                          ])
                         : _AnswerButton(
                             key: const ValueKey('new_order_view'),
                             label: 'view_order'.tr, kind: _AnswerKind.accept, colors: c, onTap: _viewOrder,
@@ -494,7 +505,11 @@ class _NewRequestDialogWidgetState extends State<NewRequestDialogWidget> with Si
   }
 }
 
-/// A small bell in a green disc with a spreading ring - the page title's icon.
+/// The blue of the New Order page: the card header, the bell, the swipe bar, the icons and the "View order" button. (The accept
+/// countdown keeps its own green and red, and the veg / cutlery marks keep their food colours.)
+Color _pageBlue(OrderCardColors c) => c.dark ? const Color(0xFF6EA8FF) : const Color(0xFF1D4ED8);
+
+/// A small bell in a blue disc with a spreading ring - the page title's icon.
 class _SmallBell extends StatelessWidget {
   final Animation<double> animation;
   final Color color;
@@ -617,7 +632,7 @@ class _OrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final OrderCardColors c = colors;
-    final OrderStatusStyle status = OrderStatusStyle.of('pending', dark: c.dark);
+    final OrderStatusStyle status = OrderStatusStyle.of('confirmed', dark: c.dark);
     final List<OrderDetailsModel> lines = items ?? const <OrderDetailsModel>[];
     final DateTime? placed = order == null ? null : EtaHelper.parseServerTime(order!.createdAt);
     final String? tag = order == null ? null : paymentTag(order!.paymentMethod);
@@ -759,7 +774,7 @@ class _ItemLine extends StatelessWidget {
             ],
             Expanded(child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: '$quantity × ', style: robotoBlack.copyWith(color: c.green)),
+                TextSpan(text: '$quantity × ', style: robotoBlack.copyWith(color: _pageBlue(c))),
                 TextSpan(text: item.itemDetails?.name ?? item.bundleName ?? ''),
               ]),
               maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 15.5, height: 1.3, color: c.text),
@@ -832,7 +847,7 @@ class _DeliveryCard extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(16),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            tile(takeAway ? Icons.storefront_rounded : Icons.location_on_rounded, c.green),
+            tile(takeAway ? Icons.storefront_rounded : Icons.location_on_rounded, _pageBlue(c)),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(takeAway ? 'take_away'.tr : 'home_delivery'.tr, style: robotoMedium.copyWith(fontSize: 12.5, color: c.muted)),
@@ -852,7 +867,7 @@ class _DeliveryCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(16),
             child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              tile(Icons.schedule_rounded, when.late ? c.red : c.green),
+              tile(Icons.schedule_rounded, when.late ? c.red : _pageBlue(c)),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('delivery_time'.tr, style: robotoMedium.copyWith(fontSize: 12.5, color: c.muted)),
@@ -912,6 +927,45 @@ class _NoteCard extends StatelessWidget {
         ]),
       ),
     );
+  }
+}
+
+/// "Accept within 02:42" with a bar that empties over the 3 minutes: green, and both the text and the bar turn red in the last minute.
+/// When the time is over it says so in red - the order can still be accepted (nothing is rejected by itself), but the customer has
+/// been waiting longer than promised.
+class _AcceptCountdown extends StatelessWidget {
+  final DateTime deadline;
+  final OrderCardColors colors;
+  final DateTime Function()? now;
+  const _AcceptCountdown({super.key, required this.deadline, required this.colors, this.now});
+
+  @override
+  Widget build(BuildContext context) {
+    final OrderCardColors c = colors;
+    return LiveCountdown(deadline: deadline, now: now, builder: (context, left) {
+      final bool over = left.inSeconds <= 0;
+      final Color color = over || left < OrderCountdown.urgentBelow ? c.red : c.green;
+      final double fraction = over ? 0 : (left.inMilliseconds / OrderCountdown.acceptWindow.inMilliseconds).clamp(0.0, 1.0);
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(over ? Icons.warning_amber_rounded : Icons.timer_outlined, size: 20, color: color),
+          const SizedBox(width: 8),
+          Flexible(child: Text(
+            over ? 'accept_time_over'.tr : 'accept_within'.trParams({'time': OrderCountdown.clock(left)}),
+            maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
+            style: robotoBold.copyWith(fontSize: 15, color: color, fontFeatures: const [FontFeature.tabularFigures()]),
+          )),
+        ]),
+        const SizedBox(height: 8),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: over ? 1 : fraction, minHeight: 6,
+            backgroundColor: color.withValues(alpha: 0.18), valueColor: AlwaysStoppedAnimation<Color>(color),
+          ),
+        ),
+      ]);
+    });
   }
 }
 
@@ -1005,8 +1059,8 @@ class _SlideToAcceptState extends State<_SlideToAccept> with TickerProviderState
   Widget build(BuildContext context) {
     final OrderCardColors c = widget.colors;
     final bool busy = widget.busy;
-    final Color textColor = c.dark ? Colors.white : c.green;
-    final Color shine = c.dark ? Colors.white : Color.lerp(c.green, Colors.white, 0.8)!;
+    final Color textColor = c.dark ? Colors.white : _pageBlue(c);
+    final Color shine = c.dark ? Colors.white : Color.lerp(_pageBlue(c), Colors.white, 0.8)!;
 
     return LayoutBuilder(builder: (context, box) {
       final double travel = (box.maxWidth - _knob - _gap * 2).clamp(1.0, double.infinity);
@@ -1052,8 +1106,8 @@ class _SlideToAcceptState extends State<_SlideToAccept> with TickerProviderState
                 /// the bar
                 Positioned.fill(child: Container(
                   decoration: BoxDecoration(
-                    color: c.green.withValues(alpha: c.dark ? 0.2 : 0.12), borderRadius: BorderRadius.circular(_trackHeight / 2),
-                    border: Border.all(color: c.green.withValues(alpha: 0.45), width: 1.2),
+                    color: _pageBlue(c).withValues(alpha: c.dark ? 0.2 : 0.12), borderRadius: BorderRadius.circular(_trackHeight / 2),
+                    border: Border.all(color: _pageBlue(c).withValues(alpha: 0.45), width: 1.2),
                   ),
                 )),
 
@@ -1061,7 +1115,7 @@ class _SlideToAcceptState extends State<_SlideToAccept> with TickerProviderState
                 Positioned(left: 0, top: 0, bottom: 0, width: knobLeft + _knob + _gap, child: Opacity(
                   opacity: (shown * 10).clamp(0.0, 1.0),
                   child: Container(
-                    decoration: BoxDecoration(color: c.green.withValues(alpha: c.dark ? 0.55 : 0.85), borderRadius: BorderRadius.circular(_trackHeight / 2)),
+                    decoration: BoxDecoration(color: _pageBlue(c).withValues(alpha: c.dark ? 0.55 : 0.85), borderRadius: BorderRadius.circular(_trackHeight / 2)),
                   ),
                 )),
 
@@ -1094,8 +1148,8 @@ class _SlideToAcceptState extends State<_SlideToAccept> with TickerProviderState
                     boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 8, offset: const Offset(0, 2))],
                   ),
                   child: busy
-                      ? SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3, color: c.green))
-                      : Icon(shown >= 0.85 ? Icons.check_rounded : Icons.keyboard_double_arrow_right_rounded, size: 28, color: c.green),
+                      ? SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3, color: _pageBlue(c)))
+                      : Icon(shown >= 0.85 ? Icons.check_rounded : Icons.keyboard_double_arrow_right_rounded, size: 28, color: _pageBlue(c)),
                 )),
               ]);
             }),
@@ -1123,8 +1177,8 @@ class _ItemsRetry extends StatelessWidget {
         Expanded(child: Text('could_not_load_items'.tr, style: robotoMedium.copyWith(fontSize: 14, color: c.muted))),
         TextButton.icon(
           key: const ValueKey('items_retry'), onPressed: onRetry,
-          icon: Icon(Icons.refresh_rounded, size: 18, color: c.green),
-          label: Text('try_again'.tr, style: robotoBold.copyWith(fontSize: 13, color: c.green)),
+          icon: Icon(Icons.refresh_rounded, size: 18, color: _pageBlue(c)),
+          label: Text('try_again'.tr, style: robotoBold.copyWith(fontSize: 13, color: _pageBlue(c))),
         ),
       ]),
     );
@@ -1169,10 +1223,10 @@ class _AnswerButton extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 54),
       decoration: BoxDecoration(
-        color: reject ? (colors.dark ? Colors.transparent : const Color(0xFFFEF2F2)) : (enabled ? colors.green : colors.green.withValues(alpha: 0.5)),
+        color: reject ? (colors.dark ? Colors.transparent : const Color(0xFFFEF2F2)) : (enabled ? _pageBlue(colors) : _pageBlue(colors).withValues(alpha: 0.5)),
         borderRadius: radius,
         border: reject ? Border.all(color: colors.cancelBorder, width: 1.5) : null,
-        boxShadow: reject || colors.dark || !enabled ? null : [BoxShadow(color: colors.green.withValues(alpha: 0.28), blurRadius: 12, offset: const Offset(0, 4))],
+        boxShadow: reject || colors.dark || !enabled ? null : [BoxShadow(color: _pageBlue(colors).withValues(alpha: 0.28), blurRadius: 12, offset: const Offset(0, 4))],
       ),
       child: Material(
         type: MaterialType.transparency,

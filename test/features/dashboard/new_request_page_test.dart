@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -15,6 +19,7 @@ import 'package:sixam_mart_store/features/order/domain/models/order_details_mode
 import 'package:sixam_mart_store/features/order/domain/models/order_model.dart';
 import 'package:sixam_mart_store/features/order/domain/models/update_status_body_model.dart';
 import 'package:sixam_mart_store/features/order/domain/services/order_service_interface.dart';
+import 'package:sixam_mart_store/features/order/widgets/order_card_tokens.dart' show OrderCardColors;
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/profile/domain/models/profile_model.dart' hide Module;
 import 'package:sixam_mart_store/features/profile/domain/services/profile_service_interface.dart';
@@ -131,25 +136,27 @@ OrderModel _newOrder({String module = 'food', String status = 'pending', DateTim
   deliveryAddress: DeliveryAddress(contactPersonName: 'Priya Sharma', address: '12, Park Street, Bailhongal'),
 );
 
-Future<void> _openPage(WidgetTester tester, {bool dark = false, Size size = const Size(393, 852), double textScale = 1, bool alarm = false}) async {
+Future<void> _openPage(WidgetTester tester, {bool dark = false, Size size = const Size(393, 852), double textScale = 1, bool alarm = false, DateTime Function()? now}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  await tester.pumpWidget(GetMaterialApp(
+  await tester.pumpWidget(RepaintBoundary(key: _shotKey, child: GetMaterialApp(
     theme: dark ? dark_() : light,
     builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(textScale)), child: child!),
     home: Scaffold(body: Center(child: ElevatedButton(
-      onPressed: () => Get.dialog(NewRequestDialogWidget(orderId: 100154, alarm: alarm)),
+      onPressed: () => Get.dialog(NewRequestDialogWidget(orderId: 100154, alarm: alarm, now: now)),
       child: const Text('open'),
     ))),
-  ));
+  )));
   await tester.tap(find.text('open'));
   /// no pumpAndSettle: the bell animation never stops
   for(int i = 0; i < 6; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
+
+final GlobalKey _shotKey = GlobalKey();
 
 ThemeData dark_() => dark;
 
@@ -211,6 +218,75 @@ void main() {
     Get.put<ProfileController>(_FakeProfileController());
     Get.put<SplashController>(_FakeSplashController());
     Get.put<OrderController>(_FakeOrderController());
+  });
+
+  group('the 3 minutes to accept', () {
+    LinearProgressIndicator bar(WidgetTester tester) => tester.widget<LinearProgressIndicator>(
+      find.descendant(of: find.byKey(const ValueKey('accept_countdown')), matching: find.byType(LinearProgressIndicator)));
+
+    testWidgets('a fresh order shows "Accept within ..." with a full bar, right above the swipe bar', (tester) async {
+      _server.order = _newOrder(placed: DateTime.now().toUtc());
+      await _openPage(tester);
+      expect(find.byKey(const ValueKey('accept_countdown')), findsOneWidget);
+      expect(find.text('accept_within'), findsOneWidget);
+      expect(find.text('accept_time_over'), findsNothing);
+      expect(bar(tester).value, greaterThan(0.95));
+      expect(tester.getBottomLeft(find.byKey(const ValueKey('accept_countdown'))).dy, lessThan(tester.getTopLeft(find.byKey(const ValueKey('new_order_accept'))).dy));
+      await _closeEverything(tester);
+    });
+
+    /// The colour of the countdown's text, and of its bar.
+    Color textColor(WidgetTester tester) => tester.widget<Text>(find.text('accept_within')).style!.color!;
+    Color barColor(WidgetTester tester) => (bar(tester).valueColor! as AlwaysStoppedAnimation<Color>).value;
+
+    testWidgets('the bar empties as the time goes: half used after 1 min 30 s of the 3 minutes', (tester) async {
+      final DateTime placed = DateTime.now().toUtc();
+      _server.order = _newOrder(placed: placed);
+      DateTime clock = placed;
+      await _openPage(tester, now: () => clock);
+      expect(bar(tester).value, closeTo(1.0, 0.01));
+      clock = placed.add(const Duration(seconds: 90));
+      await tester.pump(const Duration(seconds: 1));
+      expect(bar(tester).value, closeTo(0.5, 0.01));
+      expect(find.text('accept_within'), findsOneWidget);
+      await _closeEverything(tester);
+    });
+
+    testWidgets('green while more than a minute is left; the text and the bar both turn red below 1 minute', (tester) async {
+      final DateTime placed = DateTime.now().toUtc();
+      _server.order = _newOrder(placed: placed);
+      DateTime clock = placed;
+      await _openPage(tester, now: () => clock);
+      final Color green = OrderCardColors.of(tester.element(find.byKey(const ValueKey('accept_countdown')))).green;
+      final Color red = OrderCardColors.of(tester.element(find.byKey(const ValueKey('accept_countdown')))).red;
+      expect(textColor(tester), green);
+      expect(barColor(tester), green);
+
+      clock = placed.add(const Duration(seconds: 119));   // 1:01 left - still green
+      await tester.pump(const Duration(seconds: 1));
+      expect(textColor(tester), green);
+      expect(barColor(tester), green);
+
+      clock = placed.add(const Duration(seconds: 121));   // 0:59 left - red
+      await tester.pump(const Duration(seconds: 1));
+      expect(textColor(tester), red);
+      expect(barColor(tester), red);
+      await _closeEverything(tester);
+    });
+
+    testWidgets('when the 3 minutes are over it says so in red, and the order can still be accepted', (tester) async {
+      _server.order = _newOrder(placed: DateTime.now().toUtc().subtract(const Duration(minutes: 5)));
+      await _openPage(tester);
+      expect(find.text('accept_time_over'), findsOneWidget);
+      expect(find.text('accept_within'), findsNothing);
+      expect(tester.widget<Text>(find.text('accept_time_over')).style!.color, OrderCardColors.of(tester.element(find.byKey(const ValueKey('accept_countdown')))).red);
+      await _slideToAccept(tester);
+      for(int i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(TextField), findsOneWidget);   // the preparation-time question still comes up
+      await _closeEverything(tester);
+    });
   });
 
   testWidgets('a full page: title, order id, every dish with quantity and price, bill with payment tag, cutlery, veg only, address, note', (tester) async {
@@ -630,4 +706,34 @@ void main() {
       }
     }
   });
+
+  /// Pictures of the page for the seller to look at (written next to the other test pictures; nothing is asserted).
+  Future<void> shotPage(WidgetTester tester, String name, {bool dark = false, int minutesAgo = 0, int secondsAgo = 20}) async {
+    final FontLoader roboto = FontLoader('Roboto');
+    for(final String weight in ['Regular', 'Medium', 'Bold']) {
+      roboto.addFont(Future.value(ByteData.sublistView(File('assets/font/Roboto-$weight.ttf').readAsBytesSync())));
+    }
+    await roboto.load();
+    final FontLoader icons = FontLoader('MaterialIcons');
+    icons.addFont(Future.value(ByteData.sublistView(File('C:/Users/Lenovo/fvm/versions/3.47.5/bin/cache/artifacts/material_fonts/materialicons-regular.otf').readAsBytesSync())));
+    await icons.load();
+
+    final DateTime placed = DateTime.now().toUtc().subtract(Duration(minutes: minutesAgo, seconds: secondsAgo));
+    _server.order = _newOrder(placed: placed);
+    await _openPage(tester, dark: dark, size: const Size(393, 852), now: () => DateTime.now());
+    for(int i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.runAsync(() async {
+      final RenderRepaintBoundary boundary = _shotKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final ui.Image image = await boundary.toImage(pixelRatio: 2);
+      final ByteData? data = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('C:/Users/Lenovo/AppData/Local/Temp/claude/430afe0c904578f3/2ea57bf0-3e6d-4102-a6a4-48411794ab62/scratchpad/neworder_$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+    });
+    await _closeEverything(tester);
+  }
+
+  testWidgets('picture: blue page, countdown green', (tester) async => shotPage(tester, 'blue_green'));
+  testWidgets('picture: blue page, countdown red (under 1 minute)', (tester) async => shotPage(tester, 'blue_red', minutesAgo: 2, secondsAgo: 20));
+  testWidgets('picture: blue page, dark', (tester) async => shotPage(tester, 'blue_dark', dark: true));
 }

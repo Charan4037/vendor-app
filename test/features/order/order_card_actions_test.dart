@@ -16,6 +16,7 @@ import 'package:sixam_mart_store/common/models/response_model.dart';
 import 'package:sixam_mart_store/api/api_client.dart' show MultipartBody;
 import 'package:sixam_mart_store/features/order/domain/services/order_service_interface.dart';
 import 'package:sixam_mart_store/features/order/helper/eta_helper.dart';
+import 'package:sixam_mart_store/features/order/widgets/live_countdown_widget.dart' show overdueRed;
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/profile/domain/models/profile_model.dart' hide Module;
 import 'package:sixam_mart_store/features/profile/domain/services/profile_service_interface.dart';
@@ -200,6 +201,18 @@ void main() {
       expect(find.textContaining('overdue_was_due'), findsOneWidget);
       expect(find.textContaining('1790'), findsNothing);
       expect(find.textContaining('deliver_by'), findsNothing);
+      /// the whole row is red: a warning icon and bold red words in a soft red pill
+      expect(find.byKey(const ValueKey('overdue_100137')), findsOneWidget);
+      expect(tester.widget<Text>(find.textContaining('overdue_was_due')).style!.color, overdueRed);
+      expect(tester.widget<Icon>(find.descendant(of: find.byKey(const ValueKey('overdue_100137')), matching: find.byType(Icon))).color, overdueRed);
+    });
+
+    testWidgets('an order that is not late has no red banner', (tester) async {
+      final OrderModel order = _order('pending');
+      order.eta = Eta(overdue: false, fromAt: '2026-11-27T03:22:28+00:00', toAt: DateTime.now().toUtc().add(const Duration(hours: 1)).toIso8601String());
+      await _pump(tester, order);
+      expect(find.byKey(const ValueKey('overdue_100137')), findsNothing);
+      expect(find.textContaining('deliver_by'), findsOneWidget);
     });
 
     testWidgets('no times from the server: no delivery line at all', (tester) async {
@@ -231,7 +244,7 @@ void main() {
     testWidgets('while cooking with a preparation time, the clock line says how long is left', (tester) async {
       final OrderModel order = _order('processing')..processing = DateTime.now().toUtc().toIso8601String()..processingTime = 30;
       await _pump(tester, order);
-      expect(find.text('ready_in_min'), findsOneWidget);
+      expect(find.textContaining('ready_in_time'), findsOneWidget);   // the live "Ready in mm:ss" line
       expect(find.textContaining('deliver_by'), findsNothing);
     });
 

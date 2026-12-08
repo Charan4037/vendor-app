@@ -5,6 +5,8 @@ import 'package:sixam_mart_store/features/order/controllers/order_controller.dar
 import 'package:sixam_mart_store/features/order/domain/models/order_details_model.dart';
 import 'package:sixam_mart_store/features/order/domain/models/order_model.dart';
 import 'package:sixam_mart_store/features/order/helper/eta_helper.dart';
+import 'package:sixam_mart_store/features/order/helper/order_countdown.dart';
+import 'package:sixam_mart_store/features/order/widgets/live_countdown_widget.dart';
 import 'package:sixam_mart_store/features/order/widgets/order_action_buttons_widget.dart';
 import 'package:sixam_mart_store/features/order/widgets/order_card_items_widget.dart';
 import 'package:sixam_mart_store/features/order/widgets/order_card_tokens.dart';
@@ -73,23 +75,9 @@ class OrderWidget extends StatelessWidget {
   /// Minutes left until the food is ready, for an order the kitchen is cooking: the moment cooking started plus
   /// the preparation time the vendor typed in. Null when either is unknown (or the numbers make no sense).
   static int? minutesToReady(OrderModel order, {DateTime? now}) {
-    final String? started = order.processing;
-    final int? prepMinutes = order.processingTime;
-    if(order.orderStatus != 'processing' || started == null || started.isEmpty || prepMinutes == null || prepMinutes <= 0) {
-      return null;
-    }
-    DateTime? startedAt = DateTime.tryParse(started) ?? DateTime.tryParse(started.replaceFirst(' ', 'T'));
-    if(startedAt == null) {
-      return null;
-    }
-    if(!startedAt.isUtc && !RegExp(r'(Z|[+-]\d\d:?\d\d)$').hasMatch(started.trim())) {
-      startedAt = DateTime.utc(startedAt.year, startedAt.month, startedAt.day, startedAt.hour, startedAt.minute, startedAt.second); // the server stores UTC
-    }
-    final Duration left = startedAt.add(Duration(minutes: prepMinutes)).difference((now ?? DateTime.now()).toUtc());
-    if(left.inHours.abs() > 24) {
-      return null;
-    }
-    return (left.inSeconds / 60).ceil();
+    final DateTime clock = now ?? DateTime.now();
+    final DateTime? due = OrderCountdown.readyAt(order, now: clock);
+    return due == null ? null : (due.difference(clock).inSeconds / 60).ceil();
   }
 
   @override
@@ -107,10 +95,11 @@ class OrderWidget extends StatelessWidget {
     String? timeLine;
     bool lateLine = false;
     const Color timeColor = Colors.white;   // the clock line is bold white text on the gradient header
-    final int? readyIn = minutesToReady(orderModel);
+    /// While cooking the line is a live countdown ("Ready in 12:34", ticking every second) - drawn by ReadyCountdownLine below.
+    final DateTime? readyAt = OrderCountdown.readyAt(orderModel);
     final ({DateTime at, bool overdue})? due = EtaHelper.deliveryMoment(orderModel);
-    if(readyIn != null) {
-      timeLine = readyIn > 0 ? 'ready_in_min'.trParams({'count': '$readyIn'}) : 'should_be_ready'.tr;
+    if(readyAt != null) {
+      timeLine = null;
     } else if(due != null) {
       lateLine = due.overdue;
       timeLine = due.overdue
@@ -144,10 +133,17 @@ class OrderWidget extends StatelessWidget {
                   '${placedText(orderModel.createdAt!)}  ·  $orderType${edited ? '  ·  ${'edited'.tr}' : ''}',
                   maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoRegular.copyWith(fontSize: 12.5, height: 1.3, color: status.subtle),
                 ),
-                if(timeLine != null) ...[
+                if(readyAt != null) ...[
+                  const SizedBox(height: 8),
+                  ReadyCountdownLine(key: ValueKey('ready_${orderModel.id}'), deadline: readyAt, boxed: true),
+                ] else if(timeLine != null && lateLine) ...[
+                  /// overdue: the whole row in red (icon and words) so a late order is spotted at a glance in the list
+                  const SizedBox(height: 8),
+                  OverdueBanner(key: ValueKey('overdue_${orderModel.id}'), text: timeLine),
+                ] else if(timeLine != null) ...[
                   const SizedBox(height: 8),
                   Row(children: [
-                    Icon(lateLine ? Icons.warning_amber_rounded : Icons.schedule_rounded, size: 16, color: timeColor),
+                    const Icon(Icons.schedule_rounded, size: 16, color: timeColor),
                     const SizedBox(width: 6),
                     Flexible(child: Text(timeLine, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 13, height: 1.25, color: timeColor))),
                   ]),

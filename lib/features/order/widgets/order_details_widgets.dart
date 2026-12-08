@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_store/features/order/widgets/live_countdown_widget.dart';
 import 'package:sixam_mart_store/features/order/widgets/order_card_tokens.dart';
 import 'package:sixam_mart_store/util/styles.dart';
 
@@ -71,7 +72,9 @@ class OrderInfoLine extends StatelessWidget {
   final Color? valueColor;
   final IconData? icon;
   final OrderStatusStyle? tone;
-  const OrderInfoLine({super.key, required this.label, this.value, this.valueWidget, this.valueColor, this.icon, this.tone});
+  /// True for a warning (e.g. an overdue delivery): the icon chip and the label turn red too, so the whole row reads as a warning.
+  final bool alert;
+  const OrderInfoLine({super.key, required this.label, this.value, this.valueWidget, this.valueColor, this.icon, this.tone, this.alert = false});
 
   @override
   Widget build(BuildContext context) {
@@ -83,12 +86,12 @@ class OrderInfoLine extends StatelessWidget {
         if(icon != null) ...[
           Container(
             height: 30, width: 30,
-            decoration: BoxDecoration(color: tone?.buttonBackground ?? c.text.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(9)),
-            child: Icon(icon, size: 16, color: tone?.buttonText ?? c.muted),
+            decoration: BoxDecoration(color: alert ? c.red.withValues(alpha: c.dark ? 0.2 : 0.12) : tone?.buttonBackground ?? c.text.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(9)),
+            child: Icon(icon, size: 16, color: alert ? c.red : tone?.buttonText ?? c.muted),
           ),
           const SizedBox(width: 10),
         ],
-        Flexible(flex: 0, child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoMedium.copyWith(fontSize: 13.5, color: c.muted))),
+        Flexible(flex: 0, child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoMedium.copyWith(fontSize: 13.5, color: alert ? c.red : c.muted))),
         const SizedBox(width: 12),
         Expanded(child: Align(
           alignment: AlignmentDirectional.centerEnd,
@@ -98,6 +101,24 @@ class OrderInfoLine extends StatelessWidget {
           ),
         )),
       ]),
+    );
+  }
+}
+
+/// A small rounded box with a coloured word in it - the same look as the "Home delivery" box (soft tint, thin edge, bold word).
+/// Green for a yes, red for a no.
+class OrderValuePill extends StatelessWidget {
+  final String text;
+  final Color color;
+  const OrderValuePill({super.key, required this.text, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final bool dark = OrderCardColors.of(context).dark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(color: color.withValues(alpha: dark ? 0.18 : 0.1), borderRadius: BorderRadius.circular(999), border: Border.all(color: color.withValues(alpha: 0.5))),
+      child: Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 12.5, color: color)),
     );
   }
 }
@@ -228,11 +249,13 @@ class OrderStatusHeader extends StatelessWidget {
   final String placedLine;
   final String? timeLine;
   final bool late;
+  /// While the order is cooking: the moment the food is due. The header then shows a live "Ready in 12:34" instead of [timeLine].
+  final DateTime? readyAt;
   final VoidCallback? onEditHistory;
   /// How many steps the order goes through, and which one it is at (-1 hides the bar, e.g. for a cancelled order).
   final int steps;
   final int step;
-  const OrderStatusHeader({super.key, required this.orderNumber, required this.status, required this.placedLine, this.timeLine, this.late = false, this.onEditHistory, this.steps = 0, this.step = -1});
+  const OrderStatusHeader({super.key, required this.orderNumber, required this.status, required this.placedLine, this.timeLine, this.late = false, this.readyAt, this.onEditHistory, this.steps = 0, this.step = -1});
 
   @override
   Widget build(BuildContext context) {
@@ -272,13 +295,20 @@ class OrderStatusHeader extends StatelessWidget {
           ]),
         ],
 
-        if(timeLine != null) ...[
+        if(readyAt != null) ...[
+          const SizedBox(height: 12),
+          ReadyCountdownLine(key: const ValueKey('ready_countdown'), deadline: readyAt!, boxed: true),
+        ] else if(timeLine != null && late) ...[
+          /// overdue: the whole row in red (icon and words), so it cannot be missed
+          const SizedBox(height: 12),
+          OverdueBanner(key: const ValueKey('overdue_banner'), text: timeLine!),
+        ] else if(timeLine != null) ...[
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(12)),
             child: Row(children: [
-              Icon(late ? Icons.warning_amber_rounded : Icons.schedule_rounded, size: 18, color: Colors.white),
+              const Icon(Icons.schedule_rounded, size: 18, color: Colors.white),
               const SizedBox(width: 8),
               Expanded(child: Text(timeLine!, maxLines: 2, overflow: TextOverflow.ellipsis, style: robotoBold.copyWith(fontSize: 13.5, height: 1.25, color: Colors.white))),
             ]),

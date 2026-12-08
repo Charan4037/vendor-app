@@ -17,6 +17,7 @@ import 'package:sixam_mart_store/features/order/domain/models/order_model.dart';
 import 'package:sixam_mart_store/features/order/domain/models/update_status_body_model.dart';
 import 'package:sixam_mart_store/features/order/domain/services/order_service_interface.dart';
 import 'package:sixam_mart_store/features/order/screens/order_details_screen.dart';
+import 'package:sixam_mart_store/features/order/widgets/live_countdown_widget.dart' show overdueRed;
 import 'package:sixam_mart_store/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_store/features/profile/domain/models/profile_model.dart' hide Module;
 import 'package:sixam_mart_store/features/profile/domain/services/profile_service_interface.dart';
@@ -50,7 +51,7 @@ class _Splash extends SplashController {
   _Splash({this.cancelAllowed = true}) : super(splashServiceInterface: _SplashService());
   final bool cancelAllowed;
   @override
-  cfg.Module getModuleConfig(String? moduleType) => cfg.Module(addOn: true, newVariation: false, unit: false, vegNonVeg: true, showRestaurantText: true);
+  cfg.Module getModuleConfig(String? moduleType) => cfg.Module(addOn: true, newVariation: _kitchenMode, unit: false, vegNonVeg: true, showRestaurantText: true);
   @override
   ConfigModel? get configModel => ConfigModel(
         currencySymbol: '₹', currencySymbolDirection: 'left', digitAfterDecimalPoint: 2, orderConfirmationModel: 'restaurant',
@@ -59,10 +60,14 @@ class _Splash extends SplashController {
       );
 }
 
+/// True only in the cutlery test: kitchens that ask for a preparation time also show the Cutlery row.
+bool _kitchenMode = false;
+
 class _Server implements OrderServiceInterface {
-  _Server(this.status, {this.payment = 'cash_on_delivery'});
+  _Server(this.status, {this.payment = 'cash_on_delivery', this.cutlery = true});
   String status;
   final String payment;
+  final bool cutlery;
 
   OrderModel _order() => OrderModel(
         id: 100154, orderAmount: 505, couponDiscountAmount: 20, paymentStatus: 'unpaid', orderStatus: status, totalTaxAmount: 0, paymentMethod: payment,
@@ -72,7 +77,7 @@ class _Server implements OrderServiceInterface {
           house: '12', floor: '2nd', streetNumber: 'Temple Road',
         ),
         scheduled: 0, storeDiscountAmount: 30, detailsCount: 3, moduleType: 'food', prescriptionOrder: false,
-        customer: Customer(id: 5, fName: 'Aman', lName: 'Kumar', phone: '+919638569809'), dmTips: 10, taxStatus: true, cutlery: true,
+        customer: Customer(id: 5, fName: 'Aman', lName: 'Kumar', phone: '+919638569809'), dmTips: 10, taxStatus: true, cutlery: cutlery,
         unavailableItemNote: 'Replace with similar item if unavailable', deliveryInstruction: 'Ring the bell twice',
         payments: payment == 'partial_payment' ? [Payments(amount: 100, paymentMethod: 'wallet', paymentStatus: 'paid'), Payments(amount: 405, paymentMethod: 'cash_on_delivery', paymentStatus: 'unpaid')] : [],
         additionalCharge: 5, isGuest: false, flashAdminDiscountAmount: 0, flashStoreDiscountAmount: 0, extraPackagingAmount: 8, referrerBonusAmount: 0,
@@ -122,9 +127,9 @@ void main() {
     await icons.load();
   });
 
-  Future<void> show(WidgetTester tester, String status, {bool dark = false, double width = 393, double height = 1500, bool cancelAllowed = true, String payment = 'cash_on_delivery', String? shot, double? textScale}) async {
+  Future<void> show(WidgetTester tester, String status, {bool dark = false, double width = 393, double height = 1500, bool cancelAllowed = true, String payment = 'cash_on_delivery', String? shot, double? textScale, bool cutlery = true, void Function()? check}) async {
     Get.reset();
-    final _Server server = _Server(status, payment: payment);
+    final _Server server = _Server(status, payment: payment, cutlery: cutlery);
     Get.put<OrderController>(OrderController(orderServiceInterface: server));
     Get.put<ProfileController>(_Profile());
     Get.put<SplashController>(_Splash(cancelAllowed: cancelAllowed));
@@ -148,6 +153,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
+    check?.call();
+
     if (shot != null) {
       await tester.runAsync(() async {
         final RenderRepaintBoundary b = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
@@ -158,6 +165,33 @@ void main() {
     }
     await tester.pumpWidget(const SizedBox());   // leave the screen (stops its refresh timer)
   }
+
+  Color cutleryWord(WidgetTester t) => t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('cutlery_value')), matching: find.byType(Text))).style!.color!;
+
+  testWidgets('cutlery "Yes" is a green box (like the Home delivery box)', (tester) async {
+    _kitchenMode = true;
+    addTearDown(() => _kitchenMode = false);
+    await show(tester, 'pending', shot: 'cutlery_yes', check: () {
+      expect(find.descendant(of: find.byKey(const ValueKey('cutlery_value')), matching: find.text('yes')), findsOneWidget);
+      expect(cutleryWord(tester), const Color(0xFF1F7A45));
+    });
+  });
+
+  testWidgets('cutlery "No" is a red box', (tester) async {
+    _kitchenMode = true;
+    addTearDown(() => _kitchenMode = false);
+    await show(tester, 'pending', cutlery: false, shot: 'cutlery_no', check: () {
+      expect(find.descendant(of: find.byKey(const ValueKey('cutlery_value')), matching: find.text('no')), findsOneWidget);
+      expect(cutleryWord(tester), const Color(0xFFB42318));
+    });
+  });
+
+  testWidgets('an overdue order: the header row and the Deliver by row are red', (tester) async {
+    await show(tester, 'pending', check: () {
+      expect(find.byKey(const ValueKey('overdue_banner')), findsOneWidget);
+      expect(tester.widget<Text>(find.textContaining('overdue_was_due')).style!.color, overdueRed);
+    });
+  });
 
   testWidgets('pending, with Cancel allowed', (tester) async {
     await show(tester, 'pending', shot: 'pending');

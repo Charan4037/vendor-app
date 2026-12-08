@@ -20,6 +20,7 @@ import 'package:sixam_mart_store/features/order/controllers/order_controller.dar
 import 'package:sixam_mart_store/features/order/domain/models/order_details_model.dart';
 import 'package:sixam_mart_store/features/order/domain/models/order_model.dart';
 import 'package:sixam_mart_store/features/order/helper/eta_helper.dart';
+import 'package:sixam_mart_store/features/order/helper/order_countdown.dart';
 import 'package:sixam_mart_store/features/order/helper/order_status_actions.dart';
 import 'package:sixam_mart_store/features/order/screens/invoice_print_screen.dart';
 import 'package:sixam_mart_store/features/order/widgets/amount_input_dialogue_widget.dart';
@@ -324,10 +325,10 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> with WidgetsBin
     /// or, when late, "Overdue - was due 27 Nov, 8:52 AM". Never a bare minutes range.
     String? timeLine;
     bool late = false;
-    final int? readyIn = OrderWidget.minutesToReady(o);
+    final DateTime? readyAt = OrderCountdown.readyAt(o);
     final ({DateTime at, bool overdue})? due = EtaHelper.deliveryMoment(o);
-    if(readyIn != null) {
-      timeLine = readyIn > 0 ? 'ready_in_min'.trParams({'count': '$readyIn'}) : 'should_be_ready'.tr;
+    if(readyAt != null) {
+      timeLine = null;   // the header shows the live countdown instead
     } else if(due != null) {
       late = due.overdue;
       timeLine = due.overdue
@@ -346,7 +347,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> with WidgetsBin
       orderNumber: '${'order'.tr} #${o.id}',
       status: o.orderStatus,
       placedLine: '${OrderWidget.placedText(o.createdAt!)}  ·  $orderType${(o.edited ?? false) ? '  ·  ${'edited'.tr}' : ''}',
-      timeLine: timeLine, late: late,
+      timeLine: timeLine, late: late, readyAt: readyAt,
       onEditHistory: (o.edited ?? false) ? () => _showEditHistoryLog(o.id!) : null,
       steps: path.length, step: path.indexOf(key),
     );
@@ -401,7 +402,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> with WidgetsBin
         if(due != null) ...[
           const OrderHairline(),
           OrderInfoLine(
-            tone: tone, icon: Icons.schedule_rounded, label: '${'deliver_by'.tr}:',
+            tone: tone, icon: Icons.schedule_rounded, label: '${'deliver_by'.tr}:', alert: due.overdue,
             valueWidget: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text(fullMoment(due.at), textAlign: TextAlign.end, style: robotoBold.copyWith(fontSize: 13.5, height: 1.25, color: due.overdue ? c.red : c.text)),
               if(due.overdue) Container(
@@ -431,7 +432,14 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> with WidgetsBin
 
         if(Get.find<SplashController>().getModuleConfig(o.moduleType).newVariation!) ...[
           const OrderHairline(),
-          OrderInfoLine(tone: tone, icon: Icons.restaurant_rounded, label: '${'cutlery'.tr}:', value: o.cutlery! ? 'yes'.tr : 'no'.tr),
+          OrderInfoLine(
+            tone: tone, icon: Icons.restaurant_rounded, label: '${'cutlery'.tr}:',
+            valueWidget: OrderValuePill(
+              key: const ValueKey('cutlery_value'),
+              text: (o.cutlery ?? false) ? 'yes'.tr : 'no'.tr,
+              color: (o.cutlery ?? false) ? c.green : c.red,
+            ),
+          ),
         ],
 
 
